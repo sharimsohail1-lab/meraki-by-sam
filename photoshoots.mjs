@@ -7,6 +7,7 @@ const statuses = { queued:'Waiting for generation', processing:'Working on your 
 let job, selectedFiles = [], previews = [], uploadId = crypto.randomUUID(), uploaded = [], busy = false, selectedVersions = {}, feedbackShot, approval;
 const query = new URLSearchParams(location.search);
 let currentId = query.get('shoot') || '';
+let linkedProduct = query.get('product') || '';
 let preset;
 try { preset = JSON.parse(localStorage.getItem('meraki_shoot_look') || '{}'); } catch { preset = {}; }
 preset = settingsFor(preset);
@@ -79,9 +80,12 @@ $('createForm').addEventListener('submit', async event => {
     const form = new FormData(event.target);
     const settings = settingsFor(Object.fromEntries(form));
     const references = uploaded.map((ref, i) => ({ ...ref, role:document.querySelector(`[data-ref="${i}"]`).value }));
-    const result = await api('/api/db', { table:'photoshoot_jobs', action:'create', id:uploadId, data:{ name:form.get('name'), notes:form.get('notes'), settings, references, product_id:query.get('product') || '' } });
+    const result = await api('/api/db', { table:'photoshoot_jobs', action:'create', id:uploadId, data:{ name:form.get('name'), notes:form.get('notes'), settings, references, product_id:linkedProduct } });
     if (form.get('remember')) localStorage.setItem('meraki_shoot_look', JSON.stringify(settings));
     job = result.data; currentId = job.id; uploadId = crypto.randomUUID(); uploaded = [];
+    selectedFiles = []; previews.forEach(URL.revokeObjectURL); previews = [];
+    $('references').value = ''; $('referencePreviews').innerHTML = '';
+    event.target.elements.name.value = ''; event.target.elements.notes.value = '';
     history.replaceState(null, '', `?shoot=${job.id}`); $('create').hidden = true; render(); await recent();
   } catch (error) { showError(error); }
   finally { busy = false; $('createBtn').disabled = false; $('uploadProgress').textContent = ''; }
@@ -170,7 +174,7 @@ async function recent() {
     currentId = button.dataset.shoot; job = null; $('create').hidden = true; history.replaceState(null, '', `?shoot=${currentId}`); await refresh().catch(showError); window.scrollTo({ top:0, behavior:'smooth' });
   }; });
 }
-$('newShoot').onclick = () => { currentId = ''; job = null; $('shootDetail').hidden = true; $('create').hidden = false; history.replaceState(null, '', location.pathname); };
+$('newShoot').onclick = () => { currentId = ''; linkedProduct = ''; job = null; $('notice').hidden = true; $('shootDetail').hidden = true; $('create').hidden = false; history.replaceState(null, '', location.pathname); };
 async function boot() {
   if (!localStorage.getItem('meraki_admin_pin')) { $('login').hidden = false; return; }
   if (!currentId) $('create').hidden = false;

@@ -49,5 +49,8 @@ try {
   await page.evaluate(()=>scrollTo(0,0));
   await page.screenshot({path:'/tmp/meraki-photoshoot-check/mobile-gallery.png',fullPage:true});
   await page.setViewportSize({width:1280,height:900});await page.screenshot({path:'/tmp/meraki-photoshoot-check/desktop-gallery.png',fullPage:true});
+  await page.locator('#newShoot').click();
+  assert.equal(await page.locator('#referencePreviews img').count(),0);
+  await page.locator('#createBtn').click();await page.getByText('Choose between 1 and 12 outfit photos.').waitFor();
   assert.deepEqual(errors,[]);console.log('PASS: Chromium mobile upload → PostgreSQL job → worker → correction → version history → front approval → six shots → draft product save. No page errors or mobile overflow.');
 } finally {await browser.close();await server.close();}
