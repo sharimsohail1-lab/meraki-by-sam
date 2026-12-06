@@ -111,15 +111,17 @@ try {
   await page.goto(`${server.origin}/photoshoots.html`);
   await page.locator('#references').setInputFiles({name:'front.png',mimeType:'image/png',buffer:reference});
   await page.locator('#createBtn').click();
+  await page.locator('#manualGeneration summary').click();
   await page.locator('#copyPrompt').waitFor();
   assert.match(await page.locator('#stepPrompt').inputValue(),/SHOT Front/);
-  assert.match(await page.locator('#shootDetail').textContent(),/No image-generation API is used/);
+  assert.match(await page.locator('#manualGeneration').textContent(),/No image-generation API is used/);
   const generated=await sharp({create:{width:1080,height:1920,channels:3,background:'#123'}}).png().toBuffer();
   await page.locator('[data-import="front"]').setInputFiles({name:'downloaded-front.png',mimeType:'image/png',buffer:generated});
   await page.getByText('Your front photo is ready for your review.', {exact:false}).waitFor();
   assert.equal(await page.locator('#copyPrompt').count(),0);
   await page.locator('[data-accept="front"]').click();
   await page.locator('#approvalForm .primary').click();
+  await page.locator('#manualGeneration summary').click();
   await page.locator('#copyPrompt').waitFor();
   assert.match(await page.locator('#stepPrompt').inputValue(),/SHOT Side/);
   assert.match(await page.locator('#shootDetail').textContent(),/accepted-front.webp/);
@@ -134,7 +136,8 @@ try {
   const safariUploads=[];
   page.on('request',request=>{if(request.url().endsWith('/api/storage'))safariUploads.push(request.postDataJSON());});
   await page.locator('#references').setInputFiles(Array.from({length:8},(_,i)=>({name:`photo-${i}.png`,mimeType:'image/png',buffer:reference})));
-  await page.locator('#createBtn').click();await page.locator('#copyPrompt').waitFor();
+  await page.locator('#createBtn').click();await page.locator('#manualGeneration summary').click();
+  await page.locator('#copyPrompt').waitFor();
   assert.equal(safariUploads.filter(r=>r.action==='finalizePhotoshoot'&&!r.generated).length,8);
   const safariId=new URL(page.url()).searchParams.get('shoot');
   const safariJob=(await server.db.pg.query('SELECT state FROM photoshoot_jobs WHERE id=$1',[safariId])).rows[0];

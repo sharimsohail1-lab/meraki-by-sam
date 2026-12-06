@@ -111,6 +111,8 @@ test('T3 receives saved revisions for corrections and approval without dispatchi
   assert.equal(created.t3, 'sent');
   assert.equal(created.data.t3Enabled, true);
   let job = created.data;
+  const pending = async () => (await request('t3_pending')).data;
+  assert.deepEqual(await pending(), [{ id, revision:0 }]);
   const front = version(id);
   const change = async (action, data) => {
     const result = await request(action, { id, revision:job.revision, data });
@@ -119,8 +121,10 @@ test('T3 receives saved revisions for corrections and approval without dispatchi
     return result.t3;
   };
   assert.equal(await change('import', { shot:'front', version:front }), undefined);
+  assert.deepEqual(await pending(), []);
   deliveryStatus = 503;
   assert.equal(await change('feedback', { shot:'front', text:'Fix the wrinkles.' }), 'failed');
+  assert.deepEqual(await pending(), [{ id, revision:2 }]);
   assert.equal(job.state.shots[0].feedback.at(-1).text, 'Fix the wrinkles.');
   deliveryStatus = 202;
   assert.equal(await change('retry_t3'), 'sent');
@@ -128,6 +132,7 @@ test('T3 receives saved revisions for corrections and approval without dispatchi
   assert.equal(await change('import', { shot:'front', version:corrected }), undefined);
   assert.equal(await change('approve', { shot:'front', version_id:corrected.id, confirm_issues:true }), 'sent');
   assert.equal(await change('import', { shot:'side', version:version(id) }), undefined);
+  assert.deepEqual(await pending(), [{ id, revision:6 }]);
   assert.equal(await change('feedback', { shot:'side', text:'Show the sleeve.' }), 'sent');
   assert.deepEqual(events, [0,2,3,5,7].map(revision => ({ event:'photoshoot.ready', shootId:id, revision })));
 });

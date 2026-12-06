@@ -41,7 +41,10 @@ export async function testDatabase() {
           sql = `INSERT INTO ${this.table} (${Object.keys(this.payload).map(name).join(',')}) VALUES (${Object.values(this.payload).map(bind).join(',')}) RETURNING ${this.cols}`;
         } else {
           const set = this.kind === 'update' ? Object.entries(this.payload).map(([k,v]) => `${name(k)}=${bind(v)}`).join(',') : '';
-          const where = this.filters.map(([k,v,operator]) => `${name(k)}${operator}${bind(v)}`);
+          const where = this.filters.map(([k,v,operator]) => {
+            const column = k === 'state->>t3Requested' ? "state->>'t3Requested'" : name(k);
+            return `${column}${operator}${bind(v)}`;
+          });
           if (this.queueTime) where.push(`(status='queued' OR (status='processing' AND lease_until < ${bind(this.queueTime)}))`);
           if (this.excludeCancelled) where.push(`(state->>'cancelled' IS NULL OR state->>'cancelled' = 'false')`);
           const suffix = `${where.length ? ` WHERE ${where.join(' AND ')}` : ''}${this.orderBy ? ` ORDER BY ${this.orderBy}` : ''}${this.max ? ` LIMIT ${this.max}` : ''}`;

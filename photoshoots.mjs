@@ -42,6 +42,7 @@ async function command(action, data = {}) {
     const result = await api('/api/db', { table:'photoshoot_jobs', action, id:job.id, revision:job.revision, data });
     job = result.data; showError(''); render(); showDelivery(result); await recent();
     if (result.saved) { $('notice').textContent = 'Accepted photos saved to Stock. They are hidden from the website until you choose to publish them.'; $('notice').hidden = false; }
+    if (action === 'approve' && data.shot === 'front' && result.t3 === 'sent') { $('notice').textContent = 'Front photo accepted. T3 was notified to start the remaining shots.'; $('notice').hidden = false; }
     if (action === 'cancel') { $('notice').textContent = 'Shoot cancelled and removed from your list.'; $('notice').hidden = false; }
   } catch (error) { showError(error); await refresh().catch(() => {}); }
   finally { busy = false; }
@@ -157,7 +158,8 @@ function render() {
     ${!step && job.status === 'awaiting_front' ? '<div class="notice">Approve the front image to lock the model and setting, or request a correction. The remaining shots follow after approval.</div>' : ''}
     <div class="actions"><button id="refreshShoot">Refresh</button>${job.t3Enabled ? '' : '<button id="handoff">Download shoot brief</button>'}<button id="saveImages" class="primary" ${state.shots.some(s => s.accepted_id) && job.status !== 'processing' ? '' : 'disabled'}>Save accepted photos to Stock</button>${job.status === 'failed' || state.shots.some(s => s.status === 'failed') ? '<button id="retryShoot">Retry interrupted work</button>' : ''}<button id="cancelShoot">Cancel shoot</button></div>
     <details class="references-toggle"><summary>Original garment photos (${state.references.length})</summary><div class="reference-grid">${state.references.map(r => `<a href="${esc(r.url)}" target="_blank" rel="noopener"><img src="${esc(r.url)}" loading="lazy" alt="${esc(r.role)} garment reference"></a>`).join('')}</div></details>
-    </div><div class="shots">${state.shots.map(shotHtml).join('')}</div>`;
+    </div><div class="shots">${state.shots.map(shotHtml).join('')}</div>
+    ${step?.type === 'generate' && !job.t3Enabled ? manualPromptHtml(step) : ''}`;
   if ($('useAssisted')) $('useAssisted').onclick = () => command('assist');
   if ($('copyPrompt')) $('copyPrompt').onclick = async () => {
     try { await navigator.clipboard.writeText(step.prompt); $('copyPrompt').textContent = 'Copied'; }
@@ -203,11 +205,14 @@ function assistedHtml(step, t3Enabled) {
   if (t3Enabled) return `<div class="notice"><h3>Next: ${esc(step.label)}</h3>
     <p>${job.state.shots.find(shot => shot.key === step.shot).versions.length ? 'A correction is pending. The gallery shows the previous version until T3 returns the new photo.' : 'T3 returns each photo here for review.'} This page refreshes automatically.</p>
     <details><summary>Generation taking longer than expected?</summary><p>Retry if T3 reported a failure or stopped before returning the photo.</p><button id="retryT3">Retry T3 generation</button></details></div>`;
-  return `<div class="notice"><h3>Next: ${esc(step.label)}</h3><p>Automatic generation is unavailable on this deployment. On your computer, ask Hermes to set this photo up in ChatGPT. It opens a new chat in the ChatGPT app, attaches these photos and fills in the prompt. You check it and press Enter. Download the result yourself, then return it below or ask Hermes to import that specific file. No image-generation API is used.</p>
+  return '<p class="muted">Automatic generation is unavailable on this deployment. Manual generation details are below the gallery.</p>';
+}
+function manualPromptHtml(step) {
+  return `<details class="card references-toggle" id="manualGeneration"><summary>Manual generation details · ${esc(step.label)}</summary><p>Use the references and prompt below for a manual generation, then import the result in the shot card. No image-generation API is used.</p>
     <p>Attach the originals${step.attachments.some(a => a.name === 'accepted-front.webp') ? ', the accepted front photo' : ''}${step.attachments.some(a => a.name === 'previous-attempt.webp') ? ', and the previous attempt' : ''}:</p>
     <ul>${step.attachments.map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ul>
     <label>Prompt for ChatGPT<textarea id="stepPrompt" readonly rows="7">${esc(step.prompt)}</textarea></label><button id="copyPrompt">Copy prompt</button>
-    <p>On your phone, copy the prompt and attach the photos yourself. Hermes never presses Enter or downloads results from ChatGPT. If ChatGPT asks about missing garment details, answer there before generating.</p></div>`;
+    </details>`;
 }
 function chosen(shot) { return shot.versions.find(v => v.id === selectedVersions[shot.key]) || shot.versions.find(v => v.id === shot.accepted_id) || shot.versions.at(-1); }
 function shotHtml(shot) {

@@ -60,8 +60,9 @@ photos must already be exactly 9:16. No image-generation provider is called.
 Set the private deployment environment variable `MERAKI_T3_WEBHOOK_URL` to the T3
 scheduled task's webhook URL. It receives `photoshoot.ready` with `shootId` and
 `revision` after a saved change leaves an assisted photo ready to generate. Use
-both fields as the replay key. The scheduled task loads the saved job using the
-local assistant credential and checks the revision before generating. It
+both fields as the replay key. The webhook wakes the scheduled task. The task
+uses the local assistant credential and `pending-t3` to find saved requests
+even when T3 omits the webhook body. It checks the revision before generating,
 returns the front photo for approval, then generates the remaining shots one at
 a time after approval. Returns made by the assistant do not dispatch a new run.
 The browser refreshes the gallery while the shoot is open. If generation stops,
@@ -69,8 +70,8 @@ The browser refreshes the gallery while the shoot is open. If generation stops,
 
 ## Manual Hermes workflow (deployments without the webhook)
 
-Create a shoot in Photo Studio. Its detail screen prepares the next prompt and
-attachment list immediately. Copy the prompt into your own ChatGPT session,
+Create a shoot in Photo Studio. Open **Manual generation details** below the
+gallery for the next prompt and attachment list. Copy the prompt into your own ChatGPT session,
 upload the listed originals (plus the accepted front and previous attempt when
 listed), submit it yourself, and download the result yourself. Return it with
 **Return a photo you downloaded** in the shot card or tell Hermes the specific
