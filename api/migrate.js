@@ -5,6 +5,8 @@
 // If MIGRATION_SECRET is not set, the endpoint is open — fine for a private app.
 // Always sends NOTIFY pgrst, 'reload schema' at the end to refresh PostgREST.
 // After adding DB columns, run this endpoint once via Hoppscotch or browser fetch.
+// POST { dryRun: true } lists pending files without writing anything.
+// POST { file: '036_photoshoot_jobs.sql' } runs only that bundled file.
 // If Product Detail detail photos show a schema cache error, this is the fix.
 import { createClient } from '@supabase/supabase-js';
 import { readdir, readFile } from 'fs/promises';
@@ -29,6 +31,18 @@ export default async function handler(req, res) {
   const log = [];
 
   try {
+    const { dryRun = false, file: requestedFile } = req.body || {};
+    const migrationsDir = join(process.cwd(), 'migrations');
+    const files = (await readdir(migrationsDir)).filter(f => f.endsWith('.sql')).sort();
+    if (requestedFile && !files.includes(requestedFile)) {
+      return res.status(400).json({ error: 'Unknown migration filename' });
+    }
+    if (dryRun) {
+      const { data: ran, error } = await supabase.from('migrations').select('name');
+      if (error) return res.status(500).json({ error: 'Could not read migrations table: ' + error.message });
+      const names = new Set((ran || []).map(r => r.name));
+      return res.json({ pending: files.filter(f => !names.has(f)) });
+    }
     // Bootstrap migrations table
     const { error: bootErr } = await supabase.rpc('run_sql', {
       query: `CREATE TABLE IF NOT EXISTS migrations (
@@ -49,10 +63,8 @@ export default async function handler(req, res) {
     const ranNames = new Set((ran || []).map(r => r.name));
 
     // Read migration files in order
-    const migrationsDir = join(process.cwd(), 'migrations');
-    const files = (await readdir(migrationsDir)).filter(f => f.endsWith('.sql')).sort();
-
     for (const file of files) {
+      if (requestedFile && file !== requestedFile) continue;
       if (ranNames.has(file)) {
         log.push({ file, status: 'skipped (already run)' });
         continue;
