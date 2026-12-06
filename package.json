@@ -7,6 +7,7 @@
     "test:photoshoots:browser": "node tests/photoshoots.browser.mjs",
     "photoshoot:worker": "node scripts/photoshoot-worker.mjs",
     "test:photoshoots:assisted": "node tests/photoshoots.assisted.mjs",
+    "test:photoshoots:chatgpt": "node tests/photoshoots.chatgpt.mjs",
     "photoshoot:assist": "node scripts/photoshoot-assist.mjs"
   },
   "dependencies": {

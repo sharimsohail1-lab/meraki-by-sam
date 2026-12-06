@@ -15,7 +15,7 @@ background and mood. The look can be remembered on that device.
 
 The prepared ChatGPT prompt asks for clarification before generating unclear
 garment construction. The owner answers in ChatGPT or adds evidence in Meraki.
-Hermes never operates ChatGPT or downloads its output. Approve
+Hermes may fill a ChatGPT message on the Omarchy desktop app but never sends it or downloads its output. Approve
 the first front image before the remaining shots run. Automatic checking can miss
 details, so owner approval is always required to save an image as accepted.
 
@@ -61,6 +61,24 @@ listed), submit it yourself, and download the result yourself. Return it with
 **Return a photo you downloaded** in the shot card or tell Hermes the specific
 local image path and task. Imported images require owner review. Approve the
 front before preparing the next photo. No image-generation API is called.
+
+### Filling the message in the ChatGPT desktop app
+
+`photoshoot-assist.mjs open-chatgpt <task.json>` checks the task is still current,
+opens a fresh chat in the signed-in ChatGPT desktop app, attaches only that task's
+files, fills `PROMPT.txt`, and stops. The owner reviews and presses Enter. It never
+sends, downloads, or reads ChatGPT output. A missing message box or attachment
+control fails with a message and nothing is sent.
+
+One-time setup: create `~/.config/codex-flags.conf` containing
+
+```
+--remote-debugging-port=9333 --remote-debugging-address=127.0.0.1
+```
+
+then fully quit and reopen the ChatGPT app (this closes open Codex sessions in it).
+While enabled, any local program can control the signed-in app; delete the file and
+restart the app to turn it off. `MERAKI_CHATGPT_CDP` overrides the address.
 
 Older API-mode queued shoots offer **Use ChatGPT with my subscription instead**.
 This is an explicit owner action; no existing shoots are converted on boot.

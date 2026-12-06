@@ -71,14 +71,19 @@ export async function prepareStep(job, root, download = async url => {
   const manifest = { job_id:job.id, revision:job.revision, shot:step.shot, attachments:step.attachments.map(a => a.name), prompt:step.prompt };
   await writeFile(path.join(dir, 'task.json'), JSON.stringify(manifest, null, 2), { mode:0o600 });
   await writeFile(path.join(dir, 'PROMPT.txt'), step.prompt, { mode:0o600 });
-  await writeFile(path.join(dir, 'START-HERE.txt'), `Next photo: ${step.label}\n\n1. In your normal ChatGPT session, attach these files:\n${manifest.attachments.join('\n')}\n2. Paste PROMPT.txt and submit it yourself. Answer any garment questions.\n3. Download the image yourself. Tell Hermes its exact file path and this task.json path.\n4. Hermes returns that file to Meraki; review and accept it in Photo Studio.\n\nHermes must not operate ChatGPT, approve images, publish products, or choose an unrelated file from Downloads. A changed shoot requires a fresh task.\n`, { mode:0o600 });
+  await writeFile(path.join(dir, 'START-HERE.txt'), `Next photo: ${step.label}\n\n1. In your normal ChatGPT session, attach these files:\n${manifest.attachments.join('\n')}\n2. Paste PROMPT.txt and submit it yourself (or ask Hermes to fill it in the ChatGPT app; you still press Enter). Answer any garment questions.\n3. Download the image yourself. Tell Hermes its exact file path and this task.json path.\n4. Hermes returns that file to Meraki; review and accept it in Photo Studio.\n\nHermes may only fill the ChatGPT message with open-chatgpt; it never sends it. Hermes must not approve images, publish products, or choose an unrelated file from Downloads. A changed shoot requires a fresh task.\n`, { mode:0o600 });
   return { id:job.id, shot:step.shot, task:path.join(dir, 'task.json') };
 }
 
-export async function returnImage(manifest, filename, api) {
+export async function currentJob(manifest, api) {
   const { data:job } = await api('/api/db', { table:'photoshoot_jobs', action:'get', id:manifest.job_id });
   const step = assistedStep(job);
-  if (job.state.workflow !== 'assisted' || job.revision !== manifest.revision || step.type !== 'generate' || step.shot !== manifest.shot) throw new Error('This task is stale. Prepare the current shoot again before importing.');
+  if (job.state.workflow !== 'assisted' || job.revision !== manifest.revision || step.type !== 'generate' || step.shot !== manifest.shot) throw new Error('This task is stale. Prepare the current shoot again.');
+  return job;
+}
+
+export async function returnImage(manifest, filename, api) {
+  const job = await currentJob(manifest, api);
   const bytes = await readFile(filename);
   const meta = await sharp(bytes, { limitInputPixels:40_000_000 }).metadata();
   if (!meta.width || meta.width * 16 !== meta.height * 9) throw new Error('Return an exact 9:16 image. Nothing was uploaded; no cropping or stretching was applied.');
@@ -99,7 +104,7 @@ export async function returnImage(manifest, filename, api) {
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === '--help') {
-    console.log('Photo Studio assistant (no image-generation API)\nwatch: prepare current steps for assisted shoots\nprepare <brief.json>: prepare a downloaded Hermes brief without app credentials\nreturn <task.json> <image>: import only the explicitly selected download\nEnvironment: MERAKI_APP_URL, MERAKI_AGENT_KEY (or MERAKI_ADMIN_PIN); MERAKI_USE_VERCEL_CLI=1 for protected previews; MERAKI_ASSIST_OUTPUT for local files.'); return;
+    console.log('Photo Studio assistant (no image-generation API)\nwatch: prepare current steps for assisted shoots\nprepare <brief.json>: prepare a downloaded Hermes brief without app credentials\nopen-chatgpt <task.json>: attach the files and fill the prompt in the ChatGPT desktop app without sending\nreturn <task.json> <image>: import only the explicitly selected download\nEnvironment: MERAKI_APP_URL, MERAKI_AGENT_KEY (or MERAKI_ADMIN_PIN); MERAKI_USE_VERCEL_CLI=1 for protected previews; MERAKI_ASSIST_OUTPUT for local files.'); return;
   }
   const root = process.env.MERAKI_ASSIST_OUTPUT || path.join(os.homedir(), '.local/share/meraki-photo-studio');
   if (command === 'prepare') {
@@ -126,6 +131,11 @@ async function main() {
       }
     }
     console.log(text);
+  } else if (command === 'open-chatgpt' && args.length === 1) {
+    const { loadTask, stageInChatGPT } = await import('./photoshoot-chatgpt.mjs');
+    const task = await loadTask(args[0]);
+    await currentJob(task.manifest, api);
+    console.log(JSON.stringify(await stageInChatGPT(task, { cdpUrl:process.env.MERAKI_CHATGPT_CDP || undefined })));
   } else if (command === 'return' && args.length === 2) {
     console.log(JSON.stringify(await returnImage(JSON.parse(await readFile(args[0], 'utf8')), args[1], api)));
   } else throw new Error('Unknown command. Use --help.');

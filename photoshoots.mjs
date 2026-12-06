@@ -185,11 +185,11 @@ function assistedHtml(step) {
   if (step.type === 'approval') return '<div class="notice">Your front photo is ready for your review. Accept it below to prepare the next shot. Hermes never approves photos for you.</div>';
   if (step.type === 'review') return '<div class="notice">Your photos are ready for review. Accept the ones you want to keep, or request a correction.</div>';
   if (step.type !== 'generate') return '<div class="notice">Review the shoot below before continuing.</div>';
-  return `<div class="notice"><h3>Next: ${esc(step.label)}</h3><p>Hermes can prepare these files for you. You upload them and submit this prompt in ChatGPT, then download the result yourself. Return the downloaded file below or ask Hermes to import that specific file. No image-generation API is used.</p>
+  return `<div class="notice"><h3>Next: ${esc(step.label)}</h3><p>On your computer, ask Hermes to set this photo up in ChatGPT. It opens a new chat in the ChatGPT app, attaches these photos and fills in the prompt. You check it and press Enter. Download the result yourself, then return it below or ask Hermes to import that specific file. No image-generation API is used.</p>
     <p>Attach the originals${step.attachments.some(a => a.name === 'accepted-front.webp') ? ', the accepted front photo' : ''}${step.attachments.some(a => a.name === 'previous-attempt.webp') ? ', and the previous attempt' : ''}:</p>
     <ul>${step.attachments.map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ul>
     <label>Prompt for ChatGPT<textarea id="stepPrompt" readonly rows="7">${esc(step.prompt)}</textarea></label><button id="copyPrompt">Copy prompt</button>
-    <p>Use your normal ChatGPT session. Hermes does not submit requests or download results from ChatGPT. If ChatGPT asks about missing garment details, answer there before generating.</p></div>`;
+    <p>On your phone, copy the prompt and attach the photos yourself. Hermes never presses Enter or downloads results from ChatGPT. If ChatGPT asks about missing garment details, answer there before generating.</p></div>`;
 }
 function chosen(shot) { return shot.versions.find(v => v.id === selectedVersions[shot.key]) || shot.versions.find(v => v.id === shot.accepted_id) || shot.versions.at(-1); }
 function shotHtml(shot) {
