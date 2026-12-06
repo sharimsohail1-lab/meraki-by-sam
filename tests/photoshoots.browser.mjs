@@ -10,6 +10,8 @@ const page=await browser.newPage({viewport:{width:390,height:844}});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 try {
   await page.goto(`${server.origin}/photoshoots.html`);
+  await page.locator('#newShoot').click();
+  assert.equal(await page.locator('#create').isHidden(),true);
   await page.locator('#login input').fill('test-only-pin');await page.locator('#login button').click();
   await page.locator('#create').waitFor({state:'visible'});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -19,6 +21,7 @@ try {
   await page.locator('[data-ref="1"]').selectOption('back');
   await page.locator('[name="notes"]').fill('The inner kurta has full sleeves.');
   await page.locator('#createBtn').click();await page.locator('#shootDetail').waitFor({state:'visible'});
+  assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('meraki_shoot_look'))).background,await page.locator('[name=background]').inputValue());
   assert.match(await page.locator('#shootDetail').textContent(),/Waiting for generation/);
   await server.tick();await page.locator('#refreshShoot').click();
   await page.locator('#shootDetail .tag').filter({hasText:'Approve the first look'}).waitFor();
@@ -70,5 +73,30 @@ try {
   assert.equal(await page.locator('input[name="name"]').inputValue(),'My new outfit');
   assert.equal(await page.locator('select[name="background"]').inputValue(),'Garden');
   assert.equal(await page.locator('#setupNotice').isHidden(),true);
+  await page.unroute('**/api/db');
+  await page.locator('#newShoot').click();
+  await page.locator('#references').setInputFiles({name:'front.png',mimeType:'image/png',buffer:reference});
+  await page.locator('input[name="name"]').fill('');
+  await page.locator('textarea[name="notes"]').fill('');
+  await page.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='meraki_shoot_look')throw new DOMException('Storage full','QuotaExceededError');return original.call(this,key,value);};});
+  await page.locator('#createBtn').click();
+  await page.locator('#shootDetail').waitFor({state:'visible'});
+  await page.getByText('Your shoot was created, but this browser could not remember your choices for the next shoot.').waitFor();
+  const blankJob=(await server.db.pg.query("SELECT name,state FROM photoshoot_jobs ORDER BY created_at DESC LIMIT 1")).rows[0];
+  assert.equal(blankJob.name,'New outfit');assert.equal(blankJob.state.notes,'');
+  assert.equal(await page.locator('#error').isHidden(),true);
+  await page.locator('#newShoot').click();
+  await page.locator('#references').setInputFiles({name:'front.png',mimeType:'image/png',buffer:reference});
+  await page.route('**/api/db',async route=>route.request().postDataJSON().action==='create'
+    ?route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'Photoshoot database is not ready. Run migration 036.'})}):route.continue());
+  await page.locator('#createBtn').click();await page.getByRole('alert').filter({hasText:'database is not ready'}).waitFor();
+  assert.equal(await page.locator('#createBtn').isDisabled(),true);
+  await page.unroute('**/api/db');
+  await page.locator('#retrySetup').click();await page.waitForFunction(()=>!document.querySelector('#createBtn').disabled);
+  await page.route('**/api/db',async route=>route.request().postDataJSON().action==='create'
+    ?route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({error:'Incorrect PIN'})}):route.continue());
+  await page.locator('#createBtn').click();await page.locator('#login').waitFor({state:'visible'});
+  assert.equal(await page.locator('#createBtn').isDisabled(),true);
+  await page.locator('#newShoot').click();assert.equal(await page.locator('#create').isHidden(),true);
   assert.deepEqual(errors,[]);console.log('PASS: Chromium mobile upload → PostgreSQL job → worker → correction → version history → front approval → six shots → draft product save. No page errors or mobile overflow.');
 } finally {await browser.close();await server.close();}

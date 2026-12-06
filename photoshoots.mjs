@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const labels = { complexion:'Model complexion', age:'Model age', build:'Model build', background:'Background', mood:'Lighting & mood' };
 const statuses = { queued:'Waiting for generation', processing:'Working on your shoot', needs_input:'A garment detail needs your help', awaiting_front:'Approve the first look', review:'Ready for review', failed:'Needs attention' };
-let job, selectedFiles = [], previews = [], uploadId = crypto.randomUUID(), uploaded = [], busy = false, selectedVersions = {}, feedbackShot, approval;
+let job, selectedFiles = [], previews = [], uploadId = crypto.randomUUID(), uploaded = [], busy = false, studioReady = false, selectedVersions = {}, feedbackShot, approval;
 const query = new URLSearchParams(location.search);
 let currentId = query.get('shoot') || '';
 let linkedProduct = query.get('product') || '';
@@ -14,7 +14,8 @@ preset = settingsFor(preset);
 $('lookFields').innerHTML = Object.entries(LOOK_OPTIONS).map(([key, values]) => `<label>${labels[key]}<select name="${key}">${values.map(v => `<option${v === preset[key] ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`).join('');
 function showError(error) { $('error').textContent = error?.message || error || ''; $('error').hidden = !$('error').textContent; }
 function availability(ready, reason = '') {
-  $('createBtn').disabled = !ready;
+  studioReady = ready;
+  $('createBtn').disabled = busy || !studioReady;
   $('setupNotice').hidden = ready;
   $('setupReason').textContent = reason;
   $('retrySetup').hidden = ready;
@@ -23,7 +24,10 @@ async function api(route, payload) {
   const response = await fetch(route, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-meraki-pin':localStorage.getItem('meraki_admin_pin') || '' }, body:JSON.stringify(payload) });
   let data;
   try { data = await response.json(); } catch { throw new Error('The server returned an unreadable response. Please retry.'); }
-  if (response.status === 401) { $('login').hidden = false; $('create').hidden = true; $('shootDetail').hidden = true; }
+  if (response.status === 401) {
+    availability(false, 'Unlock your studio to create a shoot.');
+    $('login').hidden = false; $('create').hidden = true; $('shootDetail').hidden = true; $('recent').hidden = true;
+  }
   if (!response.ok || data.error) throw new Error(data.error || `Request failed (${response.status}).`);
   return data;
 }
@@ -75,7 +79,7 @@ $('references').addEventListener('change', event => {
   $('referencePreviews').innerHTML = selectedFiles.map((file, i) => `<div><img src="${previews[i]}" alt="Garment reference ${i+1}"><select aria-label="Photo ${i+1} view" data-ref="${i}">${['auto','front','back','side','neckline','sleeves','bottom','detail'].map(role => `<option value="${role}">${role === 'auto' ? 'Identify automatically' : role}</option>`).join('')}</select></div>`).join('');
 });
 $('createForm').addEventListener('submit', async event => {
-  event.preventDefault(); if (busy) return;
+  event.preventDefault(); if (busy || !studioReady) return;
   if (!selectedFiles.length || selectedFiles.length > 12) return showError('Choose between 1 and 12 outfit photos.');
   busy = true; $('createBtn').disabled = true; $('createBtn').setAttribute('aria-busy', 'true'); showError('');
   try {
@@ -87,14 +91,23 @@ $('createForm').addEventListener('submit', async event => {
     const settings = settingsFor(Object.fromEntries(form));
     const references = uploaded.map((ref, i) => ({ ...ref, role:document.querySelector(`[data-ref="${i}"]`).value }));
     const result = await api('/api/db', { table:'photoshoot_jobs', action:'create', id:uploadId, data:{ name:form.get('name'), notes:form.get('notes'), settings, references, product_id:linkedProduct } });
-    if (form.get('remember')) localStorage.setItem('meraki_shoot_look', JSON.stringify(settings));
+    let rememberFailed = false;
+    if (form.get('remember')) {
+      try { localStorage.setItem('meraki_shoot_look', JSON.stringify(settings)); }
+      catch { rememberFailed = true; }
+    }
     job = result.data; currentId = job.id; uploadId = crypto.randomUUID(); uploaded = [];
     selectedFiles = []; previews.forEach(URL.revokeObjectURL); previews = [];
     $('references').value = ''; $('referencePreviews').innerHTML = '';
     event.target.elements.name.value = ''; event.target.elements.notes.value = '';
-    history.replaceState(null, '', `?shoot=${job.id}`); $('create').hidden = true; render(); await recent();
-  } catch (error) { showError(error); }
-  finally { busy = false; $('createBtn').disabled = false; $('createBtn').removeAttribute('aria-busy'); $('uploadProgress').textContent = ''; }
+    history.replaceState(null, '', `?shoot=${job.id}`); $('create').hidden = true; render();
+    if (rememberFailed) { $('notice').textContent = 'Your shoot was created, but this browser could not remember your choices for the next shoot.'; $('notice').hidden = false; }
+    await recent();
+  } catch (error) {
+    if (/database is not ready|migration 036/i.test(error.message)) availability(false, error.message);
+    showError(error);
+  }
+  finally { busy = false; $('createBtn').disabled = !studioReady; $('createBtn').removeAttribute('aria-busy'); $('uploadProgress').textContent = ''; }
 });
 $('loginForm').addEventListener('submit', async event => {
   event.preventDefault();
@@ -180,7 +193,7 @@ async function recent() {
     currentId = button.dataset.shoot; job = null; $('create').hidden = true; history.replaceState(null, '', `?shoot=${currentId}`); await refresh().catch(showError); window.scrollTo({ top:0, behavior:'smooth' });
   }; });
 }
-$('newShoot').onclick = () => { currentId = ''; linkedProduct = ''; job = null; $('notice').hidden = true; $('shootDetail').hidden = true; $('create').hidden = false; history.replaceState(null, '', location.pathname); };
+$('newShoot').onclick = () => { if (!$('login').hidden) return; currentId = ''; linkedProduct = ''; job = null; $('notice').hidden = true; $('shootDetail').hidden = true; $('create').hidden = false; history.replaceState(null, '', location.pathname); };
 async function boot() {
   if (!localStorage.getItem('meraki_admin_pin')) { $('login').hidden = false; return; }
   if (!currentId) $('create').hidden = false;
