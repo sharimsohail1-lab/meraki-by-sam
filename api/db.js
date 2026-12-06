@@ -82,6 +82,7 @@ const ALLOWED_COLUMNS_BY_TABLE = {
     'id','def_id','name','category','group_name','subtype','pose_notes','prompt',
     'image','source_provider','is_default','status','created_at'
   ]),
+  photoshoot_jobs: new Set(['id','name','product_id','status','state','revision','created_at','updated_at']),
 };
 
 // Backwards-compat alias — used by products boot
@@ -142,6 +143,14 @@ export default async function handler(req, res) {
       '| has data:', !!data, '| has filter:', !!filter, '| columns:', columns ? columns.slice(0, 80) : 'none');
 
     const supabase = getSupabase();
+
+    // Photoshoots use explicit transitions and leases, never generic CRUD.
+    if (typeof table === 'string' && /photoshoot_jobs/i.test(table)) {
+      if (table !== 'photoshoot_jobs') return res.status(400).json({ error: 'Invalid photoshoot table' });
+      // Vercel compiles this route to CommonJS, so load the ES module natively.
+      const { handlePhotoshoot } = await import('../lib/photoshoot-service.mjs');
+      return await handlePhotoshoot(req, res, supabase);
+    }
 
     if (action === 'insert') {
       const payload = stripNulls(data);

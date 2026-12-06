@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#6c2638"><title>Photoshoots · Meraki by Saima</title>
+  <link rel="stylesheet" href="./photoshoots.css">
+</head>
+<body>
+  <header><a href="/" aria-label="Back to Meraki">‹ Meraki</a><span>PHOTO STUDIO</span><button id="newShoot" class="small">New shoot</button></header>
+  <main>
+    <div class="intro"><p class="eyebrow">MERAKI BY SAIMA</p><h1>One outfit. A complete shoot.</h1><p>Choose the look. We’ll work through the details, one photograph at a time.</p><span class="tag">Always vertical · 9:16</span></div>
+    <section id="localFileNotice" class="card" hidden><h2>Open Photo Studio in Meraki</h2><p>This is a local copy of the page. To upload photos and create a shoot, open the web preview link from the chat.</p><p class="muted">Your photos have not been uploaded from this local page.</p></section>
+    <div id="error" class="notice error" role="alert" hidden></div>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <section id="login" class="card" hidden>
+      <h2>Unlock your studio</h2><p>Use your Meraki admin PIN.</p>
+      <form id="loginForm"><label>Admin PIN<input name="pin" type="password" inputmode="numeric" required autocomplete="current-password"></label><button class="primary">Unlock</button></form>
+    </section>
+    <section id="recent" class="card" hidden><h2>Your photoshoots</h2><div id="recentList"></div></section>
+    <section id="create" class="card" hidden>
+      <form id="createForm">
+        <h2>1. Add one outfit</h2><p>Include front, back, and any sleeve or embroidery details. Upload up to 12 photos.</p>
+        <label class="upload">Choose garment photos<input id="references" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+        <div id="referencePreviews" class="reference-grid"></div>
+        <label>Outfit name <span class="muted">optional—we can suggest one</span><input name="name" maxlength="100" placeholder="e.g. Midnight Bloom"></label>
+        <h2>2. Choose the look</h2><p>We’ll vary poses, framing, and camera positions within the same setting.</p>
+        <div id="lookFields" class="field-grid"></div>
+        <label>Anything special about this outfit? <span class="muted">optional</span><textarea name="notes" maxlength="4000" rows="3" placeholder="For example: a full-sleeve kurta underneath a separate sheer overlay."></textarea></label>
+        <label class="checkbox"><input type="checkbox" name="remember" checked aria-describedby="rememberHelp">Use these choices for my next shoot</label>
+        <p class="muted" id="rememberHelp">After creating a shoot, save its model preferences, background, and lighting on this browser. This saves your choices, not the model’s face.</p>
+        <div class="shot-list">Front · Side · Back · Neckline & embroidery · Lower half · Sleeve detail</div>
+        <p class="muted">Review the first photo to approve the model and setting. You can request changes to any photo and review each new version here.</p>
+        <div id="setupNotice" class="notice" role="status"><p id="setupReason">Checking whether Photo Studio is ready…</p><button type="button" id="retrySetup" hidden>Check setup again</button></div>
+        <button class="primary" id="createBtn" disabled aria-describedby="setupReason">Create photoshoot</button><p id="uploadProgress" role="status"></p>
+      </form>
+    </section>
+    <section id="shootDetail" hidden></section>
+  </main>
+  <dialog id="feedbackDialog"><form id="feedbackForm" data-edit>
+    <h2 id="feedbackTitle">What needs fixing?</h2>
+    <label>Problem<select name="category"><option>Outfit details</option><option>Model consistency</option><option>Pose or framing</option><option>Background or lighting</option><option>Something else</option></select></label>
+    <label>Tell us what’s wrong<textarea name="text" rows="4" maxlength="4000" required placeholder="Be specific, e.g. the inner kurta should have full sleeves."></textarea></label>
+    <label>Apply correction to<select name="scope"><option value="shot">This photo</option><option value="shoot">Whole shoot</option></select></label>
+    <p class="muted" id="frontFeedbackNote" hidden>Changing the front image resets the other shots for consistency. All previous versions are kept.</p>
+    <div class="actions"><button type="button" id="cancelFeedback">Cancel</button><button class="primary">Send correction</button></div>
+  </form></dialog>
+  <dialog id="approvalDialog"><form id="approvalForm" data-edit><h2>Review before accepting</h2><p id="approvalIssues"></p><p>Check the outfit against the original photos. Automated review is a guide and can miss details.</p><div class="actions"><button type="button" id="cancelApproval">Go back</button><button class="primary">Accept after review</button></div></form></dialog>
+  <dialog id="cancelShootDialog"><form id="cancelShootForm" data-edit><h2>Cancel this shoot?</h2><p id="cancelShootDescription"></p><p>The shoot will leave your list and stop accepting new generated photos. Uploaded photos and previous versions are kept.</p><div class="actions"><button type="button" id="keepShoot" autofocus>Keep shoot</button><button class="primary">Cancel shoot</button></div></form></dialog>
+  <dialog id="stockDialog"><form id="stockForm" data-edit><h2>Save draft to Stock</h2><p id="stockName"></p><p>The front becomes the model hero. The other accepted photos go into the draft’s gallery. Review the draft and set the price in Stock before publishing.</p><label>Product description<textarea name="description" rows="5" maxlength="1500"></textarea></label><div class="actions"><button type="button" id="closeStock">Go back</button><button class="primary">Save draft to Stock</button></div></form></dialog>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('localFileNotice').hidden = false;
+      document.getElementById('newShoot').disabled = true;
+    } else {
+      const appScript = document.createElement('script');
+      appScript.type = 'module';
+      appScript.src = './photoshoots.mjs';
+      document.body.appendChild(appScript);
+    }
+  </script>
+</body>
+</html>

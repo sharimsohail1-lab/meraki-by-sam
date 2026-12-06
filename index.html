@@ -590,6 +590,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
         <button class="quick-btn" onclick="showScreen('show')"><i class="ti ti-building-store"></i><span id="t-qaExhibition">Exhibition</span></button>
         <button class="quick-btn" onclick="generateWhatsAppCatalog()"><i class="ti ti-brand-whatsapp"></i><span id="t-qaWhatsapp">WhatsApp Catalog</span></button>
         <button class="quick-btn" onclick="openSalesScreen()"><i class="ti ti-tag"></i><span>Sales</span></button>
+        <button class="quick-btn" onclick="location.href='/photoshoots.html'"><i class="ti ti-camera"></i><span>Photo Studio</span></button>
         <button class="quick-btn" onclick="showScreen('people')"><i class="ti ti-users"></i><span id="t-qaPeople">Customers</span></button>
         <button class="quick-btn" onclick="showScreen('storefront')"><i class="ti ti-layout-dashboard"></i><span>Website Home</span></button>
       </div>
@@ -1318,6 +1319,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
                 <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:1px"><span>More model</span><span>More accurate</span></div>
               </div>
             </div>
+            <button class="btn btn-secondary btn-sm" onclick="location.href='/photoshoots.html?product='+encodeURIComponent(currentProduct.id)" style="width:100%;margin-bottom:8px">Create a complete photoshoot · 9:16</button>
             <button class="btn btn-secondary btn-sm" id="detailModelBtn" onclick="generateDetailModelPhoto()" style="width:100%;margin-bottom:4px">
               <i class="ti ti-user"></i> Generate AI Model Photo
             </button>
