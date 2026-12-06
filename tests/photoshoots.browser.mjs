@@ -166,5 +166,15 @@ try {
   await page.getByText('Waiting for T3', {exact:true}).waitFor();
   assert.equal(await page.locator('#copyPrompt, #stepPrompt').count(),0);
   assert.deepEqual(events,[{event:'photoshoot.ready',shootId:safariId,revision:2}]);
+  assert.ok(await page.locator('#recent').evaluate(list => list.compareDocumentPosition(document.querySelector('#create')) & Node.DOCUMENT_POSITION_FOLLOWING));
+  assert.equal(await page.locator('#recentList button').first().getAttribute('data-shoot'),safariId);
+  await page.locator('#cancelShoot').click();
+  await page.locator('#cancelShootForm #keepShoot').click();
+  assert.equal(await page.locator(`[data-shoot="${safariId}"]`).count(),1);
+  await page.locator('#cancelShoot').click();
+  await page.locator('#cancelShootForm button.primary').click();
+  await page.getByText('Shoot cancelled and removed from your list.').waitFor();
+  assert.equal(await page.locator(`[data-shoot="${safariId}"]`).count(),0);
+  assert.equal(events.length,1);
   assert.deepEqual(errors,[]);console.log('PASS: Chromium mobile upload → PostgreSQL job → worker → correction → version history → front approval → six shots → draft product save. No page errors or mobile overflow.');
 } finally {await browser.close();await server.close();}

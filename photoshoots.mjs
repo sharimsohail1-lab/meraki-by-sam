@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const labels = { complexion:'Model complexion', age:'Model age', build:'Model build', background:'Background', mood:'Lighting & mood' };
 const statuses = { queued:'Waiting for generation', processing:'Working on your shoot', needs_input:'A garment detail needs your help', awaiting_front:'Approve the first look', review:'Ready for review', failed:'Needs attention' };
+const activeStatuses = new Set(['queued','processing','needs_input','awaiting_front','failed']);
 let job, selectedFiles = [], previews = [], uploadId = crypto.randomUUID(), uploaded = [], busy = false, studioReady = false, selectedVersions = {}, feedbackShot, approval;
 const query = new URLSearchParams(location.search);
 let currentId = query.get('shoot') || '';
@@ -41,6 +42,7 @@ async function command(action, data = {}) {
     const result = await api('/api/db', { table:'photoshoot_jobs', action, id:job.id, revision:job.revision, data });
     job = result.data; showError(''); render(); showDelivery(result); await recent();
     if (result.saved) { $('notice').textContent = 'Accepted photos saved to Stock. They are hidden from the website until you choose to publish them.'; $('notice').hidden = false; }
+    if (action === 'cancel') { $('notice').textContent = 'Shoot cancelled and removed from your list.'; $('notice').hidden = false; }
   } catch (error) { showError(error); await refresh().catch(() => {}); }
   finally { busy = false; }
 }
@@ -141,6 +143,10 @@ $('loginForm').addEventListener('submit', async event => {
 function render() {
   $('shootDetail').hidden = false;
   const state = job.state;
+  if (state.cancelled) {
+    $('shootDetail').innerHTML = `<div class="card"><span class="tag">Cancelled</span><h2>${esc(job.name)}</h2></div>`;
+    return;
+  }
   const step = state.workflow === 'assisted' ? assistedStep(job) : null;
   $('shootDetail').innerHTML = `<div class="card"><span class="tag">${esc(step && job.status === 'queued' ? (job.t3Enabled ? 'Waiting for T3' : 'Ready for manual generation') : statuses[job.status] || job.status)}</span><h2>${esc(job.name)}</h2>
     <p class="muted">${esc(Object.values(state.settings).join(' · '))} · 9:16 · 1080 × 1920</p>
@@ -149,7 +155,7 @@ function render() {
     ${state.analysis ? `<p>${esc(state.analysis.summary)}</p><details><summary>Garment construction</summary><p>${esc(state.analysis.construction)}</p></details>` : step ? '' : '<p>We’ll study the garment construction before generating.</p>'}
     ${job.status === 'needs_input' ? `<div class="notice"><strong>Before we continue</strong>${state.analysis.questions.map(q => `<p>${esc(q)}</p>`).join('')}<form id="answerForm" data-edit><label>Your clarification<textarea name="answer" required rows="3" maxlength="4000"></textarea></label><button class="primary">Save clarification</button></form><label class="upload">Add missing reference photos<input type="file" id="addReferences" accept="image/jpeg,image/png,image/webp" multiple></label></div>` : ''}
     ${!step && job.status === 'awaiting_front' ? '<div class="notice">Approve the front image to lock the model and setting, or request a correction. The remaining shots follow after approval.</div>' : ''}
-    <div class="actions"><button id="refreshShoot">Refresh</button>${job.t3Enabled ? '' : '<button id="handoff">Download shoot brief</button>'}<button id="saveImages" class="primary" ${state.shots.some(s => s.accepted_id) && job.status !== 'processing' ? '' : 'disabled'}>Save accepted photos to Stock</button>${job.status === 'failed' || state.shots.some(s => s.status === 'failed') ? '<button id="retryShoot">Retry interrupted work</button>' : ''}</div>
+    <div class="actions"><button id="refreshShoot">Refresh</button>${job.t3Enabled ? '' : '<button id="handoff">Download shoot brief</button>'}<button id="saveImages" class="primary" ${state.shots.some(s => s.accepted_id) && job.status !== 'processing' ? '' : 'disabled'}>Save accepted photos to Stock</button>${job.status === 'failed' || state.shots.some(s => s.status === 'failed') ? '<button id="retryShoot">Retry interrupted work</button>' : ''}<button id="cancelShoot">Cancel shoot</button></div>
     <details class="references-toggle"><summary>Original garment photos (${state.references.length})</summary><div class="reference-grid">${state.references.map(r => `<a href="${esc(r.url)}" target="_blank" rel="noopener"><img src="${esc(r.url)}" loading="lazy" alt="${esc(r.role)} garment reference"></a>`).join('')}</div></details>
     </div><div class="shots">${state.shots.map(shotHtml).join('')}</div>`;
   if ($('useAssisted')) $('useAssisted').onclick = () => command('assist');
@@ -158,6 +164,10 @@ function render() {
     catch { $('stepPrompt').focus(); $('stepPrompt').select(); showError('Copy was unavailable. The prompt is selected so you can copy it manually.'); }
   };
   $('refreshShoot').onclick = () => refresh().catch(showError);
+  $('cancelShoot').onclick = () => {
+    $('cancelShootDescription').textContent = job.name;
+    $('cancelShootDialog').showModal();
+  };
   if ($('retryT3')) $('retryT3').onclick = () => command('retry_t3');
   if ($('handoff')) $('handoff').onclick = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify({ ...handoff(job), assisted_step: step, review_url: location.href }, null, 2)], { type:'application/json' }));
@@ -191,7 +201,7 @@ function assistedHtml(step, t3Enabled) {
   if (step.type === 'review') return '<div class="notice">Your photos are ready for review. Accept the ones you want to keep, or request a correction.</div>';
   if (step.type !== 'generate') return '<div class="notice">Review the shoot below before continuing.</div>';
   if (t3Enabled) return `<div class="notice"><h3>Next: ${esc(step.label)}</h3>
-    <p>T3 returns each photo here for review. This page refreshes automatically.</p>
+    <p>${job.state.shots.find(shot => shot.key === step.shot).versions.length ? 'A correction is pending. The gallery shows the previous version until T3 returns the new photo.' : 'T3 returns each photo here for review.'} This page refreshes automatically.</p>
     <details><summary>Generation taking longer than expected?</summary><p>Retry if T3 reported a failure or stopped before returning the photo.</p><button id="retryT3">Retry T3 generation</button></details></div>`;
   return `<div class="notice"><h3>Next: ${esc(step.label)}</h3><p>Automatic generation is unavailable on this deployment. On your computer, ask Hermes to set this photo up in ChatGPT. It opens a new chat in the ChatGPT app, attaches these photos and fills in the prompt. You check it and press Enter. Download the result yourself, then return it below or ask Hermes to import that specific file. No image-generation API is used.</p>
     <p>Attach the originals${step.attachments.some(a => a.name === 'accepted-front.webp') ? ', the accepted front photo' : ''}${step.attachments.some(a => a.name === 'previous-attempt.webp') ? ', and the previous attempt' : ''}:</p>
@@ -219,6 +229,8 @@ $('approvalForm').onsubmit = event => { event.preventDefault(); $('approvalDialo
 $('cancelApproval').onclick = () => $('approvalDialog').close();
 $('feedbackForm').onsubmit = event => { event.preventDefault(); const data = Object.fromEntries(new FormData(event.target)); $('feedbackDialog').close(); command('feedback', { ...data, shot:feedbackShot }); };
 $('cancelFeedback').onclick = () => $('feedbackDialog').close();
+$('keepShoot').onclick = () => $('cancelShootDialog').close();
+$('cancelShootForm').onsubmit = event => { event.preventDefault(); $('cancelShootDialog').close(); command('cancel'); };
 async function refresh() {
   if (!currentId) return;
   const id = currentId;
@@ -234,9 +246,11 @@ async function refresh() {
 async function recent() {
   const result = await api('/api/db', { table:'photoshoot_jobs', action:'list' });
   $('recent').hidden = !result.data.length;
-  $('recentList').innerHTML = result.data.map(row => `<button class="recent-item" data-shoot="${row.id}"><span>${esc(row.name)}</span><span class="muted">${esc(statuses[row.status])}</span></button>`).join('');
+  const ordered = result.data.sort((a, b) => Number(activeStatuses.has(b.status)) - Number(activeStatuses.has(a.status)));
+  $('recentList').innerHTML = ordered.map(row => `<button class="recent-item" data-shoot="${row.id}"><span>${esc(row.name)}</span><span class="muted">${esc(statuses[row.status])}</span></button>`).join('');
   $('recentList').querySelectorAll('[data-shoot]').forEach(button => { button.onclick = async () => {
-    currentId = button.dataset.shoot; job = null; $('create').hidden = true; history.replaceState(null, '', `?shoot=${currentId}`); await refresh().catch(showError); window.scrollTo({ top:0, behavior:'smooth' });
+    showError(''); $('notice').hidden = true;
+    currentId = button.dataset.shoot; job = null; $('create').hidden = true; history.replaceState(null, '', `?shoot=${currentId}`); await refresh().catch(showError); $('shootDetail').scrollIntoView({ behavior:'smooth' });
   }; });
 }
 $('newShoot').onclick = () => { if (!$('login').hidden) return; currentId = ''; linkedProduct = ''; job = null; $('notice').hidden = true; $('shootDetail').hidden = true; $('create').hidden = false; history.replaceState(null, '', location.pathname); };
@@ -260,6 +274,6 @@ $('retrySetup').onclick = async () => {
   finally { $('retrySetup').disabled = false; }
 };
 setInterval(() => {
-  if (busy || document.hidden || $('feedbackDialog').open || $('approvalDialog').open || document.activeElement?.closest('[data-edit]')) return;
+  if (busy || document.hidden || document.querySelector('dialog[open]') || document.activeElement?.closest('[data-edit]')) return;
   refresh().catch(showError);
 }, 8000);

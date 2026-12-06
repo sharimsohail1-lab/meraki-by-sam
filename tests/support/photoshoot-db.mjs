@@ -21,7 +21,14 @@ export async function testDatabase() {
     lt(key, value) { this.filters.push([key, value, '<']); return this; }
     order(key, { ascending = true } = {}) { this.orderBy = `${name(key)} ${ascending ? 'ASC' : 'DESC'}`; return this; }
     limit(n) { this.max = Number(n); return this; }
-    or(expr) { this.queueTime = expr.match(/lease_until\.lt\.(.+)\)$/)?.[1]; if (!this.queueTime) throw new Error('Unexpected queue filter'); return this; }
+    or(expr) {
+      if (expr === 'state->>cancelled.is.null,state->>cancelled.eq.false') this.excludeCancelled = true;
+      else {
+        this.queueTime = expr.match(/lease_until\.lt\.(.+)\)$/)?.[1];
+        if (!this.queueTime) throw new Error('Unexpected queue filter');
+      }
+      return this;
+    }
     single() { this.one = true; return this; }
     maybeSingle() { this.one = true; return this; }
     then(resolve, reject) { return this.execute().then(resolve, reject); }
@@ -36,6 +43,7 @@ export async function testDatabase() {
           const set = this.kind === 'update' ? Object.entries(this.payload).map(([k,v]) => `${name(k)}=${bind(v)}`).join(',') : '';
           const where = this.filters.map(([k,v,operator]) => `${name(k)}${operator}${bind(v)}`);
           if (this.queueTime) where.push(`(status='queued' OR (status='processing' AND lease_until < ${bind(this.queueTime)}))`);
+          if (this.excludeCancelled) where.push(`(state->>'cancelled' IS NULL OR state->>'cancelled' = 'false')`);
           const suffix = `${where.length ? ` WHERE ${where.join(' AND ')}` : ''}${this.orderBy ? ` ORDER BY ${this.orderBy}` : ''}${this.max ? ` LIMIT ${this.max}` : ''}`;
           sql = this.kind === 'update' ? `UPDATE ${this.table} SET ${set}${suffix} RETURNING ${this.cols}` : `SELECT ${this.cols} FROM ${this.table}${suffix}`;
         }

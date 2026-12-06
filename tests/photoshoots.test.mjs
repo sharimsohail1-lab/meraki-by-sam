@@ -131,6 +131,19 @@ test('T3 receives saved revisions for corrections and approval without dispatchi
   assert.equal(await change('feedback', { shot:'side', text:'Show the sleeve.' }), 'sent');
   assert.deepEqual(events, [0,2,3,5,7].map(revision => ({ event:'photoshoot.ready', shootId:id, revision })));
 });
+test('cancelling a shoot preserves references and blocks queued work and stale returns', async () => {
+  const id = randomUUID();
+  const { data:job } = await request('create', { id, data:{ references:[reference(id)], workflow:'assisted' } });
+  const cancelled = await request('cancel', { id, revision:job.revision });
+  assert.equal(cancelled.status, 200);
+  assert.equal(cancelled.data.state.cancelled, true);
+  assert.equal(nextTask(cancelled.data.state).type, 'cancelled');
+  assert.deepEqual(cancelled.data.state.references, job.state.references);
+  assert.equal((await request('list')).data.some(row => row.id === id), false);
+  assert.equal((await request('assisted_list')).data.some(row => row.id === id), false);
+  assert.equal((await request('import', { id, revision:job.revision, data:{ shot:'front', version:version(id) } })).status, 409);
+  assert.equal((await request('retry_t3', { id, revision:cancelled.data.revision })).status, 409);
+});
 test('one worker claims a job, stale owner edits cannot overwrite newer changes', async () => {
   const row=await create();
   const claimed=await request('claim');

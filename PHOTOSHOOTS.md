@@ -19,6 +19,10 @@ photo. Approve the first front image before the remaining shots run. Owner
 approval is always required to accept an image.
 
 Use **Needs fixing** to describe a correction to one shot or the whole shoot.
+The generator follows [the generation guide](PHOTO_GENERATION.md), checks the
+previous photo against the original garment photos, and verifies the requested
+change before returning a replacement. Preparing a shoot exports its saved
+correction history to a local `FEEDBACK.md`.
 Changing the front resets dependent shots so they use the new identity anchor.
 Previous versions remain available. Review findings require an explicit owner
 acknowledgement before a flagged image can be accepted.

@@ -58,9 +58,18 @@ export async function prepareStep(job, root, download = async url => {
   return bytes;
 }) {
   if (!UUID.test(job.id) || !Number.isSafeInteger(job.revision) || job.revision < 0) throw new Error('Invalid shoot ID or revision.');
+  const shootDir = path.join(root, job.id);
+  const feedback = job.state.shots.filter(shot => shot.feedback.length);
+  let feedbackFile;
+  if (feedback.length) {
+    await mkdir(shootDir, { recursive:true, mode:0o700 });
+    feedbackFile = path.join(shootDir, 'FEEDBACK.md');
+    const history = feedback.map(shot => `## ${shot.label}\n\n${shot.feedback.map(note => `- ${note.at} · ${note.category}: ${note.text}`).join('\n')}`).join('\n\n');
+    await writeFile(feedbackFile, `# Saved owner feedback\n\n${history}\n`, { mode:0o600 });
+  }
   const step = assistedStep(job);
   if (step.type !== 'generate') return { id:job.id, next:step.type };
-  const dir = path.join(root, job.id, `${step.shot}-r${job.revision}`);
+  const dir = path.join(shootDir, `${step.shot}-r${job.revision}`);
   await mkdir(dir, { recursive:true, mode:0o700 });
   for (const a of step.attachments) {
     const url = new URL(a.url);
@@ -74,7 +83,7 @@ export async function prepareStep(job, root, download = async url => {
     await writeFile(path.join(dir, 'PROMPT.txt'), step.prompt, { mode:0o600 });
     await writeFile(path.join(dir, 'START-HERE.txt'), `Next photo: ${step.label}\n\n1. In your normal ChatGPT session, attach these files:\n${manifest.attachments.join('\n')}\n2. Paste PROMPT.txt and submit it yourself (or ask Hermes to fill it in the ChatGPT app; you still press Enter). Answer any garment questions.\n3. Download the image yourself. Tell Hermes its exact file path and this task.json path.\n4. Hermes returns that file to Meraki; review and accept it in Photo Studio.\n\nHermes may only fill the ChatGPT message with open-chatgpt; it never sends it. Hermes must not approve images, publish products, or choose an unrelated file from Downloads. A changed shoot requires a fresh task.\n`, { mode:0o600 });
   }
-  return { id:job.id, revision:job.revision, shot:step.shot, task:path.join(dir, 'task.json') };
+  return { id:job.id, revision:job.revision, shot:step.shot, task:path.join(dir, 'task.json'), feedbackFile };
 }
 
 export async function currentJob(manifest, api) {

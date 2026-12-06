@@ -16,6 +16,7 @@
       <h2>Unlock your studio</h2><p>Use your Meraki admin PIN.</p>
       <form id="loginForm"><label>Admin PIN<input name="pin" type="password" inputmode="numeric" required autocomplete="current-password"></label><button class="primary">Unlock</button></form>
     </section>
+    <section id="recent" class="card" hidden><h2>Your photoshoots</h2><div id="recentList"></div></section>
     <section id="create" class="card" hidden>
       <form id="createForm">
         <h2>1. Add one outfit</h2><p>Include front, back, and any sleeve or embroidery details. Upload up to 12 photos.</p>
@@ -34,7 +35,6 @@
       </form>
     </section>
     <section id="shootDetail" hidden></section>
-    <section id="recent" hidden><h2>Your photoshoots</h2><div id="recentList"></div></section>
   </main>
   <dialog id="feedbackDialog"><form id="feedbackForm" data-edit>
     <h2 id="feedbackTitle">What needs fixing?</h2>
@@ -45,6 +45,7 @@
     <div class="actions"><button type="button" id="cancelFeedback">Cancel</button><button class="primary">Send correction</button></div>
   </form></dialog>
   <dialog id="approvalDialog"><form id="approvalForm" data-edit><h2>Review before accepting</h2><p id="approvalIssues"></p><p>Check the outfit against the original photos. Automated review is a guide and can miss details.</p><div class="actions"><button type="button" id="cancelApproval">Go back</button><button class="primary">Accept after review</button></div></form></dialog>
+  <dialog id="cancelShootDialog"><form id="cancelShootForm" data-edit><h2>Cancel this shoot?</h2><p id="cancelShootDescription"></p><p>The shoot will leave your list and stop accepting new generated photos. Uploaded photos and previous versions are kept.</p><div class="actions"><button type="button" id="keepShoot" autofocus>Keep shoot</button><button class="primary">Cancel shoot</button></div></form></dialog>
   <script>
     if (location.protocol === 'file:') {
       document.getElementById('localFileNotice').hidden = false;
