@@ -70,9 +70,11 @@ export async function prepareStep(job, root, download = async url => {
   }
   const manifest = { job_id:job.id, revision:job.revision, shot:step.shot, attachments:step.attachments.map(a => a.name), prompt:step.prompt };
   await writeFile(path.join(dir, 'task.json'), JSON.stringify(manifest, null, 2), { mode:0o600 });
-  await writeFile(path.join(dir, 'PROMPT.txt'), step.prompt, { mode:0o600 });
-  await writeFile(path.join(dir, 'START-HERE.txt'), `Next photo: ${step.label}\n\n1. In your normal ChatGPT session, attach these files:\n${manifest.attachments.join('\n')}\n2. Paste PROMPT.txt and submit it yourself (or ask Hermes to fill it in the ChatGPT app; you still press Enter). Answer any garment questions.\n3. Download the image yourself. Tell Hermes its exact file path and this task.json path.\n4. Hermes returns that file to Meraki; review and accept it in Photo Studio.\n\nHermes may only fill the ChatGPT message with open-chatgpt; it never sends it. Hermes must not approve images, publish products, or choose an unrelated file from Downloads. A changed shoot requires a fresh task.\n`, { mode:0o600 });
-  return { id:job.id, shot:step.shot, task:path.join(dir, 'task.json') };
+  if (!job.t3Enabled) {
+    await writeFile(path.join(dir, 'PROMPT.txt'), step.prompt, { mode:0o600 });
+    await writeFile(path.join(dir, 'START-HERE.txt'), `Next photo: ${step.label}\n\n1. In your normal ChatGPT session, attach these files:\n${manifest.attachments.join('\n')}\n2. Paste PROMPT.txt and submit it yourself (or ask Hermes to fill it in the ChatGPT app; you still press Enter). Answer any garment questions.\n3. Download the image yourself. Tell Hermes its exact file path and this task.json path.\n4. Hermes returns that file to Meraki; review and accept it in Photo Studio.\n\nHermes may only fill the ChatGPT message with open-chatgpt; it never sends it. Hermes must not approve images, publish products, or choose an unrelated file from Downloads. A changed shoot requires a fresh task.\n`, { mode:0o600 });
+  }
+  return { id:job.id, revision:job.revision, shot:step.shot, task:path.join(dir, 'task.json') };
 }
 
 export async function currentJob(manifest, api) {
@@ -98,7 +100,7 @@ export async function returnImage(manifest, filename, api) {
     else variants[size] = { storage_key:key, public_url:signed.publicUrl };
   }
   const result = await api('/api/db', { table:'photoshoot_jobs', action:'import', id:job.id, revision:job.revision, data:{ shot:manifest.shot, version:{id, image:{id,...master,variants,width:1080,height:1920,bytes:files.master.length},prompt:manifest.prompt,created_at:new Date().toISOString()} } });
-  return { id:result.data.id, status:result.data.status, message:'Returned for owner review. No photo was approved or published.' };
+  return { id:result.data.id, revision:result.data.revision, status:result.data.status, message:'Returned for owner review. No photo was approved or published.' };
 }
 
 async function main() {

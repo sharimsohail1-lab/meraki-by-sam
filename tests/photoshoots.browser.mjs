@@ -116,7 +116,7 @@ try {
   assert.match(await page.locator('#shootDetail').textContent(),/No image-generation API is used/);
   const generated=await sharp({create:{width:1080,height:1920,channels:3,background:'#123'}}).png().toBuffer();
   await page.locator('[data-import="front"]').setInputFiles({name:'downloaded-front.png',mimeType:'image/png',buffer:generated});
-  await page.getByText('Your front photo is ready for your review. Accept it below to prepare the next shot. Hermes never approves photos for you.').waitFor();
+  await page.getByText('Your front photo is ready for your review.', {exact:false}).waitFor();
   assert.equal(await page.locator('#copyPrompt').count(),0);
   await page.locator('[data-accept="front"]').click();
   await page.locator('#approvalForm .primary').click();
@@ -147,5 +147,24 @@ try {
   assert.equal(returned.width,1080);assert.equal(returned.height,1920);
   assert.deepEqual(Object.keys(returned.variants).sort(),['1400','560','960']);
   assert.equal(await page.locator('#error').isHidden(),true);
+  const originalFetch = globalThis.fetch;
+  const events = [];
+  const endpoint = 'https://t3-test.invalid/webhook';
+  process.env.MERAKI_T3_WEBHOOK_URL = endpoint;
+  globalThis.fetch = (url, options) => {
+    if (url !== endpoint) return originalFetch(url, options);
+    events.push(JSON.parse(options.body));
+    return Promise.resolve(new Response(null, {status:202}));
+  };
+  await page.locator('#refreshShoot').click();
+  await page.getByText('Your front photo is ready for your review.', {exact:false}).waitFor();
+  await page.waitForFunction(()=>!document.querySelector('#handoff'));
+  assert.equal(await page.locator('[data-import]').count(),0);
+  await page.locator('[data-fix="front"]').click();
+  await page.locator('#feedbackForm textarea').fill('Remove the wrinkles.');
+  await page.locator('#feedbackForm button.primary').click();
+  await page.getByText('Waiting for T3', {exact:true}).waitFor();
+  assert.equal(await page.locator('#copyPrompt, #stepPrompt').count(),0);
+  assert.deepEqual(events,[{event:'photoshoot.ready',shootId:safariId,revision:2}]);
   assert.deepEqual(errors,[]);console.log('PASS: Chromium mobile upload → PostgreSQL job → worker → correction → version history → front approval → six shots → draft product save. No page errors or mobile overflow.');
 } finally {await browser.close();await server.close();}

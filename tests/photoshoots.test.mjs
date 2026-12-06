@@ -88,6 +88,49 @@ test('creation is idempotent and rejects references outside this shoot', async (
   const id=randomUUID();
   assert.equal((await request('create',{id,data:{references:[reference(randomUUID())]}})).status,400);
 });
+test('T3 receives saved revisions for corrections and approval without dispatching on import', async t => {
+  const endpoint = 'https://t3-test.invalid/webhook';
+  const previous = process.env.MERAKI_T3_WEBHOOK_URL;
+  process.env.MERAKI_T3_WEBHOOK_URL = endpoint;
+  t.after(() => {
+    if (previous === undefined) delete process.env.MERAKI_T3_WEBHOOK_URL;
+    else process.env.MERAKI_T3_WEBHOOK_URL = previous;
+  });
+  const events = [];
+  let deliveryStatus = 202;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, endpoint);
+    const event = JSON.parse(options.body);
+    const saved = await request('get', { id:event.shootId });
+    assert.equal(saved.data.revision, event.revision);
+    events.push(event);
+    return new Response(null, { status:deliveryStatus });
+  });
+  const id = randomUUID();
+  const created = await request('create', { id, data:{ references:[reference(id)], workflow:'assisted' } });
+  assert.equal(created.t3, 'sent');
+  assert.equal(created.data.t3Enabled, true);
+  let job = created.data;
+  const front = version(id);
+  const change = async (action, data) => {
+    const result = await request(action, { id, revision:job.revision, data });
+    assert.equal(result.status, 200);
+    job = result.data;
+    return result.t3;
+  };
+  assert.equal(await change('import', { shot:'front', version:front }), undefined);
+  deliveryStatus = 503;
+  assert.equal(await change('feedback', { shot:'front', text:'Fix the wrinkles.' }), 'failed');
+  assert.equal(job.state.shots[0].feedback.at(-1).text, 'Fix the wrinkles.');
+  deliveryStatus = 202;
+  assert.equal(await change('retry_t3'), 'sent');
+  const corrected = version(id);
+  assert.equal(await change('import', { shot:'front', version:corrected }), undefined);
+  assert.equal(await change('approve', { shot:'front', version_id:corrected.id, confirm_issues:true }), 'sent');
+  assert.equal(await change('import', { shot:'side', version:version(id) }), undefined);
+  assert.equal(await change('feedback', { shot:'side', text:'Show the sleeve.' }), 'sent');
+  assert.deepEqual(events, [0,2,3,5,7].map(revision => ({ event:'photoshoot.ready', shootId:id, revision })));
+});
 test('one worker claims a job, stale owner edits cannot overwrite newer changes', async () => {
   const row=await create();
   const claimed=await request('claim');

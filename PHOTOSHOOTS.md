@@ -1,8 +1,9 @@
 # Photo Studio
 
-The Admin App owns the photoshoot queue and feedback. New shoots use an assisted ChatGPT workflow: Hermes prepares files and prompts,
-and the owner submits requests and downloads results in their normal ChatGPT
-session. The optional API worker remains available for older API-mode shoots. No new Vercel function is used.
+The Admin App owns the photoshoot queue and feedback. Deployments configured with
+a T3 webhook send assisted shoots to Codex for generation and return each image
+to Photo Studio for review. A manual handoff is available on deployments without
+the webhook. The API worker remains available for older API-mode shoots.
 Every generated image is 9:16, exported at 1080 × 1920, with 560 / 960 / 1400 px
 WebP renditions. Product publication remains the existing manual workflow.
 
@@ -13,11 +14,9 @@ Upload 1–12 images of one outfit. Optional view labels help when a back or sle
 reference is hard to identify. Select complexion, adult age range, build,
 background and mood. The look can be remembered on that device.
 
-The prepared ChatGPT prompt asks for clarification before generating unclear
-garment construction. The owner answers in ChatGPT or adds evidence in Meraki.
-Hermes may fill a ChatGPT message on the Omarchy desktop app but never sends it or downloads its output. Approve
-the first front image before the remaining shots run. Automatic checking can miss
-details, so owner approval is always required to save an image as accepted.
+Select **Create photoshoot** to save the references and start the first front
+photo. Approve the first front image before the remaining shots run. Owner
+approval is always required to accept an image.
 
 Use **Needs fixing** to describe a correction to one shot or the whole shoot.
 Changing the front resets dependent shots so they use the new identity anchor.
@@ -52,7 +51,19 @@ uploads still bypass Vercel's request-body ceiling. Conversion accepts only the
 Photo Studio staging namespace, at most 15 MB and 2400 px per side; returned
 photos must already be exactly 9:16. No image-generation provider is called.
 
-## Assisted Hermes workflow (default for new shoots)
+## T3 webhook
+
+Set the private deployment environment variable `MERAKI_T3_WEBHOOK_URL` to the T3
+scheduled task's webhook URL. It receives `photoshoot.ready` with `shootId` and
+`revision` after a saved change leaves an assisted photo ready to generate. Use
+both fields as the replay key. The scheduled task loads the saved job using the
+local assistant credential and checks the revision before generating. It
+returns the front photo for approval, then generates the remaining shots one at
+a time after approval. Returns made by the assistant do not dispatch a new run.
+The browser refreshes the gallery while the shoot is open. If generation stops,
+**Retry T3 generation** sends the current step with a new revision.
+
+## Manual Hermes workflow (deployments without the webhook)
 
 Create a shoot in Photo Studio. Its detail screen prepares the next prompt and
 attachment list immediately. Copy the prompt into your own ChatGPT session,
@@ -187,7 +198,7 @@ that embroidery is exact.
 
 ## Chotay / other generators
 
-**Download Hermes brief** exports references, analysis prompt, saved corrections,
+**Download shoot brief** exports references, analysis prompt, saved corrections,
 next task, and six individual prompts. No credentials are included. This is a
 handoff artifact, not an automatic ChatGPT Dot connection: no inbound Dot trigger
 or image-generation tools have been verified in this environment.
