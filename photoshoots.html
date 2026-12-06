@@ -46,6 +46,7 @@
   </form></dialog>
   <dialog id="approvalDialog"><form id="approvalForm" data-edit><h2>Review before accepting</h2><p id="approvalIssues"></p><p>Check the outfit against the original photos. Automated review is a guide and can miss details.</p><div class="actions"><button type="button" id="cancelApproval">Go back</button><button class="primary">Accept after review</button></div></form></dialog>
   <dialog id="cancelShootDialog"><form id="cancelShootForm" data-edit><h2>Cancel this shoot?</h2><p id="cancelShootDescription"></p><p>The shoot will leave your list and stop accepting new generated photos. Uploaded photos and previous versions are kept.</p><div class="actions"><button type="button" id="keepShoot" autofocus>Keep shoot</button><button class="primary">Cancel shoot</button></div></form></dialog>
+  <dialog id="stockDialog"><form id="stockForm" data-edit><h2>Save draft to Stock</h2><p id="stockName"></p><p>The front becomes the model hero. The other accepted photos go into the draft’s gallery. Review the draft and set the price in Stock before publishing.</p><label>Product description<textarea name="description" rows="5" maxlength="1500"></textarea></label><div class="actions"><button type="button" id="closeStock">Go back</button><button class="primary">Save draft to Stock</button></div></form></dialog>
   <script>
     if (location.protocol === 'file:') {
       document.getElementById('localFileNotice').hidden = false;

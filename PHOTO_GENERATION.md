@@ -22,6 +22,19 @@ Read this guide alongside the shoot's saved feedback and original photos before 
 4. Open the result at full size and compare the same regions against both the previous version and the originals. If the reported defect remains or the edit harms important garment details, try one targeted repair. If it still misses, report the unresolved issue and stop before importing it as a correction.
 5. Return one new 1080 × 1920 version for owner review. Keep the earlier versions. The front requires owner approval before the remaining shots.
 
+Check whether a requested change also applies to related views. Compare shared
+details such as shoes, jewelry, coverage, and garment construction across all
+views where they are visible. During a single-photo correction, report any
+other mismatches and preserve the owner's approvals on the other views.
+
+## Stock product description
+
+Use the shoot name for the new Stock item. Draft two short customer-facing
+sentences from the original outfit photos and confirmed owner notes. Describe
+visible color, silhouette, layers, and embroidery. Leave fabric composition,
+care, sizing, and included accessories out unless the owner has verified them.
+Submit the description with the front photo so it can be reviewed at Stock save.
+
 ## Feedback to carry forward
 
 ### Lavender Rose · front
@@ -36,5 +49,6 @@ Read this guide alongside the shoot's saved feedback and original photos before 
 - The owner found the poses and expressions stiff and repetitive, and rejected the pink slippers. Vary body language, eye line, expression, camera position and distance. Use muted champagne khussa flats.
 - Keep the existing model and warm brown studio. Make the new front an easy forward step with a warm off-camera smile. Use that image to carry the footwear, styling and identity into the other angles after approval.
 - The owner flagged the neckline close-up as too deep. Preserve the shaped embroidered edge and separate scarf while keeping cleavage fully covered.
+- The lower-half photo inherited pink flip-flops from the garment references. Match the approved front's light champagne embroidered khussas. Verify the shoes against that front in the side, back, and lower-half views.
 
 Photo Studio keeps the full owner feedback for each shoot. Preparing a shoot exports that history to its local `FEEDBACK.md`. Add reusable visual lessons to this guide, keeping outfit-specific corrections under the outfit they apply to.

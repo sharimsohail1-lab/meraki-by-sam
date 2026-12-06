@@ -74,7 +74,9 @@ let input='';process.stdin.on('data',c=>input+=c);process.stdin.on('end',()=>{if
   assert.equal((await server.db.pg.query('SELECT * FROM products')).rows.length,0);
   await api('/api/db',{table:'photoshoot_jobs',action:'save',id,revision:job.revision});
   const saved=await server.db.pg.query('SELECT * FROM product_images');
-  assert.equal(saved.rows.length,6);assert.ok(saved.rows.every(r=>r.show_on_website===false));
+  assert.equal(saved.rows.length,6);assert.ok(saved.rows.every(r=>r.show_on_website===true));
+  assert.equal(saved.rows.find(r=>r.is_primary)?.image_role,'model');
+  assert.equal(saved.rows.filter(r=>r.image_role==='gallery').length,5);
 
   assert.equal(step.attachments.length,1);
   console.log('PASS: assisted queue → cached local package → exact-ratio return → owner approval → next step; stale imports rejected; worker does not claim; nothing published.');

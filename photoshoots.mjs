@@ -41,7 +41,7 @@ async function command(action, data = {}) {
   try {
     const result = await api('/api/db', { table:'photoshoot_jobs', action, id:job.id, revision:job.revision, data });
     job = result.data; showError(''); render(); showDelivery(result); await recent();
-    if (result.saved) { $('notice').textContent = 'Accepted photos saved to Stock. They are hidden from the website until you choose to publish them.'; $('notice').hidden = false; }
+    if (result.saved) { $('notice').textContent = 'Accepted photos saved to Stock. Review the product and its photos there before publishing.'; $('notice').hidden = false; }
     if (action === 'approve' && data.shot === 'front' && result.t3 === 'sent') { $('notice').textContent = 'Front photo accepted. T3 was notified to start the remaining shots.'; $('notice').hidden = false; }
     if (action === 'cancel') { $('notice').textContent = 'Shoot cancelled and removed from your list.'; $('notice').hidden = false; }
   } catch (error) { showError(error); await refresh().catch(() => {}); }
@@ -175,7 +175,12 @@ function render() {
     const url = URL.createObjectURL(new Blob([JSON.stringify({ ...handoff(job), assisted_step: step, review_url: location.href }, null, 2)], { type:'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = `meraki-shoot-${job.id}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  $('saveImages').onclick = () => command('save');
+  $('saveImages').onclick = () => {
+    if (job.product_id) return command('save');
+    $('stockName').textContent = job.name;
+    $('stockForm').elements.description.value = state.stockDescription || state.analysis?.summary || '';
+    $('stockDialog').showModal();
+  };
   if ($('retryShoot')) $('retryShoot').onclick = () => command('retry');
   if ($('answerForm')) $('answerForm').onsubmit = event => { event.preventDefault(); command('answer', { text:new FormData(event.target).get('answer') }); };
   if ($('addReferences')) $('addReferences').onchange = async event => {
@@ -234,6 +239,13 @@ $('approvalForm').onsubmit = event => { event.preventDefault(); $('approvalDialo
 $('cancelApproval').onclick = () => $('approvalDialog').close();
 $('feedbackForm').onsubmit = event => { event.preventDefault(); const data = Object.fromEntries(new FormData(event.target)); $('feedbackDialog').close(); command('feedback', { ...data, shot:feedbackShot }); };
 $('cancelFeedback').onclick = () => $('feedbackDialog').close();
+$('closeStock').onclick = () => $('stockDialog').close();
+$('stockForm').onsubmit = event => {
+  event.preventDefault();
+  const description = new FormData(event.target).get('description');
+  $('stockDialog').close();
+  command('save', { description });
+};
 $('keepShoot').onclick = () => $('cancelShootDialog').close();
 $('cancelShootForm').onsubmit = event => { event.preventDefault(); $('cancelShootDialog').close(); command('cancel'); };
 async function refresh() {

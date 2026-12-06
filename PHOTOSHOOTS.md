@@ -27,10 +27,13 @@ Changing the front resets dependent shots so they use the new identity anchor.
 Previous versions remain available. Review findings require an explicit owner
 acknowledgement before a flagged image can be accepted.
 
-**Save accepted photos to Stock** adds immutable product image rows hidden from
-the website. Existing product images are never replaced. A standalone shoot
-creates a draft product with price 0, which the operator sets before publication.
-Saving again is idempotent. The public Website needs no changes for these stills.
+**Save accepted photos to Stock** uses the shoot name and lets the operator
+review the draft product description. A standalone shoot creates an unpublished
+Stock item with price 0. The front becomes the model hero and the other
+accepted photos are ordered gallery images, ready to appear after publication.
+When adding to an existing product, its description, hero and publication
+settings are preserved and imported photos start hidden. Individual uploads
+remain available in Stock. Saving again does not duplicate photos.
 
 ## Deployment
 

@@ -5,8 +5,9 @@ import { readFile } from 'node:fs/promises';
 // database or credentials are used in these tests.
 export async function testDatabase() {
   const pg = new PGlite();
-  await pg.exec(`CREATE TABLE products (id uuid PRIMARY KEY, sku text UNIQUE, name text, price integer, website_status text, status text);
-    CREATE TABLE product_images (id uuid PRIMARY KEY, product_id uuid REFERENCES products(id), storage_provider text, storage_key text, public_url text, variants jsonb, image_role text, sort_order integer, is_primary boolean, show_on_website boolean, alt_text text, width integer, height integer, bytes integer, mime_type text);`);
+  await pg.exec(`CREATE TABLE products (id uuid PRIMARY KEY, sku text UNIQUE, name text, description_en text, price integer, website_status text, status text);
+    CREATE TABLE product_images (id uuid PRIMARY KEY, product_id uuid REFERENCES products(id), storage_provider text, storage_key text, public_url text, variants jsonb, image_role text, sort_order integer, is_primary boolean, show_on_website boolean, alt_text text, width integer, height integer, bytes integer, mime_type text);
+    CREATE UNIQUE INDEX product_images_one_primary_idx ON product_images(product_id) WHERE is_primary;`);
   const sql = await readFile(new URL('../../migrations/036_photoshoot_jobs.sql', import.meta.url), 'utf8');
   for (const statement of sql.split(';').map(s => s.trim()).filter(Boolean)) await pg.exec(statement);
   // The deployed runner may retry statements after an interrupted migration.

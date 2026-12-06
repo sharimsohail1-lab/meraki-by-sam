@@ -53,8 +53,12 @@ try {
   await page.waitForFunction(()=>document.querySelectorAll('.shot.accepted').length===2);
   assert.equal(await page.locator('.shot.accepted').count(),2);
   await page.locator('#saveImages').click();
+  await page.locator('#stockForm textarea').fill('A lavender outfit with floral embroidery.');
+  await page.locator('#stockForm button.primary').click();
   await page.getByText(/Accepted photos saved to Stock/).waitFor();
-  const saved=await server.db.pg.query('SELECT * FROM product_images');assert.equal(saved.rows.length,2);assert.ok(saved.rows.every(r=>r.show_on_website===false));
+  const saved=await server.db.pg.query('SELECT * FROM product_images');assert.equal(saved.rows.length,2);assert.ok(saved.rows.every(r=>r.show_on_website===true));
+  assert.equal(saved.rows.find(r=>r.is_primary)?.image_role,'model');
+  assert.equal((await server.db.pg.query('SELECT description_en FROM products')).rows[0].description_en,'A lavender outfit with floral embroidery.');
   const draft=await server.db.pg.query('SELECT website_status FROM products');assert.equal(draft.rows[0].website_status,'draft');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await mkdir('/tmp/meraki-photoshoot-check',{recursive:true});

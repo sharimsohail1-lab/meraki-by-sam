@@ -93,7 +93,7 @@ export async function currentJob(manifest, api) {
   return job;
 }
 
-export async function returnImage(manifest, filename, api) {
+export async function returnImage(manifest, filename, api, stockDescription = '') {
   const job = await currentJob(manifest, api);
   const bytes = await readFile(filename);
   const meta = await sharp(bytes, { limitInputPixels:40_000_000 }).metadata();
@@ -108,14 +108,14 @@ export async function returnImage(manifest, filename, api) {
     if (size === 'master') master = { key, url:signed.publicUrl };
     else variants[size] = { storage_key:key, public_url:signed.publicUrl };
   }
-  const result = await api('/api/db', { table:'photoshoot_jobs', action:'import', id:job.id, revision:job.revision, data:{ shot:manifest.shot, version:{id, image:{id,...master,variants,width:1080,height:1920,bytes:files.master.length},prompt:manifest.prompt,created_at:new Date().toISOString()} } });
+  const result = await api('/api/db', { table:'photoshoot_jobs', action:'import', id:job.id, revision:job.revision, data:{ shot:manifest.shot, stock_description:stockDescription, version:{id, image:{id,...master,variants,width:1080,height:1920,bytes:files.master.length},prompt:manifest.prompt,created_at:new Date().toISOString()} } });
   return { id:result.data.id, revision:result.data.revision, status:result.data.status, message:'Returned for owner review. No photo was approved or published.' };
 }
 
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === '--help') {
-    console.log('Photo Studio assistant (no image-generation API)\nwatch: prepare current steps for assisted shoots\npending-t3: list saved T3 requests\nprepare-shoot <uuid>: prepare one saved assisted shoot\nprepare <brief.json>: prepare a downloaded Hermes brief without app credentials\nopen-chatgpt <task.json>: attach the files and fill the prompt in the ChatGPT desktop app without sending\nreturn <task.json> <image>: import only the explicitly selected download\nEnvironment: MERAKI_APP_URL, MERAKI_AGENT_KEY (or MERAKI_ADMIN_PIN); MERAKI_USE_VERCEL_CLI=1 for protected previews; MERAKI_ASSIST_OUTPUT for local files.'); return;
+    console.log('Photo Studio assistant (no image-generation API)\nwatch: prepare current steps for assisted shoots\npending-t3: list saved T3 requests\nprepare-shoot <uuid>: prepare one saved assisted shoot\nprepare <brief.json>: prepare a downloaded Hermes brief without app credentials\nopen-chatgpt <task.json>: attach the files and fill the prompt in the ChatGPT desktop app without sending\nreturn <task.json> <image> [description.txt]: import an image and optionally suggest a Stock description for the front shot\nEnvironment: MERAKI_APP_URL, MERAKI_AGENT_KEY (or MERAKI_ADMIN_PIN); MERAKI_USE_VERCEL_CLI=1 for protected previews; MERAKI_ASSIST_OUTPUT for local files.'); return;
   }
   const root = process.env.MERAKI_ASSIST_OUTPUT || path.join(os.homedir(), '.local/share/meraki-photo-studio');
   if (command === 'prepare') {
@@ -154,8 +154,9 @@ async function main() {
     const task = await loadTask(args[0]);
     await currentJob(task.manifest, api);
     console.log(JSON.stringify(await stageInChatGPT(task, { cdpUrl:process.env.MERAKI_CHATGPT_CDP || undefined })));
-  } else if (command === 'return' && args.length === 2) {
-    console.log(JSON.stringify(await returnImage(JSON.parse(await readFile(args[0], 'utf8')), args[1], api)));
+  } else if (command === 'return' && (args.length === 2 || args.length === 3)) {
+    const stockDescription = args[2] ? await readFile(args[2], 'utf8') : '';
+    console.log(JSON.stringify(await returnImage(JSON.parse(await readFile(args[0], 'utf8')), args[1], api, stockDescription)));
   } else throw new Error('Unknown command. Use --help.');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(e => { console.error(e.message); process.exitCode = 1; });
