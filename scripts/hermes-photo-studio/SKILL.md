@@ -17,6 +17,7 @@ Use for preparing a queued Meraki shoot or returning an image the owner download
 4. Return an image only when the owner names the specific downloaded file and shoot/task. If ambiguous, ask which file belongs to which task. Never choose the newest file from Downloads or infer that a file belongs to a shoot based on its name alone.
 5. Use `terminal` to run `node --env-file="$HOME/.config/meraki-photo-studio/assistant.env" scripts/photoshoot-assist.mjs return <task.json> <explicit-image-path>`, passing paths as quoted arguments. This uploads to Meraki and marks the image unverified. It does not approve or publish it. On a stale-task or wrong-ratio error, stop and report the reason; do not crop, stretch, overwrite the task, or retry a database write blindly.
 6. Tell the owner to inspect the result and accept it in Photo Studio. Prepare the next task only after that approval appears in the current shoot. Preserve versions and use the accepted front as the identity/setting reference.
+7. When the owner finalizes photos or changes a finalized photo, keep Stock and `~/Meraki/images/<Shoot name>/` in sync as described in `PHOTO_GENERATION.md` → "Finalized photos: Stock and local folder". This is an owner-requested step, never a watcher tick.
 
 ## Watcher scope
 

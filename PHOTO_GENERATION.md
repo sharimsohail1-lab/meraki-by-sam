@@ -35,6 +35,27 @@ visible color, silhouette, layers, and embroidery. Leave fabric composition,
 care, sizing, and included accessories out unless the owner has verified them.
 Submit the description with the front photo so it can be reviewed at Stock save.
 
+## Finalized photos: Stock and local folder
+
+Stock and the owner's local folder always hold the same finalized set. Update
+both whenever a photo is finalized or a finalized photo changes. Never update
+just one of them.
+
+1. Before writing anything, confirm that each finalized file matches the latest
+   version of its shot by comparing pixels, not file names.
+2. Approve those exact versions in Photo Studio, then use **Save accepted
+   photos to Stock**. Before the first save, check Stock for an existing listing
+   of the outfit so the save doesn't create a duplicate. A new listing is an
+   unpublished draft. Read the product back to check the hero, the gallery order
+   and that each image loads. Never publish without the owner.
+3. Copy the same files to `~/Meraki/images/<Shoot name>/` as
+   `01-front.jpg … 06-sleeves.jpg`. Write `versions.json` beside them, with the
+   shoot ID, the Stock product ID and SKU, and each file's version ID and SHA-256.
+4. When a finalized photo changes, approve the new version, save it to Stock
+   again, and confirm that the old version is hidden from the website. In the
+   local folder, overwrite that shot's file and update `versions.json`. Move the
+   replaced file to `~/Meraki/backups/<Shoot name>-<YYYYMMDD-HHMMSS>/` first.
+
 ## Feedback to carry forward
 
 ### Lavender Rose · front
