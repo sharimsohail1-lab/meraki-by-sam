@@ -41,7 +41,13 @@ export default async function handler(req, res) {
       const { data: ran, error } = await supabase.from('migrations').select('name');
       if (error) return res.status(500).json({ error: 'Could not read migrations table: ' + error.message });
       const names = new Set((ran || []).map(r => r.name));
-      return res.json({ pending: files.filter(f => !names.has(f)) });
+      const pending = files.filter(f => !names.has(f));
+      if (requestedFile === '036_photoshoot_jobs.sql') {
+        const { error: schemaError } = await supabase.from('photoshoot_jobs')
+          .select('id,name,product_id,status,state,revision,lease_token,lease_until,created_at,updated_at').limit(0);
+        return res.json({ pending, schema: { table: 'photoshoot_jobs', ready: !schemaError, ...(schemaError ? { error: schemaError.message } : {}) } });
+      }
+      return res.json({ pending });
     }
     // Bootstrap migrations table
     const { error: bootErr } = await supabase.rpc('run_sql', {
