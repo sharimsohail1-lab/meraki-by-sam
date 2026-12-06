@@ -117,6 +117,7 @@ $('createForm').addEventListener('submit', async event => {
     event.target.elements.name.value = ''; event.target.elements.notes.value = '';
     history.replaceState(null, '', `?shoot=${job.id}`); $('create').hidden = true; render();
     if (rememberFailed) { $('notice').textContent = 'Your shoot was created, but this browser could not remember your choices for the next shoot.'; $('notice').hidden = false; }
+    if (result.t3 === 'failed') showError('Your shoot was saved, but T3 could not be reached. You can ask Codex to prepare this shoot in T3.');
     await recent();
   } catch (error) {
     if (/database is not ready|migration 036/i.test(error.message)) availability(false, error.message);

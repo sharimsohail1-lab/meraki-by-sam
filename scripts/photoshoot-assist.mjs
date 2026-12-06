@@ -104,7 +104,7 @@ export async function returnImage(manifest, filename, api) {
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === '--help') {
-    console.log('Photo Studio assistant (no image-generation API)\nwatch: prepare current steps for assisted shoots\nprepare <brief.json>: prepare a downloaded Hermes brief without app credentials\nopen-chatgpt <task.json>: attach the files and fill the prompt in the ChatGPT desktop app without sending\nreturn <task.json> <image>: import only the explicitly selected download\nEnvironment: MERAKI_APP_URL, MERAKI_AGENT_KEY (or MERAKI_ADMIN_PIN); MERAKI_USE_VERCEL_CLI=1 for protected previews; MERAKI_ASSIST_OUTPUT for local files.'); return;
+    console.log('Photo Studio assistant (no image-generation API)\nwatch: prepare current steps for assisted shoots\nprepare-shoot <uuid>: prepare one saved assisted shoot\nprepare <brief.json>: prepare a downloaded Hermes brief without app credentials\nopen-chatgpt <task.json>: attach the files and fill the prompt in the ChatGPT desktop app without sending\nreturn <task.json> <image>: import only the explicitly selected download\nEnvironment: MERAKI_APP_URL, MERAKI_AGENT_KEY (or MERAKI_ADMIN_PIN); MERAKI_USE_VERCEL_CLI=1 for protected previews; MERAKI_ASSIST_OUTPUT for local files.'); return;
   }
   const root = process.env.MERAKI_ASSIST_OUTPUT || path.join(os.homedir(), '.local/share/meraki-photo-studio');
   if (command === 'prepare') {
@@ -112,7 +112,11 @@ async function main() {
     console.log(JSON.stringify(await prepareStep({id:brief.job_id,revision:brief.revision,state:brief.state},root))); return;
   }
   const api = createAppClient();
-  if (command === 'watch') {
+  if (command === 'prepare-shoot' && args.length === 1 && UUID.test(args[0])) {
+    const { data: job } = await api('/api/db', { table:'photoshoot_jobs', action:'get', id:args[0] });
+    if (job.state.workflow !== 'assisted') throw new Error('This shoot does not use the assisted workflow.');
+    console.log(JSON.stringify(await prepareStep(job, root)));
+  } else if (command === 'watch') {
     const { data } = await api('/api/db', { table:'photoshoot_jobs', action:'assisted_list' });
     const tasks = [];
     for (const job of data) tasks.push(await prepareStep(job, root));
