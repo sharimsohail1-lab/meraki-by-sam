@@ -14,6 +14,10 @@ try {
     if (body.action === 'create') { delete body.data.workflow; return route.continue({postData:JSON.stringify(body)}); }
     return route.continue();
   });
+  await page.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob=function(callback,type,quality){return original.call(this,callback,window._noWebp&&type==='image/webp'?'image/png':type,quality);};
+  });
   await page.goto(`${server.origin}/photoshoots.html`);
   await page.locator('#newShoot').click();
   assert.equal(await page.locator('#create').isHidden(),true);
@@ -125,5 +129,23 @@ try {
   await page.screenshot({path:'/tmp/meraki-photoshoot-check/mobile-assisted.png',fullPage:true});
   await page.setViewportSize({width:1280,height:900});
   await page.screenshot({path:'/tmp/meraki-photoshoot-check/desktop-assisted.png',fullPage:true});
+  await page.locator('#newShoot').click();
+  await page.evaluate(()=>{window._noWebp=true;});
+  const safariUploads=[];
+  page.on('request',request=>{if(request.url().endsWith('/api/storage'))safariUploads.push(request.postDataJSON());});
+  await page.locator('#references').setInputFiles(Array.from({length:8},(_,i)=>({name:`photo-${i}.png`,mimeType:'image/png',buffer:reference})));
+  await page.locator('#createBtn').click();await page.locator('#copyPrompt').waitFor();
+  assert.equal(safariUploads.filter(r=>r.action==='finalizePhotoshoot'&&!r.generated).length,8);
+  const safariId=new URL(page.url()).searchParams.get('shoot');
+  const safariJob=(await server.db.pg.query('SELECT state FROM photoshoot_jobs WHERE id=$1',[safariId])).rows[0];
+  assert.equal(safariJob.state.references.length,8);
+  assert.ok(safariJob.state.references.every(r=>r.key.endsWith('/master.webp')));
+  await page.locator('[data-import="front"]').setInputFiles({name:'downloaded-front.png',mimeType:'image/png',buffer:generated});
+  await page.locator('[data-version="front"]').waitFor();
+  assert.equal(safariUploads.filter(r=>r.action==='finalizePhotoshoot'&&r.generated).length,1);
+  const returned=(await server.db.pg.query('SELECT state FROM photoshoot_jobs WHERE id=$1',[safariId])).rows[0].state.shots[0].versions[0].image;
+  assert.equal(returned.width,1080);assert.equal(returned.height,1920);
+  assert.deepEqual(Object.keys(returned.variants).sort(),['1400','560','960']);
+  assert.equal(await page.locator('#error').isHidden(),true);
   assert.deepEqual(errors,[]);console.log('PASS: Chromium mobile upload → PostgreSQL job → worker → correction → version history → front approval → six shots → draft product save. No page errors or mobile overflow.');
 } finally {await browser.close();await server.close();}

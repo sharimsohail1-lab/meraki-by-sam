@@ -42,6 +42,16 @@ Saving again is idempotent. The public Website needs no changes for these stills
 Never run the production migration from the worker, tests, cron, or preview.
 The UI displays a setup error until the migration is available.
 
+## Safari uploads
+
+Browsers that cannot encode WebP upload a JPEG/PNG staging object directly to
+Storage. The existing authenticated `/api/storage` endpoint converts it to the
+same canonical WebP master and, for returned photos, the 560/960/1400 renditions.
+The staging object is removed only after all canonical files are saved. Browser
+uploads still bypass Vercel's request-body ceiling. Conversion accepts only the
+Photo Studio staging namespace, at most 15 MB and 2400 px per side; returned
+photos must already be exactly 9:16. No image-generation provider is called.
+
 ## Assisted Hermes workflow (default for new shoots)
 
 Create a shoot in Photo Studio. Its detail screen prepares the next prompt and

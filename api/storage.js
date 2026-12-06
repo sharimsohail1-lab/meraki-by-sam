@@ -1,11 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
+import { metric } from '@vercel/functions';
 import { denyAdmin, ADMIN_ALLOW_HEADERS } from '../lib/require-admin.js';
 
 // Supabase Storage control plane for product imagery.
 //
-// Image BYTES never pass through this function. The browser asks for a signed
-// upload URL and then PUTs directly to Supabase Storage, which keeps uploads clear
-// of Vercel's 4.5 MB request ceiling and keeps origin egress off the function.
+// The browser PUTs image bytes directly to a signed Supabase Storage URL, keeping
+// uploads clear of Vercel's 4.5 MB request ceiling. Photo Studio's Safari fallback
+// then reads its staged JPEG/PNG here and writes canonical WebP files.
 //
 // The service key stays server-side. The browser only ever sees a short-lived
 // signed URL scoped to one object key.
@@ -14,6 +15,7 @@ import { denyAdmin, ADMIN_ALLOW_HEADERS } from '../lib/require-admin.js';
 //   signUpload { key, contentType } -> { signedUrl, token, path, publicUrl }
 //   delete     { key }              -> { deleted: true }
 //   publicUrl  { key }              -> { publicUrl }
+//   finalizePhotoshoot { key, generated } -> { image } (staged JPEG/PNG only)
 
 const BUCKET = 'product-images';
 
@@ -34,7 +36,7 @@ const BUCKET = 'product-images';
 // has no product id to file itself under. It is the same bucket, the same signed
 // upload, the same never-overwrite rule — only the prefix differs.
 const KEY_PATTERN =
-  /^(?:products\/[0-9a-f-]{36}\/(?:[0-9a-f-]{36}\/(?:master|560|960|1400)\.webp|[0-9a-z-]+\.(?:webp|jpg|jpeg|png))|photoshoots\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/(?:master|560|960|1400)\.webp|homepage\/[0-9a-f-]{36}\/(?:media|poster)\.(?:webp|jpg|jpeg|png|mp4|webm))$/i;
+  /^(?:products\/[0-9a-f-]{36}\/(?:[0-9a-f-]{36}\/(?:master|560|960|1400)\.webp|[0-9a-z-]+\.(?:webp|jpg|jpeg|png))|photoshoots\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/(?:(?:master|560|960|1400)\.webp|source\.(?:jpg|png))|homepage\/[0-9a-f-]{36}\/(?:media|poster)\.(?:webp|jpg|jpeg|png|mp4|webm))$/i;
 
 function getSupabase() {
   const url = process.env.SUPABASE_URL;
@@ -72,6 +74,19 @@ export default async function handler(req, res) {
   catch (e) { return res.status(503).json({ error: e.message }); }
 
   try {
+    if (action === 'finalizePhotoshoot') {
+      const started = performance.now();
+      let outcome = 'error';
+      try {
+        const { finalizePhotoshoot } = await import('../lib/photoshoot-images.mjs');
+        const image = await finalizePhotoshoot(supabase.storage.from(BUCKET), key, req.body.generated === true);
+        outcome = 'success';
+        return res.status(200).json({ image });
+      } finally {
+        metric('photoshoot.conversions', 1, { outcome });
+        metric('photoshoot.conversion_ms', performance.now() - started, { outcome });
+      }
+    }
     if (action === 'signUpload') {
       // Video is accepted only under the homepage namespace — a product image
       // is always a still, and the key pattern already refuses a video

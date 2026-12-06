@@ -1,17 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import sharp from 'sharp';
+import { imageSet } from '../lib/photoshoot-images.mjs';
+export { imageSet };
 
-export async function imageSet(buffer) {
-  const meta = await sharp(buffer, { limitInputPixels: 40_000_000 }).metadata();
-  if (!meta.width || !meta.height || Math.abs(meta.width / meta.height - 9 / 16) > 0.01) throw new Error('Generated image was not 9:16. It was preserved locally; request a corrected canvas instead of cropping the outfit.');
-  // Only trim rounding pixels from near-exact outputs, never stretch a garment.
-  const master = await sharp(buffer).rotate().resize(1080, 1920, { fit: 'cover', position: 'centre' }).webp({ quality: 95 }).toBuffer();
-  const files = { master };
-  for (const size of [560, 960, 1400]) files[size] = await sharp(master).resize({ height: size }).webp({ quality: 85 }).toBuffer();
-  return files;
-}
 function outputText(response) {
   const text = response.output?.flatMap(o => o.content || []).filter(c => c.type === 'output_text').map(c => c.text).join('\n');
   if (!text) throw new Error('No analysis text returned.');

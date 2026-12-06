@@ -51,9 +51,15 @@ async function prepare(file, { generated = false } = {}) {
     canvas.width = generated ? 1080 : Math.round(image.width * scale);
     canvas.height = generated ? 1920 : Math.round(image.height * scale);
     const ctx = canvas.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const encode = () => new Promise((resolve, reject) => canvas.toBlob(blob => blob?.type === 'image/webp' ? resolve(blob) : reject(new Error('This browser cannot create WebP images. Try Chrome or Safari.')), 'image/webp', .94));
+    const encode = async () => {
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .94));
+      if (blob?.type === 'image/webp') return blob;
+      const fallback = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .94));
+      if (fallback && ['image/jpeg','image/png'].includes(fallback.type)) return fallback;
+      throw new Error('Could not prepare this photo for upload. Please choose it again.');
+    };
     const files = { master:await encode() };
-    if (generated) for (const size of [560,960,1400]) {
+    if (generated && files.master.type === 'image/webp') for (const size of [560,960,1400]) {
       canvas.width = Math.round(size * 9 / 16); canvas.height = size; ctx.drawImage(image, 0, 0, canvas.width, canvas.height); files[size] = await encode();
     }
     return files;
@@ -63,6 +69,15 @@ async function upload(file, shootId, generated = false) {
   const id = crypto.randomUUID();
   const files = await prepare(file, { generated });
   const variants = {}; let master;
+  if (files.master.type !== 'image/webp') {
+    const blob = files.master;
+    const key = `photoshoots/${shootId}/${id}/source.${blob.type === 'image/jpeg' ? 'jpg' : 'png'}`;
+    const signed = await api('/api/storage', { action:'signUpload', key, contentType:blob.type });
+    const response = await fetch(signed.signedUrl, { method:'PUT', headers:{'Content-Type':blob.type}, body:blob });
+    if (!response.ok) throw new Error('Photo upload failed. Please retry.');
+    const converted = await api('/api/storage', { action:'finalizePhotoshoot', key, generated });
+    return { id, ...converted.image, name:file.name, role:'auto' };
+  }
   for (const [size, blob] of Object.entries(files)) {
     const key = `photoshoots/${shootId}/${id}/${size}.webp`;
     const signed = await api('/api/storage', { action:'signUpload', key, contentType:'image/webp' });

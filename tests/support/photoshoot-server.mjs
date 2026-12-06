@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { testDatabase } from './photoshoot-db.mjs';
 import { handlePhotoshoot } from '../../lib/photoshoot-service.mjs';
 import { denyAdmin } from '../../lib/require-admin.js';
+import { finalizePhotoshoot } from '../../lib/photoshoot-images.mjs';
 import { runShoot } from '../../scripts/photoshoot-runner.mjs';
 
 export async function startTestServer() {
@@ -23,6 +24,15 @@ export async function startTestServer() {
         const body=JSON.parse(Buffer.concat(chunks).toString()||'{}');
         if(url.pathname==='/api/admin-auth')return json(body.pin==='test-only-pin'?{ok:true}:{error:'Incorrect PIN'},body.pin==='test-only-pin'?200:401);
         const denied=denyAdmin(req);if(denied)return json({error:denied.error},denied.code);
+        if(url.pathname==='/api/storage' && body.action==='finalizePhotoshoot') {
+          const storage={
+            download:async key=>files.has(key)?{data:new Blob([files.get(key)]),error:null}:{error:{message:'Source missing'}},
+            upload:async(key,bytes)=>{if(files.has(key))return{error:{message:'Already exists'}};files.set(key,bytes);return{error:null};},
+            getPublicUrl:key=>({data:{publicUrl:`${origin}/storage/v1/object/public/product-images/${key}`}}),
+            remove:async keys=>{keys.forEach(k=>files.delete(k));return{error:null};},
+          };
+          return json({image:await finalizePhotoshoot(storage,body.key,body.generated===true)});
+        }
         if(url.pathname==='/api/storage')return json({signedUrl:`${origin}/upload/${encodeURIComponent(body.key)}`,publicUrl:`${origin}/storage/v1/object/public/product-images/${body.key}`});
         req.body=body;
         const response={code:200,status(code){this.code=code;return this;},json(value){json(value,this.code);return this;}};

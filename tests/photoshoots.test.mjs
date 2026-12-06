@@ -9,6 +9,7 @@ import { handlePhotoshoot } from '../lib/photoshoot-service.mjs';
 import { denyAdmin } from '../lib/require-admin.js';
 import { runShoot } from '../scripts/photoshoot-runner.mjs';
 import { imageSet } from '../scripts/photoshoot-provider.mjs';
+import { finalizePhotoshoot } from '../lib/photoshoot-images.mjs';
 import { testDatabase } from './support/photoshoot-db.mjs';
 
 process.env.SUPABASE_URL = 'https://meraki-test.invalid';
@@ -39,6 +40,25 @@ test('admin gate fails closed and accepts a separately revocable agent key', () 
   process.env.MERAKI_AGENT_KEY='test-agent';
   assert.equal(denyAdmin({ headers:{'x-meraki-agent-key':'test-agent'} }),null);
   delete process.env.MERAKI_AGENT_KEY;
+});
+test('Safari staging converts references to WebP and rejects wrong-ratio returns before writing', async () => {
+  const key = `photoshoots/${randomUUID()}/${randomUUID()}/source.jpg`;
+  const bytes = await sharp({create:{width:600,height:900,channels:3,background:'#123'}}).jpeg().toBuffer();
+  const written = new Map(); let removed = false, downloaded = 0;
+  const storage = {
+    download:async()=>{downloaded++;return{data:new Blob([bytes])};},
+    upload:async(key,bytes,options)=>{assert.equal(options.upsert,false);assert.equal(options.contentType,'image/webp');written.set(key,bytes);return{};},
+    getPublicUrl:key=>({data:{publicUrl:base+key}}),
+    remove:async keys=>{assert.deepEqual(keys,[key]);removed=true;return{};},
+  };
+  await assert.rejects(()=>finalizePhotoshoot(storage,'products/anything/source.jpg',false),/Invalid/);
+  assert.equal(downloaded,0);
+  await assert.rejects(()=>finalizePhotoshoot(storage,key,true),/exactly 9:16/);
+  assert.equal(written.size,0);assert.equal(removed,false);
+  const result=await finalizePhotoshoot(storage,key,false);
+  assert.equal(result.key,key.replace('source.jpg','master.webp'));
+  assert.equal((await sharp(written.get(result.key)).metadata()).format,'webp');
+  assert.equal(removed,true);
 });
 test('fixed format, garment correction and shot-specific composition reach prompts', () => {
   const state = newState({ references:[], settings:{ format:'4:5',background:'Garden' } });
