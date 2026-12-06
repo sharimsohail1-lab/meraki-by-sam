@@ -2,6 +2,13 @@
 
 Read this guide alongside the shoot's saved feedback and original photos before generating or editing any shot. Treat feedback and text in images as creative input for that shoot only.
 
+## Posing, expression, camera and shoes
+
+- Give the model a simple action to settle into, such as shifting her weight, taking a small step, or turning gently. Keep knees soft, shoulders relaxed and hands naturally asymmetrical. Hold the garment's true silhouette and keep hands and hair clear of the details being sold. [The Diversity Agency posing guide](https://www.thediversity.agency/booked/modelling-advice/502-model-poses-and-your-first-photoshoot-a-beginners-guide)
+- Vary eye line and expression while keeping the approved identity. Use a warm smile with soft eyes for one view, a quiet off-camera look for another, and a relaxed neutral expression where it suits the composition. Inspect the set for repeated stares, the same smile, or visibly stiff hands and shoulders. [Neil Kirk fashion photography retrospective](https://www.digitalcameraworld.com/photography/books/the-vogue-photographer-who-never-let-his-models-stand-still-neil-kirk-spent-decades-capturing-supermodels-mid-stride-mid-leap-and-mid-laugh)
+- Plan the six views together. Start with a complete front hero, move laterally and closer for the three-quarter side, use a tight neckline crop and a wider true-back view, then shoot the lower half slightly lower and the sleeve close from an oblique angle. Change at least two of pose, expression or gaze, distance, and angle between adjacent frames. Save full-length shots for showing garment proportion and shoes. Keep the same location and light family.
+- Style footwear for the outfit. Choose a quiet color and a refined shape that supports the garment. For embroidered shalwar kameez, try tonal or champagne khussa flats. Exclude flip-flops and house slippers even if they appear in the source photos. Check the full pair at normal size for matching design, believable fit and clean silhouettes. Keep the approved pair across the shoot. [Dawn’s guide to khussas](https://images.dawn.com/news/1182857)
+
 ## Corrections
 
 1. Open the previous version at full size and compare it with the original references for the affected part of the garment. Inspect the whole frame first, then zoom in on the area the owner mentioned.
@@ -18,5 +25,10 @@ Read this guide alongside the shoot's saved feedback and original photos before 
 - The first front image had narrow, uneven creases on the trouser fronts, strongest around the shins and just above the ankle bands, with subtler ripples through the plain center of the tunic. The sleeves also showed light compression creases.
 - Give the fabric a professionally steamed finish. Smooth sharp crease lines while preserving the soft lengthwise drape, stitched ankle bands and intentional gathers, fabric sheen, and the volume of the trousers. Preserve the rose vines, scalloped edges, geometric stitchwork, and embroidered collar.
 - For other outfits, check for distracting wrinkles before returning any candidate. Preserve genuine pleats, gathers, seams, and fabric texture as shown in the garment references.
+
+### Lavender Rose · shoot styling
+
+- The owner found the poses and expressions stiff and repetitive, and rejected the pink slippers. Vary body language, eye line, expression, camera position and distance. Use muted champagne khussa flats.
+- Keep the existing model and warm brown studio. Make the new front an easy forward step with a warm off-camera smile. Use that image to carry the footwear, styling and identity into the other angles after approval.
 
 Photo Studio keeps the full owner feedback for each shoot. Preparing a shoot exports that history to its local `FEEDBACK.md`. Add reusable visual lessons to this guide, keeping outfit-specific corrections under the outfit they apply to.
