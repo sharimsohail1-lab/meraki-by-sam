@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 import sharp from 'sharp';
 import { newState, nextTask, shotPrompt, FORMAT } from '../lib/photoshoot-core.mjs';
 import { handlePhotoshoot } from '../lib/photoshoot-service.mjs';
@@ -47,6 +49,18 @@ test('fixed format, garment correction and shot-specific composition reach promp
   assert.match(shotPrompt(state,'side'), /full sleeves/);
   assert.match(shotPrompt(state,'side'), /Keep both arms down/);
   assert.match(shotPrompt(state,'back'), /Rear reference is mandatory/);
+});
+test('local-file bootstrap explains web access and does not start API-dependent code', async () => {
+  const html=await readFile(new URL('../photoshoots.html',import.meta.url),'utf8');
+  assert.match(html,/href="\.\/photoshoots.css"/);
+  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const elements={localFileNotice:{hidden:true},newShoot:{disabled:false}};
+  let added;
+  const document={getElementById:id=>elements[id],createElement:()=>({}),body:{appendChild:el=>{added=el;}}};
+  runInNewContext(script,{location:{protocol:'file:'},document});
+  assert.equal(elements.localFileNotice.hidden,false);assert.equal(elements.newShoot.disabled,true);assert.equal(added,undefined);
+  runInNewContext(script,{location:{protocol:'https:'},document});
+  assert.equal(added.type,'module');assert.equal(added.src,'./photoshoots.mjs');
 });
 test('creation is idempotent and rejects references outside this shoot', async () => {
   const row=await create();

@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#6c2638"><title>Photoshoots · Meraki by Saima</title>
-  <link rel="stylesheet" href="/photoshoots.css">
+  <link rel="stylesheet" href="./photoshoots.css">
 </head>
 <body>
   <header><a href="/" aria-label="Back to Meraki">‹ Meraki</a><span>PHOTO STUDIO</span><button id="newShoot" class="small">New shoot</button></header>
   <main>
     <div class="intro"><p class="eyebrow">MERAKI BY SAIMA</p><h1>One outfit. A complete shoot.</h1><p>Choose the look. We’ll work through the details, one photograph at a time.</p><span class="tag">Always vertical · 9:16</span></div>
+    <section id="localFileNotice" class="card" hidden><h2>Open Photo Studio in Meraki</h2><p>This is a local copy of the page. To upload photos and create a shoot, open the web preview link from the chat.</p><p class="muted">Your photos have not been uploaded from this local page.</p></section>
     <div id="error" class="notice error" role="alert" hidden></div>
     <div id="notice" class="notice" role="status" hidden></div>
     <section id="login" class="card" hidden>
@@ -44,6 +45,16 @@
     <div class="actions"><button type="button" id="cancelFeedback">Cancel</button><button class="primary">Send correction</button></div>
   </form></dialog>
   <dialog id="approvalDialog"><form id="approvalForm" data-edit><h2>Review before accepting</h2><p id="approvalIssues"></p><p>Check the outfit against the original photos. Automated review is a guide and can miss details.</p><div class="actions"><button type="button" id="cancelApproval">Go back</button><button class="primary">Accept after review</button></div></form></dialog>
-  <script type="module" src="/photoshoots.mjs"></script>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('localFileNotice').hidden = false;
+      document.getElementById('newShoot').disabled = true;
+    } else {
+      const appScript = document.createElement('script');
+      appScript.type = 'module';
+      appScript.src = './photoshoots.mjs';
+      document.body.appendChild(appScript);
+    }
+  </script>
 </body>
 </html>
