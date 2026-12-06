@@ -1,7 +1,8 @@
 # Photo Studio
 
-The Admin App owns the photoshoot queue and feedback. A separate worker makes
-paid image calls outside Vercel's request limits. No new Vercel function is used.
+The Admin App owns the photoshoot queue and feedback. New shoots use an assisted ChatGPT workflow: Hermes prepares files and prompts,
+and the owner submits requests and downloads results in their normal ChatGPT
+session. The optional API worker remains available for older API-mode shoots. No new Vercel function is used.
 Every generated image is 9:16, exported at 1080 × 1920, with 560 / 960 / 1400 px
 WebP renditions. Product publication remains the existing manual workflow.
 
@@ -12,8 +13,9 @@ Upload 1–12 images of one outfit. Optional view labels help when a back or sle
 reference is hard to identify. Select complexion, adult age range, build,
 background and mood. The look can be remembered on that device.
 
-The worker studies all references and asks about unclear construction. Clarify
-the detail, upload missing photos, or skip an unsupported non-front shot. Approve
+The prepared ChatGPT prompt asks for clarification before generating unclear
+garment construction. The owner answers in ChatGPT or adds evidence in Meraki.
+Hermes never operates ChatGPT or downloads its output. Approve
 the first front image before the remaining shots run. Automatic checking can miss
 details, so owner approval is always required to save an image as accepted.
 
@@ -35,12 +37,75 @@ Saving again is idempotent. The public Website needs no changes for these stills
    production endpoint, then run `/api/migrate` once using the protected header.
    This migration creates the queue table and index only. No product backfill.
 4. Verify the table and columns directly, not just migration tracking logs.
-5. Configure and start the worker below. No worker service is installed by this PR.
+5. Set up the assisted watcher below. Do not start the optional API worker for assisted shoots.
 
 Never run the production migration from the worker, tests, cron, or preview.
 The UI displays a setup error until the migration is available.
 
-## Worker configuration
+## Assisted Hermes workflow (default for new shoots)
+
+Create a shoot in Photo Studio. Its detail screen prepares the next prompt and
+attachment list immediately. Copy the prompt into your own ChatGPT session,
+upload the listed originals (plus the accepted front and previous attempt when
+listed), submit it yourself, and download the result yourself. Return it with
+**Return a photo you downloaded** in the shot card or tell Hermes the specific
+local image path and task. Imported images require owner review. Approve the
+front before preparing the next photo. No image-generation API is called.
+
+Older API-mode queued shoots offer **Use ChatGPT with my subscription instead**.
+This is an explicit owner action; no existing shoots are converted on boot.
+
+The Hermes skill is tracked at `scripts/hermes-photo-studio/SKILL.md`. Install
+its local copy and the disabled systemd timer with:
+
+```sh
+node scripts/install-photoshoot-assistant.mjs
+systemctl --user daemon-reload
+```
+
+Keep `~/.config/meraki-photo-studio/assistant.env` owner-readable only (0600).
+Set `MERAKI_APP_URL` to the intended preview and supply the existing
+`MERAKI_AGENT_KEY` or the owner’s `MERAKI_ADMIN_PIN`. For protected previews use `MERAKI_USE_VERCEL_CLI=1` and a
+signed-in Vercel CLI. `MERAKI_VERCEL_BIN` may specify its absolute executable.
+This is internal Meraki queue access, not an OpenAI API credential. Do not put
+credential values into command arguments, source, downloads, or chat.
+
+Verify access and then start watching:
+
+```sh
+node --env-file="$HOME/.config/meraki-photo-studio/assistant.env" scripts/photoshoot-assist.mjs watch
+systemctl --user enable --now meraki-photo-studio.timer
+```
+
+The timer reads the queue every two minutes, downloads original/anchor files
+into `~/.local/share/meraki-photo-studio/<shoot>/<shot>-r<revision>/`, and notifies
+locally when prepared tasks change. No paid provider call or agent inference is
+needed for polling. Hermes uses the installed skill when asked to prepare or
+return a photo; the timer does not start a Hermes generation agent. The machine
+must be awake. Check `systemctl --user status meraki-photo-studio.timer` and
+`journalctl --user -u meraki-photo-studio.service` for actual operation. An expired
+Vercel sign-in requires normal sign-in again. Stop watching with
+`systemctl --user disable --now meraki-photo-studio.timer`.
+
+Each task contains `START-HERE.txt`, `PROMPT.txt`, and `task.json`. Return only the
+file explicitly selected by the owner:
+
+```sh
+node --env-file="$HOME/.config/meraki-photo-studio/assistant.env" scripts/photoshoot-assist.mjs return /path/to/task.json /path/to/owner-downloaded.png
+```
+
+A stale task is rejected before uploading. A repeated successful return is stale
+and cannot create another version. Wrong aspect ratios are rejected without
+cropping or stretching. Upload failures leave the task unimported. A revision
+conflict after uploading may leave unused storage files; refresh before any retry.
+The assistant never approves a photo, saves to Stock, or publishes a product.
+The watcher refuses incomplete coverage if more than 300 shoots exist.
+
+A downloaded Hermes JSON brief can also be prepared offline with
+`node scripts/photoshoot-assist.mjs prepare /path/to/meraki-shoot.json` without
+app credentials. That route prepares files only; return still needs Meraki access.
+
+## Optional API worker configuration (not used by assisted shoots)
 
 Use Node 22+ and `npm ci`. On systems where global libvips causes sharp to build
 from source, install with `SHARP_IGNORE_GLOBAL_LIBVIPS=1 npm ci` to use prebuilt
@@ -94,7 +159,7 @@ that embroidery is exact.
 
 ## Chotay / other generators
 
-**Download Chotay brief** exports references, analysis prompt, saved corrections,
+**Download Hermes brief** exports references, analysis prompt, saved corrections,
 next task, and six individual prompts. No credentials are included. This is a
 handoff artifact, not an automatic ChatGPT Dot connection: no inbound Dot trigger
 or image-generation tools have been verified in this environment.
@@ -111,6 +176,7 @@ Imported images are explicitly marked unverified and require owner confirmation.
 ```sh
 npm run test:photoshoots
 CHROMIUM_PATH=/usr/bin/chromium npm run test:photoshoots:browser
+npm run test:photoshoots:assisted
 ```
 
 Tests use embedded PostgreSQL and local storage/provider fixtures, with no

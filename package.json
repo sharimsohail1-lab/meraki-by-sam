@@ -5,7 +5,9 @@
   "scripts": {
     "test:photoshoots": "node tests/photoshoots.test.mjs",
     "test:photoshoots:browser": "node tests/photoshoots.browser.mjs",
-    "photoshoot:worker": "node scripts/photoshoot-worker.mjs"
+    "photoshoot:worker": "node scripts/photoshoot-worker.mjs",
+    "test:photoshoots:assisted": "node tests/photoshoots.assisted.mjs",
+    "photoshoot:assist": "node scripts/photoshoot-assist.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

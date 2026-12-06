@@ -1,4 +1,4 @@
-import { LOOK_OPTIONS, settingsFor, handoff } from './lib/photoshoot-core.mjs';
+import { LOOK_OPTIONS, settingsFor, handoff, assistedStep } from './lib/photoshoot-core.mjs';
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -90,7 +90,7 @@ $('createForm').addEventListener('submit', async event => {
     const form = new FormData(event.target);
     const settings = settingsFor(Object.fromEntries(form));
     const references = uploaded.map((ref, i) => ({ ...ref, role:document.querySelector(`[data-ref="${i}"]`).value }));
-    const result = await api('/api/db', { table:'photoshoot_jobs', action:'create', id:uploadId, data:{ name:form.get('name'), notes:form.get('notes'), settings, references, product_id:linkedProduct } });
+    const result = await api('/api/db', { table:'photoshoot_jobs', action:'create', id:uploadId, data:{ name:form.get('name'), notes:form.get('notes'), settings, references, workflow:'assisted', product_id:linkedProduct } });
     let rememberFailed = false;
     if (form.get('remember')) {
       try { localStorage.setItem('meraki_shoot_look', JSON.stringify(settings)); }
@@ -122,19 +122,25 @@ $('loginForm').addEventListener('submit', async event => {
 function render() {
   $('shootDetail').hidden = false;
   const state = job.state;
-  $('shootDetail').innerHTML = `<div class="card"><span class="tag">${esc(statuses[job.status] || job.status)}</span><h2>${esc(job.name)}</h2>
+  const step = state.workflow === 'assisted' ? assistedStep(job) : null;
+  $('shootDetail').innerHTML = `<div class="card"><span class="tag">${esc(step && job.status === 'queued' ? 'Ready for ChatGPT' : statuses[job.status] || job.status)}</span><h2>${esc(job.name)}</h2>
     <p class="muted">${esc(Object.values(state.settings).join(' · '))} · 9:16 · 1080 × 1920</p>
-    ${job.status === 'queued' ? '<div class="notice">Queued for the background worker. You can close this page; the shoot and its progress are saved.</div>' : ''}
+    ${step ? assistedHtml(step) : job.status === 'queued' ? '<div class="notice">This shoot uses the API worker. <button id="useAssisted">Use ChatGPT with my subscription instead</button></div>' : ''}
     ${state.error ? `<div class="notice error">${esc(state.error)}</div>` : ''}
-    ${state.analysis ? `<p>${esc(state.analysis.summary)}</p><details><summary>Garment construction</summary><p>${esc(state.analysis.construction)}</p></details>` : '<p>We’ll study the garment construction before generating.</p>'}
+    ${state.analysis ? `<p>${esc(state.analysis.summary)}</p><details><summary>Garment construction</summary><p>${esc(state.analysis.construction)}</p></details>` : step ? '' : '<p>We’ll study the garment construction before generating.</p>'}
     ${job.status === 'needs_input' ? `<div class="notice"><strong>Before we continue</strong>${state.analysis.questions.map(q => `<p>${esc(q)}</p>`).join('')}<form id="answerForm" data-edit><label>Your clarification<textarea name="answer" required rows="3" maxlength="4000"></textarea></label><button class="primary">Save clarification</button></form><label class="upload">Add missing reference photos<input type="file" id="addReferences" accept="image/jpeg,image/png,image/webp" multiple></label></div>` : ''}
     ${job.status === 'awaiting_front' ? '<div class="notice">Approve the front image to lock the model and setting, or request a correction. The remaining shots follow after approval.</div>' : ''}
-    <div class="actions"><button id="refreshShoot">Refresh</button><button id="handoff">Download Chotay brief</button><button id="saveImages" class="primary" ${state.shots.some(s => s.accepted_id) && job.status !== 'processing' ? '' : 'disabled'}>Save accepted photos to Stock</button>${job.status === 'failed' || state.shots.some(s => s.status === 'failed') ? '<button id="retryShoot">Retry interrupted work</button>' : ''}</div>
+    <div class="actions"><button id="refreshShoot">Refresh</button><button id="handoff">Download Hermes brief</button><button id="saveImages" class="primary" ${state.shots.some(s => s.accepted_id) && job.status !== 'processing' ? '' : 'disabled'}>Save accepted photos to Stock</button>${job.status === 'failed' || state.shots.some(s => s.status === 'failed') ? '<button id="retryShoot">Retry interrupted work</button>' : ''}</div>
     <details class="references-toggle"><summary>Original garment photos (${state.references.length})</summary><div class="reference-grid">${state.references.map(r => `<a href="${esc(r.url)}" target="_blank" rel="noopener"><img src="${esc(r.url)}" loading="lazy" alt="${esc(r.role)} garment reference"></a>`).join('')}</div></details>
     </div><div class="shots">${state.shots.map(shotHtml).join('')}</div>`;
+  if ($('useAssisted')) $('useAssisted').onclick = () => command('assist');
+  if ($('copyPrompt')) $('copyPrompt').onclick = async () => {
+    try { await navigator.clipboard.writeText(step.prompt); $('copyPrompt').textContent = 'Copied'; }
+    catch { $('stepPrompt').focus(); $('stepPrompt').select(); showError('Copy was unavailable. The prompt is selected so you can copy it manually.'); }
+  };
   $('refreshShoot').onclick = () => refresh().catch(showError);
   $('handoff').onclick = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(handoff(job), null, 2)], { type:'application/json' }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ ...handoff(job), assisted_step: step, review_url: location.href }, null, 2)], { type:'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = `meraki-shoot-${job.id}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   $('saveImages').onclick = () => command('save');
@@ -160,6 +166,16 @@ function render() {
     catch (error) { showError(error); } finally { busy = false; }
   }; });
 }
+function assistedHtml(step) {
+  if (step.type === 'approval') return '<div class="notice">Your front photo is ready for your review. Accept it below to prepare the next shot. Hermes never approves photos for you.</div>';
+  if (step.type === 'review') return '<div class="notice">Your photos are ready for review. Accept the ones you want to keep, or request a correction.</div>';
+  if (step.type !== 'generate') return '<div class="notice">Review the shoot below before continuing.</div>';
+  return `<div class="notice"><h3>Next: ${esc(step.label)}</h3><p>Hermes can prepare these files for you. You upload them and submit this prompt in ChatGPT, then download the result yourself. Return the downloaded file below or ask Hermes to import that specific file. No image-generation API is used.</p>
+    <p>Attach the originals${step.attachments.some(a => a.name === 'accepted-front.webp') ? ', the accepted front photo' : ''}${step.attachments.some(a => a.name === 'previous-attempt.webp') ? ', and the previous attempt' : ''}:</p>
+    <ul>${step.attachments.map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a></li>`).join('')}</ul>
+    <label>Prompt for ChatGPT<textarea id="stepPrompt" readonly rows="7">${esc(step.prompt)}</textarea></label><button id="copyPrompt">Copy prompt</button>
+    <p>Use your normal ChatGPT session. Hermes does not submit requests or download results from ChatGPT. If ChatGPT asks about missing garment details, answer there before generating.</p></div>`;
+}
 function chosen(shot) { return shot.versions.find(v => v.id === selectedVersions[shot.key]) || shot.versions.find(v => v.id === shot.accepted_id) || shot.versions.at(-1); }
 function shotHtml(shot) {
   const v = chosen(shot);
@@ -167,7 +183,7 @@ function shotHtml(shot) {
     <h3>${esc(shot.label)}</h3>${shot.accepted_id ? '<span class="accepted-label">✓ Accepted</span>' : ''}
     ${v ? `<select data-version="${shot.key}" aria-label="${esc(shot.label)} version">${shot.versions.map((version, i) => `<option value="${version.id}"${version.id === v.id ? ' selected' : ''}>Version ${i+1}${version.id === shot.accepted_id ? ' · accepted' : ''} · ${esc(version.review?.verdict || 'unreviewed')}</option>`).join('')}</select><p class="issues">${esc(v.review?.issues?.join('\n') || '')}</p><div class="actions"><button data-accept="${shot.key}" ${job.status === 'processing' ? 'disabled' : ''}>${shot.accepted_id === v.id ? 'Accepted' : 'Accept'}</button><button data-fix="${shot.key}" ${job.status === 'processing' ? 'disabled' : ''}>Needs fixing</button></div>` : ''}
     ${shot.error ? `<p class="issues">${esc(shot.error)}</p>` : ''}${shot.key !== 'front' && shot.status !== 'skipped' ? `<button class="small" data-skip="${shot.key}" ${job.status === 'processing' ? 'disabled' : ''}>Skip this shot</button>` : ''}${shot.status === 'skipped' ? '<p class="muted">Skipped</p>' : ''}
-    <details><summary class="muted">Add an externally generated version</summary><input aria-label="Import ${esc(shot.label)}" type="file" accept="image/jpeg,image/png,image/webp" data-import="${shot.key}" ${job.status === 'processing' || (shot.key !== 'front' && !job.state.shots[0].accepted_id) ? 'disabled' : ''}></details></article>`;
+    <details><summary class="muted">Return a photo you downloaded</summary><input aria-label="Import ${esc(shot.label)}" type="file" accept="image/jpeg,image/png,image/webp" data-import="${shot.key}" ${job.status === 'processing' || (shot.key !== 'front' && !job.state.shots[0].accepted_id) ? 'disabled' : ''}></details></article>`;
 }
 function accept(key) {
   const version = chosen(job.state.shots.find(s => s.key === key));

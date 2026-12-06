@@ -9,6 +9,11 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'
 const page=await browser.newPage({viewport:{width:390,height:844}});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 try {
+  await page.route('**/api/db', async route => {
+    const body = route.request().postDataJSON();
+    if (body.action === 'create') { delete body.data.workflow; return route.continue({postData:JSON.stringify(body)}); }
+    return route.continue();
+  });
   await page.goto(`${server.origin}/photoshoots.html`);
   await page.locator('#newShoot').click();
   assert.equal(await page.locator('#create').isHidden(),true);
@@ -98,5 +103,27 @@ try {
   await page.locator('#createBtn').click();await page.locator('#login').waitFor({state:'visible'});
   assert.equal(await page.locator('#createBtn').isDisabled(),true);
   await page.locator('#newShoot').click();assert.equal(await page.locator('#create').isHidden(),true);
+  await page.unroute('**/api/db');
+  await page.goto(`${server.origin}/photoshoots.html`);
+  await page.locator('#references').setInputFiles({name:'front.png',mimeType:'image/png',buffer:reference});
+  await page.locator('#createBtn').click();
+  await page.locator('#copyPrompt').waitFor();
+  assert.match(await page.locator('#stepPrompt').inputValue(),/SHOT Front/);
+  assert.match(await page.locator('#shootDetail').textContent(),/No image-generation API is used/);
+  const generated=await sharp({create:{width:1080,height:1920,channels:3,background:'#123'}}).png().toBuffer();
+  await page.locator('[data-import="front"]').setInputFiles({name:'downloaded-front.png',mimeType:'image/png',buffer:generated});
+  await page.getByText('Your front photo is ready for your review. Accept it below to prepare the next shot. Hermes never approves photos for you.').waitFor();
+  assert.equal(await page.locator('#copyPrompt').count(),0);
+  await page.locator('[data-accept="front"]').click();
+  await page.locator('#approvalForm .primary').click();
+  await page.locator('#copyPrompt').waitFor();
+  assert.match(await page.locator('#stepPrompt').inputValue(),/SHOT Side/);
+  assert.match(await page.locator('#shootDetail').textContent(),/accepted-front.webp/);
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await page.evaluate(()=>scrollTo(0,0));
+  await page.screenshot({path:'/tmp/meraki-photoshoot-check/mobile-assisted.png',fullPage:true});
+  await page.setViewportSize({width:1280,height:900});
+  await page.screenshot({path:'/tmp/meraki-photoshoot-check/desktop-assisted.png',fullPage:true});
   assert.deepEqual(errors,[]);console.log('PASS: Chromium mobile upload → PostgreSQL job → worker → correction → version history → front approval → six shots → draft product save. No page errors or mobile overflow.');
 } finally {await browser.close();await server.close();}
