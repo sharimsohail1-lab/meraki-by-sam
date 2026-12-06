@@ -34,7 +34,7 @@ const BUCKET = 'product-images';
 // has no product id to file itself under. It is the same bucket, the same signed
 // upload, the same never-overwrite rule — only the prefix differs.
 const KEY_PATTERN =
-  /^(?:products\/[0-9a-f-]{36}\/(?:[0-9a-f-]{36}\/(?:master|560|960|1400)\.webp|[0-9a-z-]+\.(?:webp|jpg|jpeg|png))|homepage\/[0-9a-f-]{36}\/(?:media|poster)\.(?:webp|jpg|jpeg|png|mp4|webm))$/i;
+  /^(?:products\/[0-9a-f-]{36}\/(?:[0-9a-f-]{36}\/(?:master|560|960|1400)\.webp|[0-9a-z-]+\.(?:webp|jpg|jpeg|png))|photoshoots\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/(?:master|560|960|1400)\.webp|homepage\/[0-9a-f-]{36}\/(?:media|poster)\.(?:webp|jpg|jpeg|png|mp4|webm))$/i;
 
 function getSupabase() {
   const url = process.env.SUPABASE_URL;

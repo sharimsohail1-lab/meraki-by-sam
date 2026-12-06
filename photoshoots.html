@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#6c2638"><title>Photoshoots · Meraki by Saima</title>
+  <link rel="stylesheet" href="/photoshoots.css">
+</head>
+<body>
+  <header><a href="/" aria-label="Back to Meraki">‹ Meraki</a><span>PHOTO STUDIO</span><button id="newShoot" class="small">New shoot</button></header>
+  <main>
+    <div class="intro"><p class="eyebrow">MERAKI BY SAIMA</p><h1>One outfit. A complete shoot.</h1><p>Choose the look. We’ll work through the details, one photograph at a time.</p><span class="tag">Always vertical · 9:16</span></div>
+    <div id="error" class="notice error" role="alert" hidden></div>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <section id="login" class="card" hidden>
+      <h2>Unlock your studio</h2><p>Use your Meraki admin PIN.</p>
+      <form id="loginForm"><label>Admin PIN<input name="pin" type="password" inputmode="numeric" required autocomplete="current-password"></label><button class="primary">Unlock</button></form>
+    </section>
+    <section id="create" class="card" hidden>
+      <form id="createForm">
+        <h2>1. Add one outfit</h2><p>Include front, back, and any sleeve or embroidery details. Upload up to 12 photos.</p>
+        <label class="upload">Choose garment photos<input id="references" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+        <div id="referencePreviews" class="reference-grid"></div>
+        <label>Outfit name <span class="muted">optional—we can suggest one</span><input name="name" maxlength="100" placeholder="e.g. Midnight Bloom"></label>
+        <h2>2. Choose the look</h2><p>We’ll vary poses, framing, and camera positions within the same setting.</p>
+        <div id="lookFields" class="field-grid"></div>
+        <label>Anything special about this outfit? <span class="muted">optional</span><textarea name="notes" maxlength="4000" rows="3" placeholder="For example: a full-sleeve kurta underneath a separate sheer overlay."></textarea></label>
+        <label class="checkbox"><input type="checkbox" name="remember" checked> Remember this look for next time</label>
+        <div class="shot-list">Front · Side · Back · Neckline & embroidery · Lower half · Sleeve detail</div>
+        <p class="muted">You’ll approve the first model and setting before the rest are generated.</p>
+        <button class="primary" id="createBtn">Create photoshoot</button><p id="uploadProgress" role="status"></p>
+      </form>
+    </section>
+    <section id="shootDetail" hidden></section>
+    <section id="recent" hidden><h2>Your photoshoots</h2><div id="recentList"></div></section>
+  </main>
+  <dialog id="feedbackDialog"><form id="feedbackForm" data-edit>
+    <h2 id="feedbackTitle">What needs fixing?</h2>
+    <label>Problem<select name="category"><option>Outfit details</option><option>Model consistency</option><option>Pose or framing</option><option>Background or lighting</option><option>Something else</option></select></label>
+    <label>Tell us what’s wrong<textarea name="text" rows="4" maxlength="4000" required placeholder="Be specific, e.g. the inner kurta should have full sleeves."></textarea></label>
+    <label>Apply correction to<select name="scope"><option value="shot">This photo</option><option value="shoot">Whole shoot</option></select></label>
+    <p class="muted" id="frontFeedbackNote" hidden>Changing the front image resets the other shots for consistency. All previous versions are kept.</p>
+    <div class="actions"><button type="button" id="cancelFeedback">Cancel</button><button class="primary">Send correction</button></div>
+  </form></dialog>
+  <dialog id="approvalDialog"><form id="approvalForm" data-edit><h2>Review before accepting</h2><p id="approvalIssues"></p><p>Check the outfit against the original photos. Automated review is a guide and can miss details.</p><div class="actions"><button type="button" id="cancelApproval">Go back</button><button class="primary">Accept after review</button></div></form></dialog>
+  <script type="module" src="/photoshoots.mjs"></script>
+</body>
+</html>

@@ -2,7 +2,18 @@
   "name": "meraki-by-sam",
   "version": "1.0.0",
   "private": true,
+  "scripts": {
+    "test:photoshoots": "node tests/photoshoots.test.mjs",
+    "test:photoshoots:browser": "node tests/photoshoots.browser.mjs",
+    "photoshoot:worker": "node scripts/photoshoot-worker.mjs"
+  },
   "dependencies": {
-    "@supabase/supabase-js": "^2.45.0"
+    "@supabase/supabase-js": "^2.45.0",
+    "@vercel/functions": "^3.12.1",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "playwright": "^1.65.2"
   }
 }
