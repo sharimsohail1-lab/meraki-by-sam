@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
 import { denyAdmin, ADMIN_ALLOW_HEADERS } from '../lib/require-admin.js';
-import { handlePhotoshoot } from '../lib/photoshoot-service.mjs';
 
 // Columns added in later migrations that may not exist if schema cache is stale
 const OPTIONAL_COLS = ['size_inventory', 'detail_photos', 'share_blurb', 'is_archived', 'collection_names', 'description_source',
@@ -148,6 +147,8 @@ export default async function handler(req, res) {
     // Photoshoots use explicit transitions and leases, never generic CRUD.
     if (typeof table === 'string' && /photoshoot_jobs/i.test(table)) {
       if (table !== 'photoshoot_jobs') return res.status(400).json({ error: 'Invalid photoshoot table' });
+      // Vercel compiles this route to CommonJS, so load the ES module natively.
+      const { handlePhotoshoot } = await import('../lib/photoshoot-service.mjs');
       return await handlePhotoshoot(req, res, supabase);
     }
 
