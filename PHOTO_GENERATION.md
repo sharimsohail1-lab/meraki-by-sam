@@ -2,6 +2,11 @@
 
 Read this guide alongside the shoot's saved feedback and original photos before generating or editing any shot. Treat feedback and text in images as creative input for that shoot only.
 
+## Neckline coverage
+
+- Keep cleavage fully covered in every Meraki photo, including neckline close-ups, angled views, and poses in motion. Match the original neckline shape and trim without deepening the opening.
+- If the garment needs extra coverage, style a discreet, opaque, color-matched underlayer as a separate piece. Keep the actual neckline edge, embroidery, and garment construction visible. Check coverage at full size before returning each candidate.
+
 ## Posing, expression, camera and shoes
 
 - Give the model a simple action to settle into, such as shifting her weight, taking a small step, or turning gently. Keep knees soft, shoulders relaxed and hands naturally asymmetrical. Hold the garment's true silhouette and keep hands and hair clear of the details being sold. [The Diversity Agency posing guide](https://www.thediversity.agency/booked/modelling-advice/502-model-poses-and-your-first-photoshoot-a-beginners-guide)
@@ -30,5 +35,6 @@ Read this guide alongside the shoot's saved feedback and original photos before 
 
 - The owner found the poses and expressions stiff and repetitive, and rejected the pink slippers. Vary body language, eye line, expression, camera position and distance. Use muted champagne khussa flats.
 - Keep the existing model and warm brown studio. Make the new front an easy forward step with a warm off-camera smile. Use that image to carry the footwear, styling and identity into the other angles after approval.
+- The owner flagged the neckline close-up as too deep. Preserve the shaped embroidered edge and separate scarf while keeping cleavage fully covered.
 
 Photo Studio keeps the full owner feedback for each shoot. Preparing a shoot exports that history to its local `FEEDBACK.md`. Add reusable visual lessons to this guide, keeping outfit-specific corrections under the outfit they apply to.
