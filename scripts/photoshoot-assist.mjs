@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile, access, rm } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -19,19 +19,25 @@ export function createAppClient(env = process.env) {
   return async (route, payload) => {
     let response;
     if (env.MERAKI_USE_VERCEL_CLI === '1') {
-      // Keep the app credential in stdin, never process arguments or logs.
+      // The CLI rejects curl config files. A private header file keeps credentials out of argv.
       const [header, value] = Object.entries(auth)[0];
-      const config = `header = ${JSON.stringify(`${header}: ${value}`)}\nheader = "Content-Type: application/json"\nrequest = "POST"\ndata = ${JSON.stringify(JSON.stringify(payload))}\n`;
-      const body = await new Promise((resolve, reject) => {
-        const child = spawn(env.MERAKI_VERCEL_BIN || 'vercel', ['curl', new URL(route, base).href, '--scope', env.MERAKI_VERCEL_SCOPE || 'meraki-by-sam', '--', '--silent', '--config', '-'], { stdio: ['pipe','pipe','pipe'], timeout:90_000 });
-        let text = '';
-        child.stdout.on('data', c => { text += c; });
-        child.stderr.resume();
-        child.on('error', () => reject(new Error('Could not start the authenticated Vercel CLI.')));
-        child.on('close', code => code ? reject(new Error('Vercel request failed. Check CLI sign-in.')) : resolve(text));
-        child.stdin.on('error', () => {});
-        child.stdin.end(config);
-      });
+      if (/[\r\n]/.test(value)) throw new Error('Invalid Meraki credential.');
+      const temp = await mkdtemp(path.join(os.tmpdir(), 'meraki-headers-'));
+      const headers = path.join(temp, 'headers');
+      let body;
+      try {
+        await writeFile(headers, `${header}: ${value}\nContent-Type: application/json\n`, { mode:0o600 });
+        body = await new Promise((resolve, reject) => {
+          const child = spawn(env.MERAKI_VERCEL_BIN || 'vercel', ['curl', new URL(route, base).href, '--scope', env.MERAKI_VERCEL_SCOPE || 'meraki-by-sam', '--', '--silent', '--request', 'POST', '--header', `@${headers}`, '--data-binary', '@-'], { stdio: ['pipe','pipe','pipe'], timeout:90_000 });
+          let text = '';
+          child.stdout.on('data', c => { text += c; });
+          child.stderr.resume();
+          child.on('error', () => reject(new Error('Could not start the authenticated Vercel CLI.')));
+          child.on('close', code => code ? reject(new Error('Vercel request failed. Check CLI sign-in.')) : resolve(text));
+          child.stdin.on('error', () => {});
+          child.stdin.end(JSON.stringify(payload));
+        });
+      } finally { await rm(temp, { recursive:true, force:true }); }
       try { response = JSON.parse(body); } catch { throw new Error('Meraki returned a non-JSON response. Check deployment access.'); }
     } else {
       const r = await fetch(new URL(route, base), { method:'POST', redirect:'error', headers:{'Content-Type':'application/json',...auth}, body:JSON.stringify(payload), signal:AbortSignal.timeout(60_000) });

@@ -13,6 +13,17 @@ const root = await mkdtemp(path.join(os.tmpdir(), 'meraki-assisted-'));
 const api = createAppClient({MERAKI_APP_URL:server.origin,MERAKI_AGENT_KEY:'test-agent'});
 process.env.MERAKI_AGENT_KEY = 'test-agent';
 try {
+  const fake = path.join(root,'vercel-fixture');
+  await writeFile(fake, `#!${process.execPath}
+const fs=require('node:fs');
+if(process.argv.some(a=>a.includes('test-agent')))process.exit(2);
+const headers=process.argv[process.argv.indexOf('--header')+1].slice(1);
+if(!fs.readFileSync(headers,'utf8').includes('x-meraki-agent-key: test-agent'))process.exit(3);
+let input='';process.stdin.on('data',c=>input+=c);process.stdin.on('end',()=>{if(JSON.parse(input).action!=='list')process.exit(4);console.log(JSON.stringify({data:{headers}}));});
+`, {mode:0o700});
+  const cli=createAppClient({MERAKI_APP_URL:'https://fixture.vercel.app',MERAKI_AGENT_KEY:'test-agent',MERAKI_USE_VERCEL_CLI:'1',MERAKI_VERCEL_BIN:fake});
+  const sent=await cli('/api/db',{table:'photoshoot_jobs',action:'list'});
+  await assert.rejects(()=>readFile(sent.data.headers),{code:'ENOENT'});
   const id = randomUUID(), ref = randomUUID();
   const key = `photoshoots/${id}/${ref}/master.webp`;
   let { data:job } = await api('/api/db', {table:'photoshoot_jobs',action:'create',id,data:{workflow:'assisted',references:[{id:ref,key,url:`${server.origin}/storage/v1/object/public/product-images/${key}`,role:'front'}]}});
