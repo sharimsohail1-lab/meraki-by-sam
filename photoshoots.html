@@ -24,10 +24,12 @@
         <h2>2. Choose the look</h2><p>We’ll vary poses, framing, and camera positions within the same setting.</p>
         <div id="lookFields" class="field-grid"></div>
         <label>Anything special about this outfit? <span class="muted">optional</span><textarea name="notes" maxlength="4000" rows="3" placeholder="For example: a full-sleeve kurta underneath a separate sheer overlay."></textarea></label>
-        <label class="checkbox"><input type="checkbox" name="remember" checked> Remember this look for next time</label>
+        <label class="checkbox"><input type="checkbox" name="remember" checked aria-describedby="rememberHelp">Use these choices for my next shoot</label>
+        <p class="muted" id="rememberHelp">After creating a shoot, save its model preferences, background, and lighting on this browser. This saves your choices, not the model’s face.</p>
         <div class="shot-list">Front · Side · Back · Neckline & embroidery · Lower half · Sleeve detail</div>
         <p class="muted">You’ll approve the first model and setting before the rest are generated.</p>
-        <button class="primary" id="createBtn">Create photoshoot</button><p id="uploadProgress" role="status"></p>
+        <div id="setupNotice" class="notice" role="status"><p id="setupReason">Checking whether Photo Studio is ready…</p><button type="button" id="retrySetup" hidden>Check setup again</button></div>
+        <button class="primary" id="createBtn" disabled aria-describedby="setupReason">Create photoshoot</button><p id="uploadProgress" role="status"></p>
       </form>
     </section>
     <section id="shootDetail" hidden></section>

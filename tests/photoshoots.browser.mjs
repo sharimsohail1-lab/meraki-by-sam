@@ -52,5 +52,23 @@ try {
   await page.locator('#newShoot').click();
   assert.equal(await page.locator('#referencePreviews img').count(),0);
   await page.locator('#createBtn').click();await page.getByText('Choose between 1 and 12 outfit photos.').waitFor();
+  let setupMissing=true;
+  await page.route('**/api/db',async route=>{
+    if(setupMissing&&route.request().postDataJSON().action==='list')return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'Photoshoot database is not ready. The owner must deploy and run migration 036 before using this feature.'})});
+    return route.continue();
+  });
+  await page.goto(`${server.origin}/photoshoots.html`);
+  await page.getByText(/Photo Studio has not been activated yet/).waitFor();
+  await page.locator('#references').setInputFiles({name:'front.png',mimeType:'image/png',buffer:reference});
+  await page.locator('input[name="name"]').fill('My new outfit');
+  await page.locator('select[name="background"]').selectOption('Garden');
+  assert.equal(await page.locator('#createBtn').isDisabled(),true);
+  assert.equal(await page.locator('#createBtn').evaluate(el=>getComputedStyle(el).cursor),'not-allowed');
+  setupMissing=false;await page.locator('#retrySetup').click();
+  await page.waitForFunction(()=>!document.querySelector('#createBtn').disabled);
+  assert.equal(await page.locator('#references').evaluate(el=>el.files.length),1);
+  assert.equal(await page.locator('input[name="name"]').inputValue(),'My new outfit');
+  assert.equal(await page.locator('select[name="background"]').inputValue(),'Garden');
+  assert.equal(await page.locator('#setupNotice').isHidden(),true);
   assert.deepEqual(errors,[]);console.log('PASS: Chromium mobile upload → PostgreSQL job → worker → correction → version history → front approval → six shots → draft product save. No page errors or mobile overflow.');
 } finally {await browser.close();await server.close();}

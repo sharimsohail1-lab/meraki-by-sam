@@ -13,6 +13,12 @@ try { preset = JSON.parse(localStorage.getItem('meraki_shoot_look') || '{}'); } 
 preset = settingsFor(preset);
 $('lookFields').innerHTML = Object.entries(LOOK_OPTIONS).map(([key, values]) => `<label>${labels[key]}<select name="${key}">${values.map(v => `<option${v === preset[key] ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`).join('');
 function showError(error) { $('error').textContent = error?.message || error || ''; $('error').hidden = !$('error').textContent; }
+function availability(ready, reason = '') {
+  $('createBtn').disabled = !ready;
+  $('setupNotice').hidden = ready;
+  $('setupReason').textContent = reason;
+  $('retrySetup').hidden = ready;
+}
 async function api(route, payload) {
   const response = await fetch(route, { method:'POST', headers:{ 'Content-Type':'application/json', 'x-meraki-pin':localStorage.getItem('meraki_admin_pin') || '' }, body:JSON.stringify(payload) });
   let data;
@@ -71,7 +77,7 @@ $('references').addEventListener('change', event => {
 $('createForm').addEventListener('submit', async event => {
   event.preventDefault(); if (busy) return;
   if (!selectedFiles.length || selectedFiles.length > 12) return showError('Choose between 1 and 12 outfit photos.');
-  busy = true; $('createBtn').disabled = true; showError('');
+  busy = true; $('createBtn').disabled = true; $('createBtn').setAttribute('aria-busy', 'true'); showError('');
   try {
     for (let i = uploaded.length; i < selectedFiles.length; i++) {
       $('uploadProgress').textContent = `Uploading photo ${i+1} of ${selectedFiles.length}…`;
@@ -88,7 +94,7 @@ $('createForm').addEventListener('submit', async event => {
     event.target.elements.name.value = ''; event.target.elements.notes.value = '';
     history.replaceState(null, '', `?shoot=${job.id}`); $('create').hidden = true; render(); await recent();
   } catch (error) { showError(error); }
-  finally { busy = false; $('createBtn').disabled = false; $('uploadProgress').textContent = ''; }
+  finally { busy = false; $('createBtn').disabled = false; $('createBtn').removeAttribute('aria-busy'); $('uploadProgress').textContent = ''; }
 });
 $('loginForm').addEventListener('submit', async event => {
   event.preventDefault();
@@ -178,11 +184,22 @@ $('newShoot').onclick = () => { currentId = ''; linkedProduct = ''; job = null; 
 async function boot() {
   if (!localStorage.getItem('meraki_admin_pin')) { $('login').hidden = false; return; }
   if (!currentId) $('create').hidden = false;
-  try { await recent(); } catch (error) { $('createBtn').disabled = true; throw error; }
-  $('createBtn').disabled = false;
+  try { await recent(); } catch (error) {
+    const setupMissing = /database is not ready|migration 036/i.test(error.message);
+    availability(false, setupMissing
+      ? 'Photo Studio has not been activated yet. Your selected photos and choices are still on this page. No image generation has started. Creating a shoot will be available after setup is completed.'
+      : `Photo Studio could not check readiness: ${error.message}. Your selections are still on this page. You can check again without reloading.`);
+    throw error;
+  }
+  availability(true);
   if (currentId) await refresh(); else $('create').hidden = false;
 }
 boot().catch(showError);
+$('retrySetup').onclick = async () => {
+  $('retrySetup').disabled = true;
+  try { await boot(); showError(''); } catch (error) { showError(error); }
+  finally { $('retrySetup').disabled = false; }
+};
 setInterval(() => {
   if (busy || document.hidden || $('feedbackDialog').open || $('approvalDialog').open || document.activeElement?.closest('[data-edit]')) return;
   refresh().catch(showError);
