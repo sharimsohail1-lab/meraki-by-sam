@@ -12,7 +12,9 @@ import { createAppClient } from './photoshoot-assist.mjs';
 const HOME = os.homedir();
 const PORT = Number(process.env.MERAKI_WA_PORT || 9334);
 const PROFILE = process.env.MERAKI_WA_PROFILE || path.join(HOME, '.config/meraki-whatsapp-chrome');
-const RECIPIENT = process.env.MERAKI_WA_RECIPIENT || path.join(HOME, '.config/meraki-photo-studio/whatsapp-recipient.json');
+// Owner rule: Mama US is the only WhatsApp recipient. The allowlist is root-owned and is not
+// configurable, so changing who can be messaged requires the owner's sudo password.
+export const RECIPIENT = '/etc/meraki-photo-studio/whatsapp-recipient.json';
 const ROOT = process.env.MERAKI_ASSIST_OUTPUT || path.join(HOME, '.local/share/meraki-photo-studio');
 const IMAGES = process.env.MERAKI_IMAGES_DIR || path.join(HOME, 'Meraki/images');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -83,34 +85,43 @@ async function whatsapp() {
   return { browser, page };
 }
 
-async function recipient() {
-  const r = JSON.parse(await readFile(RECIPIENT, 'utf8'));
+export async function recipient(file = RECIPIENT) {
+  const { stat } = await import('node:fs/promises');
+  for (const p of [file, path.dirname(file)]) {
+    let s; try { s = await stat(p); } catch { throw new Error(`The WhatsApp allowlist ${file} is missing. Only the owner can create it with sudo. Nothing was read or sent.`); }
+    if (s.uid !== 0 || (s.mode & 0o022)) throw new Error(`${p} must be owned by root and not writable by others. Nothing was read or sent.`);
+  }
+  const r = JSON.parse(await readFile(file, 'utf8'));
   if (!r.displayName || !/^\+\d{10,15}$/.test(r.phone || '')) throw new Error('The verified recipient file is incomplete. Stop and re-verify the chat with the owner.');
   return r;
 }
 
-// Fails closed unless exactly one chat has the saved name, it is a one-to-one
-// contact, and its phone number equals the verified number.
+// Opens the chat straight from the root-owned number (no name search, so no other chat is
+// touched), then fails closed unless it is a one-to-one contact with that exact number.
 export async function openVerifiedChat(page) {
   const r = await recipient();
-  await page.keyboard.press('Escape');
-  const search = page.locator('input[aria-label="Search or start a new chat"]');
-  await search.fill(r.displayName);
-  await page.waitForTimeout(2500);
-  const titles = await page.$$eval('#pane-side span[title]', els => els.map(e => e.getAttribute('title')));
-  if (titles.filter(t => t === r.displayName).length !== 1) throw new Error(`Expected exactly one chat named "${r.displayName}". Stopping.`);
-  await page.locator(`#pane-side span[title="${r.displayName.replace(/"/g, '\\"')}"]`).first().click({ timeout:10_000 });
-  await page.waitForTimeout(2000);
-  if ((await page.locator('[data-testid="conversation-info-header-chat-title"]').textContent()) !== r.displayName) throw new Error('The open chat changed. Stopping.');
+  await page.goto(`https://web.whatsapp.com/send?phone=${r.phone.slice(1)}`);
+  const title = page.locator('[data-testid="conversation-info-header-chat-title"]');
+  try { await title.waitFor({ timeout:60_000 }); }
+  catch { throw new Error('Could not open the verified chat (WhatsApp may be unlinked or still loading). Nothing was read or sent.'); }
+  await page.waitForTimeout(1500);
+  if ((await title.textContent()) !== r.displayName) throw new Error('The chat for the verified number has a different name. Stopping. Nothing was read or sent.');
   await page.locator('[data-testid="conversation-info-header-button"]').click({ timeout:10_000 });
   await page.waitForTimeout(2000);
-  const info = await page.evaluate(() => {
-    const t = [...document.querySelectorAll('span,div')].filter(e => !e.children.length).map(e => e.textContent.trim());
-    return { phones:[...new Set(t.filter(x => /^\+\d[\d\s\-()]{7,}$/.test(x)))], group:t.includes('Group info') };
-  });
+  // The panel lists other numbers further down (groups in common), so read only the
+  // number directly under the contact's name at the top of the Contact info drawer.
+  const info = await page.evaluate(name => {
+    const leaves = el => [...el.querySelectorAll('span,div,h1,h2')].filter(e => !e.children.length);
+    const heading = leaves(document).find(e => e.textContent.trim() === 'Contact info');
+    if (!heading) return { group:leaves(document).some(e => e.textContent.trim() === 'Group info') };
+    let drawer = heading;
+    while (drawer && !(drawer.innerText.includes(name) && drawer.innerText.length > 200)) drawer = drawer.parentElement;
+    const text = drawer ? leaves(drawer).map(e => e.textContent.trim()).filter(Boolean) : [];
+    const at = text.indexOf(name);
+    return { group:false, phone:at >= 0 && /^\+\d[\d\s\-()]{7,}$/.test(text[at + 1] || '') ? text[at + 1] : '' };
+  }, r.displayName);
   await page.keyboard.press('Escape');
-  await search.fill('').catch(() => {});
-  if (info.group || info.phones.length !== 1 || `+${info.phones[0].replace(/\D/g, '')}` !== r.phone) throw new Error('The chat no longer matches the verified number. Stopping. Nothing was read or sent.');
+  if (info.group || !info.phone || `+${info.phone.replace(/\D/g, '')}` !== r.phone) throw new Error('The chat no longer matches the verified number. Stopping. Nothing was read or sent.');
   return r;
 }
 
@@ -118,18 +129,24 @@ async function assertStillMama(page, r) {
   if ((await page.locator('[data-testid="conversation-info-header-chat-title"]').textContent()) !== r.displayName) throw new Error('The open chat changed before sending. Stopping.');
 }
 
-// Messages currently loaded in the verified chat, oldest first.
-export async function readMessages(page) {
-  return page.evaluate(() => [...document.querySelectorAll('#main [role="application"] [data-id], #main [data-id]')]
+// Messages currently loaded in the verified chat, oldest first. WhatsApp no longer marks
+// direction with classes, so it comes from the sender name in data-pre-plain-text, else the
+// bubble tail, else the surrounding message group (consecutive bubbles share a sender).
+export async function readMessages(page, name) {
+  name ||= (await recipient()).displayName;
+  const rows = await page.evaluate(name => [...document.querySelectorAll('#main [data-id]')]
     .filter((el, i, all) => !all.some(other => other !== el && other.contains(el)))
     .map(el => {
       const pre = el.querySelector('[data-pre-plain-text]')?.getAttribute('data-pre-plain-text') || '';
-      const out = !!(el.closest('.message-out') || el.querySelector('.message-out'));
+      const sender = pre.match(/\]\s*([^:]+):/)?.[1]?.trim() || '';
+      const tail = el.querySelector('[data-icon="tail-out"]') ? 'out' : el.querySelector('[data-icon="tail-in"]') ? 'in' : '';
       const quote = el.querySelector('[aria-label="Quoted message"]')?.innerText || '';
       const text = [...el.querySelectorAll('span.selectable-text')].map(s => s.innerText).filter(t => !quote.includes(t)).join('\n');
-      const image = !!el.querySelector('img[src^="blob:"]');
-      return { id:el.getAttribute('data-id'), out, at:pre.match(/^\[([^\]]+)\]/)?.[1] || '', text, quote, image };
-    }));
+      return { id:el.getAttribute('data-id'), dir:sender ? (sender === name ? 'in' : 'out') : tail, at:pre.match(/^\[([^\]]+)\]/)?.[1] || '', text, quote, image:!!el.querySelector('img[src^="blob:"]') };
+    }), name);
+  for (let i = 1; i < rows.length; i++) if (!rows[i].dir) rows[i].dir = rows[i - 1].dir;
+  for (let i = rows.length - 2; i >= 0; i--) if (!rows[i].dir) rows[i].dir = rows[i + 1].dir;
+  return rows.map(m => ({ ...m, out:m.dir === 'out', in:m.dir === 'in' }));
 }
 
 async function loadEarlier(page, rounds) {
@@ -225,7 +242,7 @@ export async function replies(id) {
   for (let i = 0; i < 5 && !messages.some(m => ours.includes(m.id)); i++) { await loadEarlier(page, 1); messages = await readMessages(page); }
   const anchor = messages.findLastIndex(m => ours.includes(m.id));
   if (anchor < 0) throw new Error('Could not find our last message in the loaded chat. Stopping instead of guessing which replies belong to this shoot.');
-  const after = messages.slice(anchor + 1).filter(m => !m.out);
+  const after = messages.slice(anchor + 1).filter(m => m.in);
   const processed = log.processedThrough ? after.findIndex(m => m.id === log.processedThrough) : -1;
   const sentAbout = log.sent.slice(-6).map(s => ({ shot:s.shot, version:s.number, versionId:s.versionId, msgId:s.msgId }));
   return { shootId:id, sentAbout, replies:after.slice(processed + 1).map(({ id:msgId, at, text, quote, image }) => ({ msgId, at, text, quote, image })) };
@@ -253,8 +270,8 @@ export async function listImages(limit = 20) {
   const { page } = await whatsapp();
   await openVerifiedChat(page);
   let messages = await readMessages(page);
-  for (let i = 0; i < 4 && messages.filter(m => m.image && !m.out).length < limit; i++) { await loadEarlier(page, 1); messages = await readMessages(page); }
-  return messages.filter(m => m.image && !m.out).slice(-limit).map(({ id, at, text }) => ({ msgId:id, at, caption:text }));
+  for (let i = 0; i < 4 && messages.filter(m => m.image && m.in).length < limit; i++) { await loadEarlier(page, 1); messages = await readMessages(page); }
+  return messages.filter(m => m.image && m.in).slice(-limit).map(({ id, at, text }) => ({ msgId:id, at, caption:text }));
 }
 
 export async function downloadImages(outfit, ids) {

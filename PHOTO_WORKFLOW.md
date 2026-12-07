@@ -16,9 +16,13 @@ are in `PHOTO_GENERATION.md`. The webhook and generation setup is in `PHOTOSHOOT
 
 ## Hard rules
 
-- WhatsApp: open, read and message **only** the chat in `~/.config/meraki-photo-studio/whatsapp-recipient.json`.
-  `whatsapp-review.mjs` checks the chat's phone number before every action and stops on any mismatch.
-  Never search, open or read any other chat, group or tab. Never forward anything.
+- **WhatsApp goes to Mama US and no one else. This is a strict owner rule.** The only allowed recipient is in the
+  root-owned allowlist `/etc/meraki-photo-studio/whatsapp-recipient.json`. `whatsapp-review.mjs` opens that
+  number's chat directly and checks the contact's number before every action. It refuses to run if the allowlist is
+  missing or not root-owned. Changing or adding a recipient requires **Sharim's sudo password**. Never ask for it
+  to get around this rule, and never edit the allowlist without his explicit request for that exact change.
+- Never write other WhatsApp automation, use another browser or profile to message anyone, search or open any other
+  chat, group or tab, or forward anything. Sending to anyone other than Mama requires Sharim's sudo password.
 - Silence, emoji-only replies, or messages about other topics are **not** approval.
 - Approve only the newest version of a shot (`approve` refuses older ones).
 - Never publish, set prices, or send anything outside Mama's chat. Stock saves are unpublished drafts.
