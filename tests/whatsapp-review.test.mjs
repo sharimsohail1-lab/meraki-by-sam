@@ -53,7 +53,7 @@ assert.equal(seen.size, 4, 'rotation covers every complexion and hair combinatio
 assert.deepEqual(look, MODEL_ROTATION[0]);
 for (const m of MODEL_ROTATION) for (const k of ['complexion', 'hair']) assert.ok(LOOK_OPTIONS[k].includes(m[k]));
 const st = newState({ references:[], settings:{ hair:'Red-brown', build:'Slim' }, workflow:'assisted' });
-assert.match(shotPrompt(st, 'front'), /Build: Slim\. Hair: Red-brown\./);
+assert.match(shotPrompt(st, 'front'), /Build: Slim\. Hair: Red-brown\. Cast a NEW model for every outfit/);
 
 // Only open logs with a send in the last 7 days are watched.
 const root = process.env.MERAKI_ASSIST_OUTPUT, day = 86_400_000, now = Date.now();

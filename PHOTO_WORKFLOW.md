@@ -94,7 +94,7 @@ systemctl --user is-active meraki-whatsapp-watch   # the reply watcher must be a
   | 4th | White | Black |
 
   After the 4th, it starts again from the 1st.
-- `create` picks the next combination from the most recent shoot, so the rotation needs no bookkeeping. The same model is kept across all six photos of one outfit.
+- `create` picks the next combination from the most recent shoot, so the rotation needs no bookkeeping. **Every outfit gets a different model:** a new face each time, never reused from an earlier shoot. Within one outfit, the same model appears in all six photos.
 - Mama isn't asked about the model unless she brings it up. If she does, record it as feedback.
 
 ## 1. Intake (outfit chat)

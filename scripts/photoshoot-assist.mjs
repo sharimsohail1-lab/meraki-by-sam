@@ -119,7 +119,6 @@ const shotOf = (job, key) => {
   return shot;
 };
 
-// New shoots reuse the previous shoot's look so every outfit keeps the same model.
 // Owner default: a slim model, rotating complexion (brown, white) and hair (black, red-brown)
 // from one outfit to the next so every combination appears.
 export const MODEL_ROTATION = [
