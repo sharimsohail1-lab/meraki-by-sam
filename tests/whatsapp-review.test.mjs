@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 process.env.MERAKI_ASSIST_OUTPUT = await mkdtemp(path.join(os.tmpdir(), 'wa-test-'));
-const { reviewBatch, captionFor, companionIntro, intakeId, lookQuestion, LOOK_CHOICES, activeLogs } = await import('../scripts/whatsapp-review.mjs');
+const { reviewBatch, captionFor, companionIntro, intakeId, lookQuestion, LOOK_CHOICES, activeLogs, logStates } = await import('../scripts/whatsapp-review.mjs');
 const { nextModelLook, MODEL_ROTATION } = await import('../scripts/photoshoot-assist.mjs');
 const { LOOK_OPTIONS, shotPrompt, newState } = await import('../lib/photoshoot-core.mjs');
 
@@ -55,11 +55,13 @@ for (const m of MODEL_ROTATION) for (const k of ['complexion', 'hair']) assert.o
 const st = newState({ references:[], settings:{ hair:'Red-brown', build:'Slim' }, workflow:'assisted' });
 assert.match(shotPrompt(st, 'front'), /Build: Slim\. Hair: Red-brown\. Cast a NEW model for every outfit/);
 
-// Only open logs with a send in the last 7 days are watched.
+// Logs are watched for 8 hours after our last message, then reported once as unanswered.
 const root = process.env.MERAKI_ASSIST_OUTPUT, day = 86_400_000, now = Date.now();
 const put = async (id, log) => { await mkdir(path.join(root, id), { recursive:true }); await writeFile(path.join(root, id, 'whatsapp-log.json'), JSON.stringify({ shootId:id, sent:[], texts:[], processedThrough:'', ...log })); };
 await put('intake-rose', { texts:[{ msgId:'a', at:new Date(now - 60_000).toISOString() }] });
-await put('intake-old', { texts:[{ msgId:'b', at:new Date(now - 8 * day).toISOString() }] });
+await put('intake-old', { texts:[{ msgId:'b', at:new Date(now - 9 * 3_600_000).toISOString() }] });
+await put('intake-answered', { processedAt:new Date(now - 3_600_000).toISOString(), texts:[{ msgId:'e', at:new Date(now - 10 * 3_600_000).toISOString() }] });
 await put('intake-done', { closed:true, texts:[{ msgId:'c', at:new Date(now).toISOString() }] });
 await put('not-a-log', { texts:[{ msgId:'d', at:new Date(now).toISOString() }] });
 assert.deepEqual((await activeLogs(now)).map(a => a.id), ['intake-rose']);
+assert.deepEqual(Object.fromEntries((await logStates(now)).map(l => [l.id, l.state])), { 'intake-answered':'idle', 'intake-old':'expired', 'intake-rose':'active' });

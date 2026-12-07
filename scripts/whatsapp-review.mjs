@@ -23,6 +23,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOG_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|intake-[a-z0-9-]{1,60})$/i;
 export const intakeId = outfit => `intake-${outfit.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)}`;
 const REPLY_HOOK = path.join(HOME, '.config/meraki-photo-studio/reply-webhook.url');
+const NO_REPLY_HOOK = path.join(HOME, '.config/meraki-photo-studio/no-reply-webhook.url');
+// Owner choice: check every 5 minutes for 8 hours after our last message, then stop and tell him.
+export const CHECK_EVERY = 5 * 60_000, GIVE_UP_AFTER = 8 * 3_600_000;
 
 export const SHOT_URDU = { front:'سامنے والی تصویر', side:'سائیڈ', neckline:'گلا اور کڑھائی', back:'پیچھے والی تصویر', bottom:'نیچے کا حصہ', sleeves:'آستین' };
 
@@ -285,7 +288,7 @@ export async function replies(id) {
 
 export async function ack(id, msgId) {
   const log = await readLog(id);
-  log.processedThrough = msgId;
+  log.processedThrough = msgId; log.processedAt = new Date().toISOString();
   await saveLog(log);
   return { shootId:id, processedThrough:msgId };
 }
@@ -348,16 +351,32 @@ export async function closeLog(id) {
   return { id, closed:true };
 }
 
-// Logs still waiting on Mama: not closed, and something was sent in the last 7 days.
-export async function activeLogs(now = Date.now()) {
+// Logs waiting on Mama: not closed, and our last message (or a resume) is under 8 hours old.
+// A log past 8 hours with no handled reply since our last message is "expired".
+export async function logStates(now = Date.now()) {
   const ids = (await readdir(ROOT, { withFileTypes:true }).catch(() => [])).filter(d => d.isDirectory() && LOG_ID.test(d.name)).map(d => d.name);
-  const active = [];
+  const out = [];
   for (const id of ids) {
     const log = await readLog(id);
-    const last = Math.max(0, ...[...log.sent, ...log.texts].map(x => Date.parse(x.at) || 0));
-    if (!log.closed && last && now - last < 7 * 86_400_000) active.push({ id, outfit:log.outfit || '', lastSentAt:last, ours:[...log.sent, ...log.texts].map(x => x.msgId).filter(Boolean), processedThrough:log.processedThrough || '' });
+    const lastSent = Math.max(0, ...[...log.sent, ...log.texts].map(x => Date.parse(x.at) || 0));
+    const since = Math.max(lastSent, Date.parse(log.resumedAt || '') || 0);
+    if (log.closed || !lastSent) continue;
+    const answered = (Date.parse(log.processedAt || '') || 0) > lastSent;
+    const state = now - since < GIVE_UP_AFTER ? 'active' : answered ? 'idle' : 'expired';
+    out.push({ id, state, outfit:log.outfit || '', lastSentAt:lastSent, since, ours:[...log.sent, ...log.texts].map(x => x.msgId).filter(Boolean), processedThrough:log.processedThrough || '' });
   }
-  return active;
+  return out;
+}
+export async function activeLogs(now = Date.now()) {
+  return (await logStates(now)).filter(l => l.state === 'active');
+}
+
+export async function resume(id) {
+  const log = await readLog(id);
+  if (!log.sent.length && !log.texts.length) throw new Error('Nothing was sent for this id.');
+  Object.assign(log, { resumedAt:new Date().toISOString(), closed:false });
+  await saveLog(log);
+  return { id, checkingUntil:new Date(Date.now() + GIVE_UP_AFTER).toISOString() };
 }
 
 // One look at Mama's chat: her newest message, if it came after something we sent for a waiting log.
@@ -376,39 +395,39 @@ export async function poll() {
   return { active:active.map(a => a.id), lastSentAt:Math.max(...active.map(a => a.lastSentAt)), newest:fresh ? newest.id : '' };
 }
 
-async function trigger(body) {
-  const url = (await readFile(REPLY_HOOK, 'utf8').catch(() => '')).trim();
-  if (!/^https:\/\//.test(url)) throw new Error(`Reply webhook is not set up (${REPLY_HOOK}).`);
+async function trigger(body, hook = REPLY_HOOK) {
+  const url = (await readFile(hook, 'utf8').catch(() => '')).trim();
+  if (!/^https:\/\//.test(url)) throw new Error(`Webhook is not set up (${hook}).`);
   const r = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body), signal:AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`Reply webhook answered ${r.status}.`);
 }
 
-// Runs as a user service. Free while idle: WhatsApp is only opened when a log is waiting on Mama.
-// Every minute for 3 hours after our last message, then every 5 minutes for a day, then every 15.
-// A reply is handed over once nothing new has arrived for one more check, so a burst of messages
-// is handled together.
+// Runs as a user service. Free while idle: WhatsApp is only opened while a log is waiting on Mama.
+// Checks every 5 minutes for 8 hours after our last message. Then it stops checking that outfit
+// and tells Sharim in his chat once.
 export async function watch() {
   const statePath = path.join(ROOT, 'watch-state.json');
   const state = JSON.parse(await readFile(statePath, 'utf8').catch(() => '{}'));
+  state.expired ||= {};
   const save = () => writeFile(statePath, JSON.stringify(state, null, 2), { mode:0o600 });
   const self = path.resolve(new URL(import.meta.url).pathname);
   for (;;) {
-    let wait = 60_000;
     try {
+      for (const l of (await logStates()).filter(l => l.state === 'expired' && state.expired[l.id] !== l.since)) {
+        await trigger({ event:'mama.no_reply', key:`${l.id}:${l.since}`, id:l.id, outfit:l.outfit, lastSentAt:new Date(l.lastSentAt).toISOString() }, NO_REPLY_HOOK);
+        state.expired[l.id] = l.since;
+        console.log(new Date().toISOString(), 'no reply in 8 hours', l.id);
+      }
       const out = await new Promise((resolve, reject) => {
         const child = spawn(process.execPath, [self, 'poll'], { stdio:['ignore', 'pipe', 'pipe'] });
         let o = '', e = ''; child.stdout.on('data', d => o += d); child.stderr.on('data', d => e += d);
         const t = setTimeout(() => child.kill(), 4 * 60_000);
         child.on('close', code => { clearTimeout(t); code === 0 ? resolve(JSON.parse(o)) : reject(new Error(e.trim() || `poll exited ${code}`)); });
       });
-      const age = Date.now() - (out.lastSentAt || 0);
-      wait = !out.active.length ? 60_000 : age < 3 * 3_600_000 ? 60_000 : age < 86_400_000 ? 300_000 : 900_000;
       if (out.newest && out.newest !== state.notified) {
-        if (state.pending === out.newest) {
-          await trigger({ event:'mama.replied', msgId:out.newest });
-          Object.assign(state, { notified:out.newest, pending:'', problem:'' });
-          console.log(new Date().toISOString(), 'handed over reply', out.newest);
-        } else { state.pending = out.newest; wait = Math.min(wait, 60_000); }
+        await trigger({ event:'mama.replied', msgId:out.newest });
+        Object.assign(state, { notified:out.newest, problem:'' });
+        console.log(new Date().toISOString(), 'handed over reply', out.newest);
       }
     } catch (error) {
       console.error(new Date().toISOString(), error.message);
@@ -417,10 +436,9 @@ export async function watch() {
         state.problem = error.message;
         await trigger({ event:'whatsapp.problem', msgId:`problem-${Date.now()}`, message:error.message.slice(0, 300) }).catch(e => console.error(e.message));
       }
-      wait = 300_000;
     }
     await save();
-    await new Promise(r => setTimeout(r, wait));
+    await new Promise(r => setTimeout(r, CHECK_EVERY));
   }
 }
 
@@ -514,9 +532,10 @@ async function main() {
     if (command === 'ack' && LOG_ID.test(args[0] || '') && args[1]) return ack(args[0], args[1]);
     if (command === 'ask' && LOG_ID.test(args[0] || '') && args[1]) return ask(args[0], args[1]);
     if (command === 'close' && LOG_ID.test(args[0] || '')) return closeLog(args[0]);
+    if (command === 'resume' && LOG_ID.test(args[0] || '')) return resume(args[0]);
     if (command === 'poll') return poll();
     if (command === 'watch') return watch();
-    console.log('WhatsApp review for Photo Studio (verified Mama US chat only). See PHOTO_WORKFLOW.md.\nbrowser · link <phone-file> · verify · images [n] · send-file <photo|video> [caption] · download <Outfit> <msgId...> · ask-look <Outfit> · intake-done <Outfit> <shoot> · send <shoot> · confirm-front <shoot> · waiting · replies <id> · ack <id> <msgId> · ask <id> <text-file> · close <id> · watch\n<id> is a shoot ID, or intake-<outfit> before the shoot exists.');
+    console.log('WhatsApp review for Photo Studio (verified Mama US chat only). See PHOTO_WORKFLOW.md.\nbrowser · link <phone-file> · verify · images [n] · send-file <photo|video> [caption] · download <Outfit> <msgId...> · ask-look <Outfit> · intake-done <Outfit> <shoot> · send <shoot> · confirm-front <shoot> · waiting · replies <id> · ack <id> <msgId> · ask <id> <text-file> · close <id> · resume <id> · watch\n<id> is a shoot ID, or intake-<outfit> before the shoot exists.');
   };
   const result = await run();
   if (result) console.log(JSON.stringify(result, null, 2));
