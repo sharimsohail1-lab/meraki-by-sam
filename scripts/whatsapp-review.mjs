@@ -266,6 +266,16 @@ export async function ask(id, file) {
   return { shootId:id, asked:true };
 }
 
+// A one-off photo or video the owner asks to send. Same verified chat and checks as review sends.
+export async function sendFile(file, caption = '') {
+  const { stat } = await import('node:fs/promises');
+  if (!/\.(jpe?g|png|mp4|mov)$/i.test(file) || (await stat(file)).size > 60_000_000) throw new Error('Send a JPEG, PNG, MP4 or MOV under 60 MB.');
+  const { page } = await whatsapp();
+  const r = await openVerifiedChat(page);
+  const msgId = await sendImage(page, r, file, caption.slice(0, 600));
+  return { sent:true, to:r.displayName, msgId };
+}
+
 export async function listImages(limit = 20) {
   const { page } = await whatsapp();
   await openVerifiedChat(page);
@@ -335,12 +345,13 @@ async function main() {
     if (command === 'link' && args.length === 1) return linkCode(args[0]);
     if (command === 'verify') { const { page } = await whatsapp(); const r = await openVerifiedChat(page); return { verified:true, chat:r.displayName, phoneEnding:r.phone.slice(-4) }; }
     if (command === 'images') return listImages(Number(args[0]) || 20);
+    if (command === 'send-file' && args.length >= 1 && args.length <= 2) return sendFile(args[0], args[1] || '');
     if (command === 'download' && args.length >= 2) return downloadImages(args[0], args.slice(1));
     if (command === 'send' && UUID.test(args[0] || '')) return sendPending(args[0]);
     if (command === 'replies' && UUID.test(args[0] || '')) return replies(args[0]);
     if (command === 'ack' && UUID.test(args[0] || '') && args[1]) return ack(args[0], args[1]);
     if (command === 'ask' && UUID.test(args[0] || '') && args[1]) return ask(args[0], args[1]);
-    console.log('WhatsApp review for Photo Studio (verified Mama US chat only). See PHOTO_WORKFLOW.md.\nbrowser · link <phone-file> · verify · images [n] · download <Outfit> <msgId...> · send <shoot> · replies <shoot> · ack <shoot> <msgId> · ask <shoot> <text-file>');
+    console.log('WhatsApp review for Photo Studio (verified Mama US chat only). See PHOTO_WORKFLOW.md.\nbrowser · link <phone-file> · verify · images [n] · send-file <photo|video> [caption] · download <Outfit> <msgId...> · send <shoot> · replies <shoot> · ack <shoot> <msgId> · ask <shoot> <text-file>');
   };
   const result = await run();
   if (result) console.log(JSON.stringify(result, null, 2));
