@@ -13,11 +13,19 @@ Open a new T3 chat in this project and send one of these:
 
 That one message is the only one Sharim needs to send. After it, everything runs on its own:
 
-- Mama is asked about the background.
+- Mama is asked about the background and mood.
 - The photos are made and sent to her.
 - Her replies are picked up automatically.
 
 Sharim only steps in to set the SKU and price, and to publish.
+
+No new chats are created after that. Each later step posts in a chat that already exists:
+
+- Photos being made and sent: the chat bound to the front-photo task.
+- Mama's replies: "Meraki Photo Studio — Mama replied".
+- "No reply in 8 hours": the chat where Sharim set up this workflow.
+
+Each of these runs starts with a fresh memory. Archive the outfit chat once its question is sent.
 
 ## Order (every outfit)
 
@@ -78,7 +86,7 @@ systemctl --user is-active meraki-whatsapp-watch   # the reply watcher must be a
   2. Run `node scripts/whatsapp-review.mjs link <file>` and give him the code.
   3. On his phone he goes to WhatsApp → Settings → Linked devices → Link a device → Link with phone number instead.
 - If the watcher is not active, run `systemctl --user restart meraki-whatsapp-watch`. Logs: `journalctl --user -u meraki-whatsapp-watch`.
-- The webhook URL the watcher calls is in `~/.config/meraki-photo-studio/reply-webhook.url` (private, mode 600). Never print it.
+- The watcher's webhook URLs are in `~/.config/meraki-photo-studio/reply-webhook.url` (wakes "Mama replied") and `no-reply-webhook.url` (the 8-hour notice). Both files are private (mode 600). Never print them.
 - The laptop must be on and logged in to the desktop.
 
 ## Model look (automatic)
