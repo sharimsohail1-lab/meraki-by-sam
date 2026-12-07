@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
-import { reviewBatch, captionFor, companionIntro } from '../scripts/whatsapp-review.mjs';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+process.env.MERAKI_ASSIST_OUTPUT = await mkdtemp(path.join(os.tmpdir(), 'wa-test-'));
+const { reviewBatch, captionFor, companionIntro, intakeId, lookQuestion, LOOK_CHOICES, activeLogs } = await import('../scripts/whatsapp-review.mjs');
+const { nextModelLook, MODEL_ROTATION } = await import('../scripts/photoshoot-assist.mjs');
+const { LOOK_OPTIONS, shotPrompt, newState } = await import('../lib/photoshoot-core.mjs');
 
 const v = id => ({ id, image:{ url:'x' } });
 const shots = (o = {}) => ['front','side','neckline','back','bottom','sleeves'].map(key => ({ key, status:'pending', versions:[], accepted_id:'', ...(o[key] || {}) }));
@@ -34,3 +40,26 @@ assert.match(companionIntro(job, sentF1), /باقی تصویریں/);
 job.state.cancelled = true;
 assert.equal(reviewBatch(job, sentF1).stage, 'cancelled');
 console.log('whatsapp review tests passed');
+
+// Intake and model rotation.
+assert.equal(intakeId('Lavender Rose'), 'intake-lavender-rose');
+assert.equal(intakeId('../Évening Gold!'), 'intake-vening-gold');
+for (const [key, value] of Object.values(LOOK_CHOICES)) assert.ok(LOOK_OPTIONS[key].includes(value), `${value} is a Photo Studio option`);
+assert.match(lookQuestion('Rose'), /۱۔ اسٹوڈیو[\s\S]*۷۔ ہلکا اور روشن/);
+assert.deepEqual(nextModelLook({ complexion:'Natural choice' }), MODEL_ROTATION[0]);
+let look = MODEL_ROTATION[0]; const seen = new Set();
+for (let i = 0; i < 4; i++) { seen.add(JSON.stringify(look)); look = nextModelLook(look); }
+assert.equal(seen.size, 4, 'rotation covers every complexion and hair combination');
+assert.deepEqual(look, MODEL_ROTATION[0]);
+for (const m of MODEL_ROTATION) for (const k of ['complexion', 'hair']) assert.ok(LOOK_OPTIONS[k].includes(m[k]));
+const st = newState({ references:[], settings:{ hair:'Red-brown', build:'Slim' }, workflow:'assisted' });
+assert.match(shotPrompt(st, 'front'), /Build: Slim\. Hair: Red-brown\./);
+
+// Only open logs with a send in the last 7 days are watched.
+const root = process.env.MERAKI_ASSIST_OUTPUT, day = 86_400_000, now = Date.now();
+const put = async (id, log) => { await mkdir(path.join(root, id), { recursive:true }); await writeFile(path.join(root, id, 'whatsapp-log.json'), JSON.stringify({ shootId:id, sent:[], texts:[], processedThrough:'', ...log })); };
+await put('intake-rose', { texts:[{ msgId:'a', at:new Date(now - 60_000).toISOString() }] });
+await put('intake-old', { texts:[{ msgId:'b', at:new Date(now - 8 * day).toISOString() }] });
+await put('intake-done', { closed:true, texts:[{ msgId:'c', at:new Date(now).toISOString() }] });
+await put('not-a-log', { texts:[{ msgId:'d', at:new Date(now).toISOString() }] });
+assert.deepEqual((await activeLogs(now)).map(a => a.id), ['intake-rose']);

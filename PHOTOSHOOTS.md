@@ -18,7 +18,7 @@ live flow.
 3. The task reads `pending-t3`, generates the image with Codex's built-in image
    generation, and returns it through `photoshoot-assist.mjs return`.
 4. The task then runs `whatsapp-review.mjs send`, which sends the photo to Mama on
-   WhatsApp for review. Her replies are applied from an outfit chat. The full
+   WhatsApp for review. Her replies are picked up by a local watcher and applied by the "Mama replied" T3 task. The full
    intake → review → Stock → local folder procedure is in `PHOTO_WORKFLOW.md`.
 
 Every generated image and correction counts against the owner's **Codex

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rename, readdir, open as openFile, stat as statFile } from 'node:fs/promises';
+import { unlinkSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,6 +19,10 @@ export const RECIPIENT = '/etc/meraki-photo-studio/whatsapp-recipient.json';
 const ROOT = process.env.MERAKI_ASSIST_OUTPUT || path.join(HOME, '.local/share/meraki-photo-studio');
 const IMAGES = process.env.MERAKI_IMAGES_DIR || path.join(HOME, 'Meraki/images');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// A review log belongs to a shoot, or to an outfit's intake question before its shoot exists.
+const LOG_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|intake-[a-z0-9-]{1,60})$/i;
+export const intakeId = outfit => `intake-${outfit.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)}`;
+const REPLY_HOOK = path.join(HOME, '.config/meraki-photo-studio/reply-webhook.url');
 
 export const SHOT_URDU = { front:'سامنے والی تصویر', side:'سائیڈ', neckline:'گلا اور کڑھائی', back:'پیچھے والی تصویر', bottom:'نیچے کا حصہ', sleeves:'آستین' };
 
@@ -50,6 +55,16 @@ export function companionIntro(job, log) {
   return `امی، سامنے والی تصویر کے مطابق ${job.name} کی باقی تصویریں یہ ہیں۔ ہر تصویر کے نمبر کے ساتھ بتائیں کیا بدلنا ہے، یا سب ٹھیک ہوں تو «سب منظور» لکھ دیں۔`;
 }
 
+// Numbered so a reply like «2 6» is unambiguous. Values are Photo Studio's LOOK_OPTIONS.
+export const LOOK_CHOICES = { 1:['background','Studio'], 2:['background','Elegant house'], 3:['background','Courtyard'], 4:['background','Garden'], 5:['mood','Dark & sophisticated'], 6:['mood','Warm & elegant'], 7:['mood','Light & airy'] };
+export function lookQuestion(outfit) {
+  return `السلام علیکم امی! ${outfit} کی تصویروں کے لیے کون سا بیک گراؤنڈ اور ماحول چاہیے؟\nبیک گراؤنڈ: ۱۔ اسٹوڈیو  ۲۔ خوبصورت گھر  ۳۔ صحن  ۴۔ باغ\nماحول: ۵۔ گہرا اور نفیس  ۶۔ گرم اور دلکش  ۷۔ ہلکا اور روشن\nمثلاً «۲ اور ۶» لکھ دیں، یا اپنے الفاظ میں بتا دیں۔`;
+}
+// Sent once Mama approves the front, before the other photos are made, so late feedback comes in now.
+export function frontCheck(job) {
+  return `شکریہ امی! ${job.name} کی باقی تصویریں بنانے سے پہلے ایک بار دیکھ لیں: کیا ڈیزائن، جوتے اور لمبائی بالکل ٹھیک ہیں؟ کچھ اور بدلنا ہو تو بتا دیں، ورنہ «ٹھیک ہے» لکھ دیں۔`;
+}
+
 const logPath = id => path.join(ROOT, id, 'whatsapp-log.json');
 export async function readLog(id) {
   try { return JSON.parse(await readFile(logPath(id), 'utf8')); }
@@ -71,7 +86,27 @@ export async function ensureBrowser() {
   throw new Error('The Meraki WhatsApp browser did not start. Is the laptop awake and logged in?');
 }
 
+// One WhatsApp operation at a time: the watcher, the Codex task and outfit chats share one tab.
+const LOCK = path.join(ROOT, 'whatsapp.lock');
+let locked = false;
+async function lock() {
+  if (locked) return;
+  await mkdir(ROOT, { recursive:true, mode:0o700 });
+  for (let i = 0; i < 180; i++) {
+    try { const f = await openFile(LOCK, 'wx'); await f.writeFile(String(process.pid)); await f.close(); locked = true; process.once('exit', releaseLock); return; }
+    catch (error) { if (error.code !== 'EEXIST') throw error; }
+    const pid = Number(await readFile(LOCK, 'utf8').catch(() => 0));
+    let alive = false; try { process.kill(pid, 0); alive = true; } catch {}
+    const age = Date.now() - ((await statFile(LOCK).catch(() => null))?.mtimeMs || 0);
+    if (!alive || age > 5 * 60_000) { try { unlinkSync(LOCK); } catch {} continue; }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  throw new Error('Another WhatsApp step has been running for 3 minutes. Try again shortly.');
+}
+export function releaseLock() { if (locked) { try { unlinkSync(LOCK); } catch {} locked = false; } }
+
 async function whatsapp() {
+  await lock();
   await ensureBrowser();
   const { chromium } = await import('playwright');
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`, { timeout:20_000 });
@@ -266,6 +301,129 @@ export async function ask(id, file) {
   return { shootId:id, asked:true };
 }
 
+async function sendLogged(id, kind, text, extra = {}) {
+  const log = await readLog(id);
+  const { page } = await whatsapp();
+  const r = await openVerifiedChat(page);
+  const recent = (await readMessages(page)).filter(m => m.out);
+  const already = recent.find(m => m.text.includes(text.slice(0, 60)));
+  log.texts.push({ kind, text, msgId:already ? already.id : await sendText(page, r, text), at:new Date().toISOString(), ...extra });
+  await saveLog(log);
+  return log;
+}
+
+// Intake: asks Mama for the background and mood before the shoot (and its first photo) exists.
+export async function askLook(outfit) {
+  if (!outfit || /[\/\\]|^\./.test(outfit) || outfit.length > 80) throw new Error('Use a plain outfit name.');
+  const id = intakeId(outfit), log = await readLog(id);
+  if (log.texts.some(t => t.kind === 'look')) return { id, alreadyAsked:true };
+  log.outfit = outfit; await saveLog(log);
+  await sendLogged(id, 'look', lookQuestion(outfit));
+  return { id, asked:true };
+}
+
+export async function intakeDone(outfit, shootId) {
+  const log = await readLog(intakeId(outfit));
+  if (!log.texts.length) throw new Error('No background question was logged for this outfit.');
+  Object.assign(log, { closed:true, shootId });
+  await saveLog(log);
+  // The shoot's own log starts after her answer, so it is never re-read as photo feedback.
+  const shootLog = await readLog(shootId);
+  if (!shootLog.processedThrough) { shootLog.processedThrough = log.processedThrough; shootLog.outfit = outfit; await saveLog(shootLog); }
+  return { outfit, shootId, intakeClosed:true };
+}
+
+export async function confirmFront(id, api = createAppClient()) {
+  const { data:job } = await api('/api/db', { table:'photoshoot_jobs', action:'get', id });
+  const front = job.state.shots.find(s => s.key === 'front');
+  const log = await readLog(id);
+  if (log.texts.some(t => t.kind === 'front-check' && t.versionId === front.versions.at(-1)?.id)) return { id, alreadyAsked:true };
+  await sendLogged(id, 'front-check', frontCheck(job), { versionId:front.versions.at(-1)?.id || '' });
+  return { id, asked:true };
+}
+
+export async function closeLog(id) {
+  const log = await readLog(id);
+  log.closed = true; await saveLog(log);
+  return { id, closed:true };
+}
+
+// Logs still waiting on Mama: not closed, and something was sent in the last 7 days.
+export async function activeLogs(now = Date.now()) {
+  const ids = (await readdir(ROOT, { withFileTypes:true }).catch(() => [])).filter(d => d.isDirectory() && LOG_ID.test(d.name)).map(d => d.name);
+  const active = [];
+  for (const id of ids) {
+    const log = await readLog(id);
+    const last = Math.max(0, ...[...log.sent, ...log.texts].map(x => Date.parse(x.at) || 0));
+    if (!log.closed && last && now - last < 7 * 86_400_000) active.push({ id, outfit:log.outfit || '', lastSentAt:last, ours:[...log.sent, ...log.texts].map(x => x.msgId).filter(Boolean), processedThrough:log.processedThrough || '' });
+  }
+  return active;
+}
+
+// One look at Mama's chat: her newest message, if it came after something we sent for a waiting log.
+export async function poll() {
+  const active = await activeLogs();
+  if (!active.length) return { active:[] };
+  const { page } = await whatsapp();
+  await openVerifiedChat(page);
+  const messages = await readMessages(page);
+  await page.keyboard.press('Escape').catch(() => {});
+  const newest = messages.filter(m => m.in).at(-1);
+  const at = newest ? messages.indexOf(newest) : -1;
+  const lastOurs = messages.findLastIndex(m => active.some(a => a.ours.includes(m.id)));
+  const ourLoaded = active.some(a => a.ours.some(id => messages.some(m => m.id === id)));
+  const fresh = !!newest && !active.every(a => a.processedThrough === newest.id) && (lastOurs >= 0 ? at > lastOurs : !ourLoaded);
+  return { active:active.map(a => a.id), lastSentAt:Math.max(...active.map(a => a.lastSentAt)), newest:fresh ? newest.id : '' };
+}
+
+async function trigger(body) {
+  const url = (await readFile(REPLY_HOOK, 'utf8').catch(() => '')).trim();
+  if (!/^https:\/\//.test(url)) throw new Error(`Reply webhook is not set up (${REPLY_HOOK}).`);
+  const r = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body), signal:AbortSignal.timeout(20_000) });
+  if (!r.ok) throw new Error(`Reply webhook answered ${r.status}.`);
+}
+
+// Runs as a user service. Free while idle: WhatsApp is only opened when a log is waiting on Mama.
+// Every minute for 3 hours after our last message, then every 5 minutes for a day, then every 15.
+// A reply is handed over once nothing new has arrived for one more check, so a burst of messages
+// is handled together.
+export async function watch() {
+  const statePath = path.join(ROOT, 'watch-state.json');
+  const state = JSON.parse(await readFile(statePath, 'utf8').catch(() => '{}'));
+  const save = () => writeFile(statePath, JSON.stringify(state, null, 2), { mode:0o600 });
+  const self = path.resolve(new URL(import.meta.url).pathname);
+  for (;;) {
+    let wait = 60_000;
+    try {
+      const out = await new Promise((resolve, reject) => {
+        const child = spawn(process.execPath, [self, 'poll'], { stdio:['ignore', 'pipe', 'pipe'] });
+        let o = '', e = ''; child.stdout.on('data', d => o += d); child.stderr.on('data', d => e += d);
+        const t = setTimeout(() => child.kill(), 4 * 60_000);
+        child.on('close', code => { clearTimeout(t); code === 0 ? resolve(JSON.parse(o)) : reject(new Error(e.trim() || `poll exited ${code}`)); });
+      });
+      const age = Date.now() - (out.lastSentAt || 0);
+      wait = !out.active.length ? 60_000 : age < 3 * 3_600_000 ? 60_000 : age < 86_400_000 ? 300_000 : 900_000;
+      if (out.newest && out.newest !== state.notified) {
+        if (state.pending === out.newest) {
+          await trigger({ event:'mama.replied', msgId:out.newest });
+          Object.assign(state, { notified:out.newest, pending:'', problem:'' });
+          console.log(new Date().toISOString(), 'handed over reply', out.newest);
+        } else { state.pending = out.newest; wait = Math.min(wait, 60_000); }
+      }
+    } catch (error) {
+      console.error(new Date().toISOString(), error.message);
+      // Tell the owner once per distinct problem (for example WhatsApp got unlinked).
+      if (state.problem !== error.message) {
+        state.problem = error.message;
+        await trigger({ event:'whatsapp.problem', msgId:`problem-${Date.now()}`, message:error.message.slice(0, 300) }).catch(e => console.error(e.message));
+      }
+      wait = 300_000;
+    }
+    await save();
+    await new Promise(r => setTimeout(r, wait));
+  }
+}
+
 // A one-off photo or video the owner asks to send. Same verified chat and checks as review sends.
 export async function sendFile(file, caption = '') {
   const { stat } = await import('node:fs/promises');
@@ -348,10 +506,17 @@ async function main() {
     if (command === 'send-file' && args.length >= 1 && args.length <= 2) return sendFile(args[0], args[1] || '');
     if (command === 'download' && args.length >= 2) return downloadImages(args[0], args.slice(1));
     if (command === 'send' && UUID.test(args[0] || '')) return sendPending(args[0]);
-    if (command === 'replies' && UUID.test(args[0] || '')) return replies(args[0]);
-    if (command === 'ack' && UUID.test(args[0] || '') && args[1]) return ack(args[0], args[1]);
-    if (command === 'ask' && UUID.test(args[0] || '') && args[1]) return ask(args[0], args[1]);
-    console.log('WhatsApp review for Photo Studio (verified Mama US chat only). See PHOTO_WORKFLOW.md.\nbrowser · link <phone-file> · verify · images [n] · send-file <photo|video> [caption] · download <Outfit> <msgId...> · send <shoot> · replies <shoot> · ack <shoot> <msgId> · ask <shoot> <text-file>');
+    if (command === 'ask-look' && args.length === 1) return askLook(args[0]);
+    if (command === 'intake-done' && args[0] && UUID.test(args[1] || '')) return intakeDone(args[0], args[1]);
+    if (command === 'confirm-front' && UUID.test(args[0] || '')) return confirmFront(args[0]);
+    if (command === 'waiting') return { waiting:(await activeLogs()).map(({ id, outfit, lastSentAt }) => ({ id, outfit, lastSentAt:new Date(lastSentAt).toISOString() })) };
+    if (command === 'replies' && LOG_ID.test(args[0] || '')) return replies(args[0]);
+    if (command === 'ack' && LOG_ID.test(args[0] || '') && args[1]) return ack(args[0], args[1]);
+    if (command === 'ask' && LOG_ID.test(args[0] || '') && args[1]) return ask(args[0], args[1]);
+    if (command === 'close' && LOG_ID.test(args[0] || '')) return closeLog(args[0]);
+    if (command === 'poll') return poll();
+    if (command === 'watch') return watch();
+    console.log('WhatsApp review for Photo Studio (verified Mama US chat only). See PHOTO_WORKFLOW.md.\nbrowser · link <phone-file> · verify · images [n] · send-file <photo|video> [caption] · download <Outfit> <msgId...> · ask-look <Outfit> · intake-done <Outfit> <shoot> · send <shoot> · confirm-front <shoot> · waiting · replies <id> · ack <id> <msgId> · ask <id> <text-file> · close <id> · watch\n<id> is a shoot ID, or intake-<outfit> before the shoot exists.');
   };
   const result = await run();
   if (result) console.log(JSON.stringify(result, null, 2));

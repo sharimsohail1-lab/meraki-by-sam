@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
-import { assistedStep } from '../lib/photoshoot-core.mjs';
+import { assistedStep, LOOK_OPTIONS } from '../lib/photoshoot-core.mjs';
 import { imageSet } from './photoshoot-provider.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -120,12 +120,28 @@ const shotOf = (job, key) => {
 };
 
 // New shoots reuse the previous shoot's look so every outfit keeps the same model.
-export async function createShoot(name, dir, api, settingsFrom = '') {
+// Owner default: a slim model, rotating complexion (brown, white) and hair (black, red-brown)
+// from one outfit to the next so every combination appears.
+export const MODEL_ROTATION = [
+  { complexion:'Medium', hair:'Black' },
+  { complexion:'Fair', hair:'Red-brown' },
+  { complexion:'Medium', hair:'Red-brown' },
+  { complexion:'Fair', hair:'Black' },
+];
+export function nextModelLook(previous = {}) {
+  const i = MODEL_ROTATION.findIndex(m => m.complexion === previous.complexion && m.hair === previous.hair);
+  return MODEL_ROTATION[(i + 1) % MODEL_ROTATION.length];
+}
+
+// Background and mood are Mama's answer to the intake question, so they are required.
+export async function createShoot(name, dir, api, { background, mood, notes = '' } = {}) {
   const { readdir } = await import('node:fs/promises');
+  if (!LOOK_OPTIONS.background.includes(background) || !LOOK_OPTIONS.mood.includes(mood)) throw new Error(`Ask Mama first, then pass --background (${LOOK_OPTIONS.background.join(' | ')}) and --mood (${LOOK_OPTIONS.mood.join(' | ')}).`);
   const files = (await readdir(dir)).filter(f => /\.(jpe?g|png|webp)$/i.test(f)).sort();
   if (!files.length || files.length > 12) throw new Error('Put 1–12 garment photos (JPEG, PNG or WebP) in the folder.');
-  if (!settingsFrom) settingsFrom = (await api('/api/db', { table:'photoshoot_jobs', action:'list' })).data[0]?.id || '';
-  const settings = settingsFrom ? (await getJob(api, settingsFrom)).state.settings : {};
+  const previousId = (await api('/api/db', { table:'photoshoot_jobs', action:'list' })).data[0]?.id || '';
+  const previous = previousId ? (await getJob(api, previousId)).state.settings : {};
+  const settings = { age:LOOK_OPTIONS.age[0], build:'Slim', ...nextModelLook(previous), background, mood };
   const id = randomUUID(), references = [];
   for (const file of files) {
     const body = await sharp(await readFile(path.join(dir, file))).rotate().resize(2400, 2400, { fit:'inside', withoutEnlargement:true }).webp({ quality:94 }).toBuffer();
@@ -135,8 +151,8 @@ export async function createShoot(name, dir, api, settingsFrom = '') {
     if (!r.ok) throw new Error(`Upload failed for ${file}. No shoot was created.`);
     references.push({ id:refId, key, url:signed.publicUrl, name:file, role:'auto' });
   }
-  const result = await api('/api/db', { table:'photoshoot_jobs', action:'create', id, data:{ name, notes:'', settings, references, workflow:'assisted' } });
-  return { id, name, revision:result.data.revision, references:references.length, settingsFrom, t3:result.t3 || 'not sent' };
+  const result = await api('/api/db', { table:'photoshoot_jobs', action:'create', id, data:{ name, notes, settings, references, workflow:'assisted' } });
+  return { id, name, revision:result.data.revision, references:references.length, settings, t3:result.t3 || 'not sent' };
 }
 
 export async function addFeedback(id, key, text, api) {
@@ -213,7 +229,7 @@ export async function finalizeLocal(id, api, imagesRoot = process.env.MERAKI_IMA
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === '--help') {
-    console.log('Photo Studio assistant (no image-generation API)\nwatch: prepare current steps for assisted shoots\npending-t3: list saved T3 requests\nprepare-shoot <uuid>: prepare one saved assisted shoot\nprepare <brief.json>: prepare a downloaded Hermes brief without app credentials\nopen-chatgpt <task.json>: attach the files and fill the prompt in the ChatGPT desktop app without sending\nreturn <task.json> <image> [description.txt]: import an image and optionally suggest a Stock description for the front shot\ncreate <Outfit name> <photo-folder> [look-from-shoot-id]: start a shoot from local garment photos\nstatus <shoot>: shots, versions and approvals\nfeedback <shoot> <shot> <text-file>: record Mama\'s correction (triggers a redo)\napprove <shoot> <shot> <newest-version-id>: approve the photo Mama approved\nsave-stock <shoot>: save all approved photos to Stock as a draft and verify it\nfinalize-local <shoot>: sync approved photos to ~/Meraki/images/<Outfit>/ with versions.json\nWorkflow: PHOTO_WORKFLOW.md\nEnvironment: MERAKI_APP_URL, MERAKI_AGENT_KEY (or MERAKI_ADMIN_PIN); MERAKI_USE_VERCEL_CLI=1 for protected previews; MERAKI_ASSIST_OUTPUT for local files.'); return;
+    console.log('Photo Studio assistant (no image-generation API)\nwatch: prepare current steps for assisted shoots\npending-t3: list saved T3 requests\nprepare-shoot <uuid>: prepare one saved assisted shoot\nprepare <brief.json>: prepare a downloaded Hermes brief without app credentials\nopen-chatgpt <task.json>: attach the files and fill the prompt in the ChatGPT desktop app without sending\nreturn <task.json> <image> [description.txt]: import an image and optionally suggest a Stock description for the front shot\ncreate <Outfit name> <photo-folder> --background <B> --mood <M> [--notes-file f]: start a shoot with Mama\'s background and mood; the model look rotates automatically\nstatus <shoot>: shots, versions and approvals\nfeedback <shoot> <shot> <text-file>: record Mama\'s correction (triggers a redo)\napprove <shoot> <shot> <newest-version-id>: approve the photo Mama approved\nsave-stock <shoot>: save all approved photos to Stock as a draft and verify it\nfinalize-local <shoot>: sync approved photos to ~/Meraki/images/<Outfit>/ with versions.json\nWorkflow: PHOTO_WORKFLOW.md\nEnvironment: MERAKI_APP_URL, MERAKI_AGENT_KEY (or MERAKI_ADMIN_PIN); MERAKI_USE_VERCEL_CLI=1 for protected previews; MERAKI_ASSIST_OUTPUT for local files.'); return;
   }
   const root = process.env.MERAKI_ASSIST_OUTPUT || path.join(os.homedir(), '.local/share/meraki-photo-studio');
   if (command === 'prepare') {
@@ -252,9 +268,11 @@ async function main() {
     const task = await loadTask(args[0]);
     await currentJob(task.manifest, api);
     console.log(JSON.stringify(await stageInChatGPT(task, { cdpUrl:process.env.MERAKI_CHATGPT_CDP || undefined })));
-  } else if (command === 'create' && (args.length === 2 || args.length === 3)) {
-    if (args[2] && !UUID.test(args[2])) throw new Error('The third argument must be the shoot ID whose look to reuse.');
-    console.log(JSON.stringify(await createShoot(args[0], args[1], api, args[2])));
+  } else if (command === 'create' && args.length >= 6) {
+    const flag = name => { const i = args.indexOf(`--${name}`); return i > 1 ? args[i + 1] : undefined; };
+    const notesFile = flag('notes-file');
+    const notes = notesFile ? (await readFile(notesFile, 'utf8')).trim().slice(0, 2000) : '';
+    console.log(JSON.stringify(await createShoot(args[0], args[1], api, { background:flag('background'), mood:flag('mood'), notes })));
   } else if (command === 'feedback' && args.length === 3 && UUID.test(args[0])) {
     console.log(JSON.stringify(await addFeedback(args[0], args[1], await readFile(args[2], 'utf8'), api)));
   } else if (command === 'approve' && args.length === 3 && UUID.test(args[0]) && UUID.test(args[2])) {
