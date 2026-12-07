@@ -8,7 +8,9 @@
     "photoshoot:worker": "node scripts/photoshoot-worker.mjs",
     "test:photoshoots:assisted": "node tests/photoshoots.assisted.mjs",
     "test:photoshoots:chatgpt": "node tests/photoshoots.chatgpt.mjs",
-    "photoshoot:assist": "node scripts/photoshoot-assist.mjs"
+    "photoshoot:assist": "node scripts/photoshoot-assist.mjs",
+    "test:whatsapp": "node tests/whatsapp-review.test.mjs",
+    "whatsapp:review": "node scripts/whatsapp-review.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

@@ -37,6 +37,9 @@ Submit the description with the front photo so it can be reviewed at Stock save.
 
 ## Finalized photos: Stock and local folder
 
+`photoshoot-assist.mjs save-stock` and `finalize-local` carry out the steps below.
+See `PHOTO_WORKFLOW.md` step 5.
+
 Stock and the owner's local folder always hold the same finalized set. Update
 both whenever a photo is finalized or a finalized photo changes. Never update
 just one of them.
