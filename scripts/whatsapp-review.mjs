@@ -24,8 +24,9 @@ const LOG_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 export const intakeId = outfit => `intake-${outfit.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)}`;
 const REPLY_HOOK = path.join(HOME, '.config/meraki-photo-studio/reply-webhook.url');
 const NO_REPLY_HOOK = path.join(HOME, '.config/meraki-photo-studio/no-reply-webhook.url');
-// Owner choice: check every 5 minutes for 8 hours after our last message, then stop and tell him.
 export const CHECK_EVERY = 5 * 60_000, GIVE_UP_AFTER = 8 * 3_600_000;
+const FAST_CHECK_EVERY = 2 * 60_000, FAST_CHECK_WINDOW = 20 * 60_000;
+const LOG_SCAN_EVERY = 10_000;
 
 export const SHOT_URDU = { front:'سامنے والی تصویر', side:'سائیڈ', neckline:'گلا اور کڑھائی', back:'پیچھے والی تصویر', bottom:'نیچے کا حصہ', sleeves:'آستین' };
 
@@ -402,22 +403,38 @@ async function trigger(body, hook = REPLY_HOOK) {
   if (!r.ok) throw new Error(`Reply webhook answered ${r.status}.`);
 }
 
-// Runs as a user service. Free while idle: WhatsApp is only opened while a log is waiting on Mama.
-// Checks every 5 minutes for 8 hours after our last message. Then it stops checking that outfit
-// and tells Sharim in his chat once.
+export function nextWhatsAppCheck(logs, lastCheckedAt) {
+  return Math.min(...logs.filter(log => log.state === 'active').map(({ lastSentAt }) => {
+    const interval = lastCheckedAt < lastSentAt + FAST_CHECK_WINDOW ? FAST_CHECK_EVERY : CHECK_EVERY;
+    return Math.max(lastCheckedAt, lastSentAt) + interval;
+  }));
+}
+
 export async function watch() {
   const statePath = path.join(ROOT, 'watch-state.json');
   const state = JSON.parse(await readFile(statePath, 'utf8').catch(() => '{}'));
   state.expired ||= {};
   const save = () => writeFile(statePath, JSON.stringify(state, null, 2), { mode:0o600 });
   const self = path.resolve(new URL(import.meta.url).pathname);
+  let lastCheckedAt = 0;
   for (;;) {
     try {
-      for (const l of (await logStates()).filter(l => l.state === 'expired' && state.expired[l.id] !== l.since)) {
+      const now = Date.now();
+      const logs = await logStates(now);
+      const expired = logs.filter(l => l.state === 'expired' && state.expired[l.id] !== l.since);
+      const nextCheckAt = nextWhatsAppCheck(logs, lastCheckedAt);
+      if (!expired.length && nextCheckAt > now) {
+        // Scanning local logs lets a new outgoing message start its fast window while the browser is idle.
+        await new Promise(r => setTimeout(r, Math.min(LOG_SCAN_EVERY, nextCheckAt - now)));
+        continue;
+      }
+      for (const l of expired) {
         await trigger({ event:'mama.no_reply', key:`${l.id}:${l.since}`, id:l.id, outfit:l.outfit, lastSentAt:new Date(l.lastSentAt).toISOString() }, NO_REPLY_HOOK);
         state.expired[l.id] = l.since;
         console.log(new Date().toISOString(), 'no reply in 8 hours', l.id);
       }
+      if (nextCheckAt > now) { await save(); continue; }
+      lastCheckedAt = Date.now();
       const out = await new Promise((resolve, reject) => {
         const child = spawn(process.execPath, [self, 'poll'], { stdio:['ignore', 'pipe', 'pipe'] });
         let o = '', e = ''; child.stdout.on('data', d => o += d); child.stderr.on('data', d => e += d);
@@ -436,9 +453,11 @@ export async function watch() {
         state.problem = error.message;
         await trigger({ event:'whatsapp.problem', msgId:`problem-${Date.now()}`, message:error.message.slice(0, 300) }).catch(e => console.error(e.message));
       }
+      await save();
+      await new Promise(r => setTimeout(r, CHECK_EVERY));
+      continue;
     }
     await save();
-    await new Promise(r => setTimeout(r, CHECK_EVERY));
   }
 }
 
