@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 process.env.MERAKI_ASSIST_OUTPUT = await mkdtemp(path.join(os.tmpdir(), 'wa-test-'));
-const { reviewBatch, captionFor, companionIntro, intakeId, lookQuestion, LOOK_CHOICES, activeLogs, logStates } = await import('../scripts/whatsapp-review.mjs');
+const { reviewBatch, captionFor, companionIntro, intakeId, lookQuestion, LOOK_CHOICES, activeLogs, logStates, nextWhatsAppCheck } = await import('../scripts/whatsapp-review.mjs');
 const { nextModelLook, MODEL_ROTATION } = await import('../scripts/photoshoot-assist.mjs');
 const { LOOK_OPTIONS, shotPrompt, newState } = await import('../lib/photoshoot-core.mjs');
 
@@ -65,3 +65,12 @@ await put('intake-done', { closed:true, texts:[{ msgId:'c', at:new Date(now).toI
 await put('not-a-log', { texts:[{ msgId:'d', at:new Date(now).toISOString() }] });
 assert.deepEqual((await activeLogs(now)).map(a => a.id), ['intake-rose']);
 assert.deepEqual(Object.fromEntries((await logStates(now)).map(l => [l.id, l.state])), { 'intake-answered':'idle', 'intake-old':'expired', 'intake-rose':'active' });
+
+const minute = 60_000;
+const review = { state:'active', lastSentAt:now };
+assert.equal(nextWhatsAppCheck([review], now - minute), now + 2 * minute);
+assert.equal(nextWhatsAppCheck([review], now + 18 * minute), now + 20 * minute);
+assert.equal(nextWhatsAppCheck([review], now + 20 * minute), now + 25 * minute);
+const followUp = { ...review, lastSentAt:now + 21 * minute };
+assert.equal(nextWhatsAppCheck([review, followUp], now + 20 * minute), now + 23 * minute);
+assert.equal(nextWhatsAppCheck([{ ...review, state:'expired' }], now), Infinity);
