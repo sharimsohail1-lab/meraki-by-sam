@@ -7,6 +7,39 @@ the webhook. The API worker remains available for older API-mode shoots.
 Every generated image is 9:16, exported at 1080 × 1920, with 560 / 960 / 1400 px
 WebP renditions. Product publication remains the existing manual workflow.
 
+**Live setup:** generation runs only through the T3 webhook. No image-generation
+API is used, no API key is configured, and the API worker is not part of the
+live flow.
+
+1. A saved Photo Studio change POSTs `photoshoot.ready` to `MERAKI_T3_WEBHOOK_URL`.
+2. That wakes the T3 scheduled task **"Meraki Photo Studio front photo"**. It
+   runs on the Codex provider, starts a fresh session each time, and is bound to
+   the owner's Photo Studio thread.
+3. The task reads `pending-t3` first and ends in one line if nothing is waiting.
+   Otherwise it generates the image with Codex's built-in image generation and
+   returns it through `photoshoot-assist.mjs return`.
+4. It then hands delivery to the "Mama replied" thread, which runs
+   `whatsapp-review.mjs send` to send the photo to Mama on WhatsApp. Her replies are
+   picked up by a local watcher and applied by the "Mama replied" T3 task. The full
+   intake → review → Stock → local folder → videos → email procedure is in
+   `PHOTO_WORKFLOW.md`.
+5. Webhooks for the same shoot within a few minutes are merged into one run
+   (T3 coalesce key `shootId`). The local timer re-sends a stalled webhook once
+   after 20 minutes and alerts Sharim after 45 (`stuckChecks` in
+   `photoshoot-assist.mjs`).
+
+Videos are made afterwards in the Gemini web app by `scripts/gemini-video.mjs`,
+from the finalized photos. Gemini never makes photos.
+
+Every generated image and correction counts against the owner's **Codex
+subscription limits**, and so does the agent work around it (reading files and
+inspecting references). Keep that task on image generation only. Reply
+handling, finalize, videos and email run in the "Mama replied" task, which should
+use a model on a different plan (see `PHOTO_WORKFLOW.md` → "Models and usage").
+To reduce usage further, cut down on correction rounds. Don't add an API
+provider. Changing the task's provider needs a test of one front image first, to
+confirm that only one dispatch runs per webhook.
+
 ## Operator flow
 
 Open **Photo Studio** from Home, or **Create a complete photoshoot** on a product.
@@ -152,7 +185,7 @@ A downloaded Hermes JSON brief can also be prepared offline with
 `node scripts/photoshoot-assist.mjs prepare /path/to/meraki-shoot.json` without
 app credentials. That route prepares files only; return still needs Meraki access.
 
-## Optional API worker configuration (not used by assisted shoots)
+## Optional API worker configuration (not used in the live setup)
 
 Use Node 22+ and `npm ci`. On systems where global libvips causes sharp to build
 from source, install with `SHARP_IGNORE_GLOBAL_LIBVIPS=1 npm ci` to use prebuilt

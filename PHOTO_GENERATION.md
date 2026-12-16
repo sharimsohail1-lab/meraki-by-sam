@@ -9,10 +9,12 @@ Read this guide alongside the shoot's saved feedback and original photos before 
 
 ## Posing, expression, camera and shoes
 
+- Use a different model for every outfit. Give her a new face and identity, never one from an earlier shoot. Keep her consistent across the six photos of that outfit only. Only use an earlier shoot's model if Mama asks for that model by name.
+
 - Give the model a simple action to settle into, such as shifting her weight, taking a small step, or turning gently. Keep knees soft, shoulders relaxed and hands naturally asymmetrical. Hold the garment's true silhouette and keep hands and hair clear of the details being sold. [The Diversity Agency posing guide](https://www.thediversity.agency/booked/modelling-advice/502-model-poses-and-your-first-photoshoot-a-beginners-guide)
 - Vary eye line and expression while keeping the approved identity. Use a warm smile with soft eyes for one view, a quiet off-camera look for another, and a relaxed neutral expression where it suits the composition. Inspect the set for repeated stares, the same smile, or visibly stiff hands and shoulders. [Neil Kirk fashion photography retrospective](https://www.digitalcameraworld.com/photography/books/the-vogue-photographer-who-never-let-his-models-stand-still-neil-kirk-spent-decades-capturing-supermodels-mid-stride-mid-leap-and-mid-laugh)
 - Plan the six views together. Start with a complete front hero, move laterally and closer for the three-quarter side, use a tight neckline crop and a wider true-back view, then shoot the lower half slightly lower and the sleeve close from an oblique angle. Change at least two of pose, expression or gaze, distance, and angle between adjacent frames. Save full-length shots for showing garment proportion and shoes. Keep the same location and light family.
-- Style footwear for the outfit. Choose a quiet color and a refined shape that supports the garment. For embroidered shalwar kameez, try tonal or champagne khussa flats. Exclude flip-flops and house slippers even if they appear in the source photos. Check the full pair at normal size for matching design, believable fit and clean silhouettes. Keep the approved pair across the shoot. [Dawn’s guide to khussas](https://images.dawn.com/news/1182857)
+- Style footwear for the outfit. Choose a quiet color and a refined shape that supports the garment. For embroidered shalwar kameez, try tonal or champagne khussa flats unless Mama has chosen footwear for this outfit. Her choice always wins over this default, and her newest footwear note wins over an earlier one. Exclude flip-flops and house slippers even if they appear in the source photos. Check the full pair at normal size for matching design, believable fit and clean silhouettes. Keep the approved pair across the shoot. [Dawn’s guide to khussas](https://images.dawn.com/news/1182857)
 
 ## Corrections
 
@@ -35,6 +37,30 @@ visible color, silhouette, layers, and embroidery. Leave fabric composition,
 care, sizing, and included accessories out unless the owner has verified them.
 Submit the description with the front photo so it can be reviewed at Stock save.
 
+## Finalized photos: Stock and local folder
+
+`photoshoot-assist.mjs save-stock` and `finalize-local` carry out the steps below.
+See `PHOTO_WORKFLOW.md` step 5.
+
+Stock and the owner's local folder always hold the same finalized set. Update
+both whenever a photo is finalized or a finalized photo changes. Never update
+just one of them.
+
+1. Before writing anything, confirm that each finalized file matches the latest
+   version of its shot by comparing pixels, not file names.
+2. Approve those exact versions in Photo Studio, then use **Save accepted
+   photos to Stock**. Before the first save, check Stock for an existing listing
+   of the outfit so the save doesn't create a duplicate. A new listing is an
+   unpublished draft. Read the product back to check the hero, the gallery order
+   and that each image loads. Never publish without the owner.
+3. Copy the same files to `~/Meraki/images/<Shoot name>/` as
+   `01-front.jpg … 06-sleeves.jpg`. Write `versions.json` beside them, with the
+   shoot ID, the Stock product ID and SKU, and each file's version ID and SHA-256.
+4. When a finalized photo changes, approve the new version, save it to Stock
+   again, and confirm that the old version is hidden from the website. In the
+   local folder, overwrite that shot's file and update `versions.json`. Move the
+   replaced file to `~/Meraki/backups/<Shoot name>-<YYYYMMDD-HHMMSS>/` first.
+
 ## Feedback to carry forward
 
 ### Lavender Rose · front
@@ -50,5 +76,10 @@ Submit the description with the front photo so it can be reviewed at Stock save.
 - Keep the existing model and warm brown studio. Make the new front an easy forward step with a warm off-camera smile. Use that image to carry the footwear, styling and identity into the other angles after approval.
 - The owner flagged the neckline close-up as too deep. Preserve the shaped embroidered edge and separate scarf while keeping cleavage fully covered.
 - The lower-half photo inherited pink flip-flops from the garment references. Match the approved front's light champagne embroidered khussas. Verify the shoes against that front in the side, back, and lower-half views.
+
+### Golden Rose · lessons
+
+- Mama asked for gold heels for this outfit. A later automatic note suggested champagne khussa flats, and both reached the generator. When notes conflict, follow the newest note from Mama, and never let the default footwear above override her choice.
+- A note about a pose detail (a hand resting on the console) was applied to two shots without saying which. Apply a note only to the shot it was written for, unless it says otherwise.
 
 Photo Studio keeps the full owner feedback for each shoot. Preparing a shoot exports that history to its local `FEEDBACK.md`. Add reusable visual lessons to this guide, keeping outfit-specific corrections under the outfit they apply to.

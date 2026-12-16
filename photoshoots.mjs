@@ -2,7 +2,7 @@ import { LOOK_OPTIONS, settingsFor, handoff, assistedStep } from './lib/photosho
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-const labels = { complexion:'Model complexion', age:'Model age', build:'Model build', background:'Background', mood:'Lighting & mood' };
+const labels = { complexion:'Model complexion', age:'Model age', build:'Model build', hair:'Model hair', background:'Background', mood:'Lighting & mood' };
 const statuses = { queued:'Waiting for generation', processing:'Working on your shoot', needs_input:'A garment detail needs your help', awaiting_front:'Approve the first look', review:'Ready for review', failed:'Needs attention' };
 const activeStatuses = new Set(['queued','processing','needs_input','awaiting_front','failed']);
 let job, selectedFiles = [], previews = [], uploadId = crypto.randomUUID(), uploaded = [], busy = false, studioReady = false, selectedVersions = {}, feedbackShot, approval;
