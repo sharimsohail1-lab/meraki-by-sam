@@ -1,0 +1,9 @@
+Create one 10-second 9:16 portrait luxury Pakistani fashion film for {{OUTFIT}}. Use the three attached images as exact visual references, in order: side view, neckline detail, and back view. Use clean editorial cuts between these compositions. Keep the model subtly expressive and confident.
+
+Identity and garment continuity: preserve the same adult model, face, expression range, skin tone, body proportions, hair, makeup, jewelry, setting, light direction and footwear wherever visible. {{GARMENT}} Preserve the actual back and the existing drape. Keep the neckline modest and the embroidery readable. The cloth and threads can catch natural soft highlights as she moves. Keep her face naturally matte and retain the original textile texture.
+
+0–3 seconds. Open on the side-view composition. A small shift in posture and a soft glance, with a restrained camera push.
+3–6 seconds. Cut to the closer neckline composition. Let the camera drift laterally while the neckline and its details stay legible.
+6–10 seconds. Cut to the back view. She turns her head slightly, then settles. Keep the full rear drape in frame and hold the last frame for the final half-second.
+
+Use gentle motion and clean cuts. Keep exposure, white balance and color steady across the whole clip. Avoid morphing, fast movement, whip pans and fades. Add no text, logos or captions. Render silent.

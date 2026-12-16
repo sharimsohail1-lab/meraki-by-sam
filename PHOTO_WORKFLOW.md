@@ -17,6 +17,9 @@ That one message is the only one Sharim needs to send. After it, everything runs
 - The photos are made and sent to her.
 - Her replies are picked up automatically.
 
+- When every photo is approved, the Stock draft, the local folder, both videos and the email to Saima
+  are done automatically.
+
 Sharim only steps in to set the SKU and price, and to publish.
 
 No new chats are created after that. Each later step posts in a chat that already exists:
@@ -38,8 +41,9 @@ Each of these runs starts with a fresh memory. Archive the outfit chat once its 
 | 5 | Front check: "Are the design, shoes and length right? Anything else?" | "Mama replied" task |
 | 6 | The other five photos → Mama, with redos until she approves them | Codex task + "Mama replied" task |
 | 7 | Finalize: Stock draft + `~/Meraki/images/<Outfit>/` | "Mama replied" task |
-| 8 | SKU, price, publish | Sharim |
-| 9 | Video (Gemini), optional | Sharim |
+| 8 | Two videos in Gemini → Mama (no choice asked) | "Mama replied" task, with `scripts/gemini-video.mjs` |
+| 9 | Email Saima the six photos and the videos | "Mama replied" task |
+| 10 | SKU, price, publish | Sharim |
 
 ## Who does what
 
@@ -49,8 +53,10 @@ Each of these runs starts with a fresh memory. Archive the outfit chat once its 
 | **Sharim** | Starts one chat per new outfit. Sets SKU and price, and publishes. |
 | **Outfit T3 chat** (any provider) | Steps 1–2. It cannot generate images. |
 | **Reply watcher** (`meraki-whatsapp-watch` user service) | Local and free. While something is waiting on Mama, it checks her chat **every 2 minutes for the first 20 minutes** after our last message, then **every 5 minutes until 8 hours** after that message. It wakes the "Mama replied" task when she writes. If she hasn't replied after 8 hours, it stops checking that outfit and the "no reply from Mama" task tells Sharim in his chat. Each new message restarts both windows. To restart the 8-hour cutoff by hand, run `node scripts/whatsapp-review.mjs resume <id>`. It never sends anything. |
-| **T3 task "Meraki Photo Studio — Mama replied"** | Woken by the watcher. Reads her new messages and applies steps 3–7. Runs on GPT-6.2 Sol, low effort. |
-| **T3 task "Meraki Photo Studio front photo"** | Woken by the Photo Studio webhook. Generates each photo with Codex's built-in image generation and sends it to Mama. Runs on GPT-6.2 Sol, low effort. |
+| **T3 task "Meraki Photo Studio — Mama replied"** | Woken by the watcher, and by the generator's delivery handoff. Reads her new messages and applies steps 3–9. It never generates images, so it should not run on the Codex plan that image generation needs (see "Models and usage"). |
+| **T3 task "Meraki Photo Studio front photo"** (the generator) | Woken by the Photo Studio webhook. Generates each photo with Codex's built-in image generation, then hands delivery to the "Mama replied" thread. Runs on GPT-6.2 Sol, low effort. This is the only step that must use Codex. |
+| **Photo Studio timer** (`meraki-photo-studio.timer`) | Local and free, every 2 minutes. Prepares task folders, and watches for a stuck generator: if a photo has waited 20 minutes it re-sends the webhook once; at 45 minutes it alerts Sharim (desktop notice plus the "no reply" chat). |
+| **Gemini browser** (`scripts/gemini-video.mjs`) | Local Chromium with its own profile (`~/.local/share/meraki-gemini-chromium`, port 9335), signed in to Sharim's Google account. The script drives it with fixed steps, so no AI model spends tokens on clicking. |
 | **Photo Studio** | The record: every version, Mama's feedback as notes, approvals, the generation queue, and **Save to Stock**. Sharim can watch or step in there at any time. |
 
 ## Hard rules
@@ -64,6 +70,10 @@ Each of these runs starts with a fresh memory. Archive the outfit chat once its 
 - Approve only the newest version of a shot (`approve` refuses older ones).
 - Never publish, set prices, or send anything outside Mama's chat. Stock saves are unpublished drafts.
 - Don't use Gemini for photos. Its weekly limits are for video.
+- **Once every photo is approved, never ask Mama to approve again.** Videos and the email follow on their own.
+- **Never ask Mama to choose between videos.** Every finished video is kept, sent and emailed.
+- Use the fixed message templates in `whatsapp-review.mjs` (`ask-look`, `confirm-front`, the photo captions).
+  Don't write your own version of a templated question. Free-text `ask` is only for a clarification.
 - Stop and tell Sharim if any of these happen:
   - the chat check fails
   - WhatsApp is unlinked
@@ -87,6 +97,8 @@ systemctl --user is-active meraki-whatsapp-watch   # the reply watcher must be a
   3. On his phone he goes to WhatsApp → Settings → Linked devices → Link a device → Link with phone number instead.
 - If the watcher is not active, run `systemctl --user restart meraki-whatsapp-watch`. Logs: `journalctl --user -u meraki-whatsapp-watch`.
 - The watcher's webhook URLs are in `~/.config/meraki-photo-studio/reply-webhook.url` (wakes "Mama replied") and `no-reply-webhook.url` (the 8-hour notice). Both files are private (mode 600). Never print them.
+- For videos, `node scripts/gemini-video.mjs browser` must report `signedIn: true` (see step 8).
+- `~/.config/meraki-photo-studio/delivery-email` holds the address for step 9.
 - The laptop must be on and logged in to the desktop.
 
 ## Model look (automatic)
@@ -123,6 +135,10 @@ systemctl --user is-active meraki-whatsapp-watch   # the reply watcher must be a
 
 Tell Sharim the question was sent. **Don't create the shoot yet.** Creating it starts the first photo immediately.
 The watcher picks up her answer and hands it to step 3.
+
+- Always send it with `ask-look`. Never retype or renumber it.
+- If Mama asks to see example backgrounds instead of choosing, don't generate samples (each one costs
+  Codex image usage). Tell Sharim in one line and wait for him.
 
 ## 3. Her answer → create the shoot ("Mama replied" task)
 
@@ -173,6 +189,20 @@ never resends a photo.
    - **Mixed.** Approve the approved ones and add feedback for the rest.
    - **Unclear, or a voice note.** Write one short Urdu question in a private text file and run `node scripts/whatsapp-review.mjs ask <shoot> <file>`.
    - **Not about the photos.** Ignore it.
+
+   **How Mama writes (these were misread before, read them this way):**
+
+   | She writes | It means |
+   |---|---|
+   | "Perfect", «ٹھیک ہے», "bohat acha" **followed by** a suggestion ("Ab …", "agli mein …") | Approve the photo she's answering. The suggestion is for the **next** photos: run `feedback` on each shot that hasn't been made yet. Don't redo the approved one, and never use front feedback for this (it resets every shot). |
+   | "Ab …" ("now …") | Refers to what comes next, not to the photo just sent. |
+   | "… bhi banao", «یہ بھی بنائیں» ("make this too") | An **additional** photo. Nothing is rejected. If all six slots are used, tell Sharim. |
+   | "sahi nahi", «ٹھیک نہیں» quoting one photo | Rejects only the quoted photo. |
+   | A change with no quote or number, when several photos are out | Ask once which photo she means, with the numbers 1–6. Don't apply it to several shots on a guess. |
+   | A later message that contradicts an earlier note (for example heels, then flats) | The newest message wins. Write the feedback so it says it replaces the earlier note. |
+   | Sharim or Mama: "chhor do", "leave it", "bas videos bana do" | Approve the newest version of every remaining shot and go to step 7. Don't ask her again. |
+
+   `FEEDBACK.md` lists notes oldest first and says the newest wins. The generator follows that.
 3. `node scripts/whatsapp-review.mjs ack <shoot> <last-msgId-handled>`, so the same reply is never applied twice.
 4. Report to Sharim in two or three lines: what Mama said and what happens next.
 
@@ -211,12 +241,74 @@ This catches late feedback before five more photos are made.
    - The originals are already in `originals/`.
 3. `node scripts/whatsapp-review.mjs close <shoot>`. The watcher stops checking for this outfit.
 4. Tell Sharim the draft is ready, and that he needs to set the SKU (currently `AI-…`) and price, then publish.
+5. Go straight on to step 8. Don't ask Mama anything.
 
 **If a finalized photo changes later**, approve the new version, then run `save-stock` and `finalize-local` again.
 Stock and the local folder must always match (see `PHOTO_GENERATION.md` → "Finalized photos").
 
-## 8. Video: separate phase, started by Sharim
+## 8. Videos (Gemini), right after finalize
 
-After the photos are final, Sharim makes videos in the Gemini web app from the approved photos in
-`~/Meraki/images/<Outfit>/`. Save each approved video in that same folder. Gemini is used for video only.
-To send a video to Mama, use `node scripts/whatsapp-review.mjs send-file <video> [caption]`.
+Gemini makes two 10-second 9:16 videos from the finalized photos. `scripts/gemini-video.mjs` drives the
+Gemini web app with fixed steps, so the agent doesn't click through it.
+
+| Style | References, in order | What it is |
+|---|---|---|
+| `editorial-cuts` | `02-side`, `03-neckline`, `04-back` | Three clean cuts between those compositions |
+| `continuous-take` | `01-front`, `05-bottom`, `06-sleeves` | One uninterrupted shot from the front pose, down to the hem and back up |
+
+The prompt templates are `video-prompts/<style>.txt`. Change them there, not in a chat.
+
+1. Look at the six finalized photos and write `~/Meraki/images/<Outfit>/videos/garment.txt`: 2–4 plain
+   sentences on the garment as the approved photos show it (colour, embroidery and where it sits, neckline
+   details, trousers, footwear). This is the only part an agent writes.
+2. `node scripts/gemini-video.mjs make "<Outfit>"`. It:
+   - starts the Gemini browser if needed and stops with a clear message if Google is signed out
+   - sets Create video, Portrait (9:16) and Video format, uploads the three references and fills the prompt
+   - submits both styles at once and waits up to 20 minutes
+   - downloads each into `videos/<outfit-slug>-<style>.mp4` (a remake becomes `-v2`, never an overwrite)
+   - checks with `ffprobe` that each is 9:16 and at least 5 seconds long
+   - records everything in `videos/videos.json`, including the Gemini chat link and source photo versions
+
+   If one style fails (for example Gemini's limit), the other is still saved. Report the error to Sharim
+   and don't retry on your own.
+3. `node scripts/gemini-video.mjs send "<Outfit>"` sends every unsent video to Mama with a one-line
+   description of each. It never asks her to choose, and `videos.json` stops a resend.
+4. Go to step 9.
+
+If Gemini is signed out: `node scripts/gemini-video.mjs browser` opens the window. Sharim signs in there by
+hand (Google blocks sign-in in automated browsers). The profile keeps the session after that.
+
+To test the Gemini steps without using a generation: `MERAKI_GEMINI_DRY_RUN=1 node scripts/gemini-video.mjs make "<Outfit>"`
+stages everything and stops before Send. Close the staged tabs afterwards.
+
+## 9. Email Saima
+
+Send **one** email with all six finalized photos (`01-front.jpg … 06-sleeves.jpg`) and every video in `videos/`:
+
+- To: the address in `~/.config/meraki-photo-studio/delivery-email` (private, never print it in a chat or commit it).
+- Subject: `<Outfit> photos and videos`. A short, warm body naming the outfit and the two video styles. Sign it "Sharim".
+- Use the Gmail connector of the agent running the task. If it has none, or the email fails, tell Sharim the
+  files are ready in `~/Meraki/images/<Outfit>/` and stop.
+- Then tell Sharim in one line: photos and videos sent, SKU and price still to set.
+
+## Stuck or failed generation
+
+- The local timer re-sends the generator webhook once after 20 minutes, and alerts Sharim after 45.
+- Most stalls are the Codex usage limit. The generator must report it in its thread rather than stop silently.
+  When the limit resets, run `node $ENV scripts/photoshoot-assist.mjs status <shoot>` and send the
+  generator webhook again with Photo Studio's **Retry** (or the timer does it).
+- Several webhooks for one shoot are merged into one generator run, so an empty run ("nothing pending") is
+  harmless and should end in one line.
+
+## Models and usage
+
+Image generation is the scarce part: it can only run on the Codex (ChatGPT) plan, so nothing else should
+spend that plan's limit.
+
+| Work | Runs on |
+|---|---|
+| Generating photos | Codex, GPT-6.2 Sol, low effort (required) |
+| Reading Mama's replies (Urdu and Roman Urdu), recording feedback, finalize, video garment text, email | A model on a different plan: Claude Sonnet is the recommendation. GPT-6.1 Terra is fine at low effort, but it shares the Codex limit. |
+| Watching WhatsApp, driving Gemini, sending files | Local scripts, no model |
+
+Free DeepSeek models were too slow and misread Mama's Urdu, so don't use them for her replies.

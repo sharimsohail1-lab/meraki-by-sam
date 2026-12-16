@@ -65,7 +65,7 @@ export async function prepareStep(job, root, download = async url => {
     await mkdir(shootDir, { recursive:true, mode:0o700 });
     feedbackFile = path.join(shootDir, 'FEEDBACK.md');
     const history = feedback.map(shot => `## ${shot.label}\n\n${shot.feedback.map(note => `- ${note.at} · ${note.category}: ${note.text}`).join('\n')}`).join('\n\n');
-    await writeFile(feedbackFile, `# Saved owner feedback\n\n${history}\n`, { mode:0o600 });
+    await writeFile(feedbackFile, `# Saved owner feedback\n\nNotes are oldest first. When two notes disagree, the newest one wins.\n\n${history}\n`, { mode:0o600 });
   }
   const step = assistedStep(job);
   if (step.type !== 'generate') return { id:job.id, next:step.type };
@@ -121,6 +121,53 @@ const shotOf = (job, key) => {
 
 // Owner default: a slim model, rotating complexion (brown, white) and hair (black, red-brown)
 // from one outfit to the next so every combination appears.
+const MINUTE = 60_000;
+export const STUCK_RETRY_AFTER = 20 * MINUTE, STUCK_ALERT_AFTER = 45 * MINUTE;
+// A generate step that sits unchanged means the T3 generator never ran or failed quietly (for
+// example a Codex usage limit). Retry the webhook once, then tell Sharim once. Shoots untouched
+// for a day are ignored so abandoned drafts never alert.
+export function stuckChecks(jobs, memory, now) {
+  const next = {}, retry = [], alert = [];
+  for (const job of jobs) {
+    if (!job.t3Enabled || now - Date.parse(job.updated_at) > 24 * 60 * MINUTE) continue;
+    const step = assistedStep(job);
+    if (step.type !== 'generate') continue;
+    const shot = job.state.shots.find(s => s.key === step.shot);
+    const signature = `${step.shot}:${shot.round ?? 0}:${shot.versions.length}`;
+    const seen = memory[job.id]?.signature === signature ? memory[job.id] : { signature, since:Date.parse(job.updated_at) };
+    const entry = next[job.id] = { ...seen };
+    if (now - entry.since >= STUCK_RETRY_AFTER && !entry.retried) { retry.push(job.id); entry.retried = true; }
+    if (now - entry.since >= STUCK_ALERT_AFTER && !entry.alerted) {
+      alert.push({ id:job.id, outfit:job.name, shot:step.shot, minutes:Math.round((now - entry.since) / MINUTE) });
+      entry.alerted = true;
+    }
+  }
+  return { memory:next, retry, alert };
+}
+
+async function postHook(file, body) {
+  const url = (await readFile(file, 'utf8').catch(() => '')).trim();
+  if (!/^https:\/\//.test(url)) throw new Error(`Webhook is not set up (${file}).`);
+  const r = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body), signal:AbortSignal.timeout(20_000) });
+  if (!r.ok) throw new Error(`Webhook answered ${r.status}.`);
+}
+
+async function checkStuck(jobs, api, root) {
+  const file = path.join(root, '.stuck-state.json');
+  const memory = JSON.parse(await readFile(file, 'utf8').catch(() => '{}'));
+  const result = stuckChecks(jobs, memory, Date.now());
+  for (const id of result.retry) {
+    try { await api('/api/db', { table:'photoshoot_jobs', action:'retry_t3', id }); console.error(new Date().toISOString(), 'generator retried', id); }
+    catch (error) { console.error('Generator retry failed:', id, error.message); }
+  }
+  for (const a of result.alert) {
+    spawn('notify-send', ['Meraki Photo Studio', `${a.outfit}: the ${a.shot} photo has waited ${a.minutes} min. The generator may be out of Codex usage.`], {stdio:'ignore'}).on('error', () => {});
+    try { await postHook(path.join(os.homedir(), '.config/meraki-photo-studio/no-reply-webhook.url'), { event:'photoshoot.stuck', key:`${a.id}:${result.memory[a.id].signature}`, ...a }); }
+    catch (error) { console.error('Stuck alert failed:', error.message); }
+  }
+  await writeFile(file, JSON.stringify(result.memory), { mode:0o600 });
+}
+
 export const MODEL_ROTATION = [
   { complexion:'Medium', hair:'Black' },
   { complexion:'Fair', hair:'Red-brown' },
@@ -250,6 +297,7 @@ async function main() {
     const text = JSON.stringify(tasks);
     if (args.includes('--changes')) {
       await mkdir(root, { recursive:true, mode:0o700 });
+      await checkStuck(data, api, root);
       const snapshot = path.join(root, '.watch-state.json');
       let previous;
       try { previous = await readFile(snapshot, 'utf8'); } catch (error) { if (error.code !== 'ENOENT') throw error; }

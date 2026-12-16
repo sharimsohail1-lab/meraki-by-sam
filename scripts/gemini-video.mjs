@@ -1,0 +1,240 @@
+// Makes the two outfit videos in the Gemini web app, with no AI agent driving the browser.
+// Gemini is for video only. Photos come from Codex (see PHOTO_WORKFLOW.md).
+import { spawn, execFile } from 'node:child_process';
+import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
+
+const HOME = os.homedir();
+const IMAGES = process.env.MERAKI_IMAGES_DIR || path.join(HOME, 'Meraki/images');
+const PROFILE = path.join(HOME, '.local/share/meraki-gemini-chromium');
+const PORT = 9335;
+const PROMPTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'video-prompts');
+const GEMINI = 'https://gemini.google.com/app';
+const WAIT_FOR_VIDEO = 20 * 60_000;
+
+// Each style uses three finalized photos from ~/Meraki/images/<Outfit>/, in prompt order.
+export const STYLES = {
+  'editorial-cuts': { refs:['02-side.jpg', '03-neckline.jpg', '04-back.jpg'],
+    caption:'cuts between the side view, the neckline and the back' },
+  'continuous-take': { refs:['01-front.jpg', '05-bottom.jpg', '06-sleeves.jpg'],
+    caption:'one continuous shot, moving from the full outfit down to the hem and back up' },
+};
+
+export const slug = outfit => outfit.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const outfitDir = outfit => {
+  if (!outfit || /[\/\\]|^\./.test(outfit) || outfit.length > 80) throw new Error('Use a plain outfit name.');
+  return path.join(IMAGES, outfit);
+};
+
+export function buildPrompt(template, outfit, garment) {
+  const text = garment.replace(/\s+/g, ' ').trim();
+  if (text.length < 40) throw new Error('Write a garment description of at least one full sentence in videos/garment.txt.');
+  return template.replaceAll('{{OUTFIT}}', outfit).replaceAll('{{GARMENT}}', text);
+}
+
+// Next free name, so a remake never overwrites a video Mama has already seen.
+export function videoName(outfit, style, existing) {
+  const base = `${slug(outfit)}-${style}`;
+  for (let n = 1; ; n++) { const name = n === 1 ? `${base}.mp4` : `${base}-v${n}.mp4`; if (!existing.includes(name)) return name; }
+}
+
+const portOpen = () => new Promise(resolve => {
+  const s = net.connect(PORT, '127.0.0.1', () => { s.end(); resolve(true); });
+  s.on('error', () => resolve(false));
+});
+
+export async function ensureBrowser() {
+  if (await portOpen()) return;
+  await mkdir(PROFILE, { recursive:true, mode:0o700 });
+  // Google refuses sign-in inside automated browsers, so this is an ordinary Chromium with its own
+  // profile. Sharim signs in by hand once and the profile keeps the session.
+  const child = spawn(process.env.MERAKI_GEMINI_CHROMIUM || 'chromium', [`--user-data-dir=${PROFILE}`, '--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${PORT}`, '--no-first-run', '--no-default-browser-check', GEMINI], { detached:true, stdio:'ignore' });
+  child.unref();
+  for (let i = 0; i < 30; i++) { if (await portOpen()) return; await new Promise(r => setTimeout(r, 1000)); }
+  throw new Error('The Meraki Gemini browser did not start. Is the laptop awake and logged in?');
+}
+
+async function connect() {
+  await ensureBrowser();
+  const { chromium } = await import('playwright');
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`, { timeout:15_000 });
+  return { browser, context:browser.contexts()[0] };
+}
+
+async function signedOut(page) {
+  return (await page.getByRole('button', { name:'Sign in', exact:true }).count()) > 0;
+}
+
+export async function status() {
+  const { browser, context } = await connect();
+  try {
+    const page = context.pages().find(p => p.url().startsWith('https://gemini.google.com/')) ?? await context.newPage();
+    if (!page.url().startsWith('https://gemini.google.com/')) await page.goto(GEMINI, { waitUntil:'domcontentloaded' });
+    await page.getByRole('textbox', { name:'Enter a prompt for Gemini' }).or(page.getByRole('button', { name:'Sign in', exact:true })).first().waitFor({ timeout:20_000 });
+    return { browser:'running', signedIn:!(await signedOut(page)) };
+  } finally { await browser.close(); }
+}
+
+async function submit(context, prompt, files) {
+  const page = await context.newPage();
+  await page.goto(GEMINI, { waitUntil:'domcontentloaded' });
+  await page.getByRole('button', { name:'Upload & tools' }).or(page.getByRole('button', { name:'Sign in', exact:true })).first().waitFor({ timeout:20_000 });
+  if (await signedOut(page)) throw new Error('Gemini is signed out. Run `node scripts/gemini-video.mjs browser` and sign in by hand in that window.');
+  await page.getByRole('button', { name:'Upload & tools' }).click({ timeout:15_000 });
+  await page.getByRole('menuitemcheckbox', { name:'Create video' }).click({ timeout:10_000 });
+  const intro = page.getByRole('button', { name:'Try it', exact:true });
+  if (await intro.isVisible().catch(() => false)) await intro.click();
+  const portrait = page.getByRole('button', { name:'Aspect ratio, Portrait (9:16)', exact:true });
+  await page.getByRole('button', { name:/^Aspect ratio/ }).waitFor({ timeout:10_000 });
+  if (!await portrait.isVisible()) {
+    await page.getByRole('button', { name:/^Aspect ratio/ }).click();
+    await page.getByRole('menuitemradio', { name:'Portrait (9:16)', exact:true }).click();
+  }
+  if (!await page.getByRole('button', { name:'Format, Video', exact:true }).isVisible().catch(() => false)) {
+    await page.getByRole('button', { name:/^Format/ }).click();
+    await page.getByRole('menuitemradio', { name:'Video', exact:true }).click();
+  }
+  await page.getByRole('button', { name:'Upload & tools' }).click({ timeout:8_000 });
+  const chooser = page.waitForEvent('filechooser', { timeout:10_000 });
+  await page.getByRole('menuitem', { name:/^Files/ }).click({ timeout:8_000 });
+  await (await chooser).setFiles(files);
+  await page.getByRole('textbox', { name:'Enter a prompt for Gemini' }).fill(prompt, { timeout:12_000 });
+  // Gemini shows one "Remove attachment" button per staged file once the upload finishes.
+  const staged = page.getByRole('button', { name:'Remove attachment', exact:true });
+  for (let i = 0; (await staged.count()) !== files.length; i++) {
+    if (i > 60) throw new Error(`Gemini staged ${await staged.count()} of ${files.length} reference photos.`);
+    await page.waitForTimeout(1_000);
+  }
+  await portrait.waitFor({ timeout:5_000 });
+  await page.getByRole('button', { name:'Format, Video', exact:true }).waitFor({ timeout:5_000 });
+  if (process.env.MERAKI_GEMINI_DRY_RUN === '1') throw new Error('Dry run: everything is staged in Gemini, nothing was sent.');
+  await page.getByRole('button', { name:'Send message', exact:true }).click({ timeout:10_000 });
+  await page.waitForURL(url => url.pathname !== '/app', { timeout:30_000 });
+  return page;
+}
+
+async function waitAndSave(page, dest) {
+  const download = page.getByRole('button', { name:'Download video', exact:true }).last();
+  const failed = /couldn.t (create|generate)|reached your .*limit|try again later/i;
+  const deadline = Date.now() + WAIT_FOR_VIDEO;
+  while (!(await download.isVisible().catch(() => false))) {
+    const text = (await page.locator('main').innerText().catch(() => '')).replace(/check back to see when your video is ready/gi, '');
+    const problem = text.split('\n').find(line => failed.test(line));
+    if (problem) throw new Error(`Gemini: ${problem.trim().slice(0, 200)}`);
+    if (Date.now() > deadline) throw new Error(`Gemini did not finish within ${WAIT_FOR_VIDEO / 60_000} minutes. Its chat is ${page.url()}`);
+    await page.waitForTimeout(10_000);
+  }
+  const clicked = Date.now();
+  const event = page.waitForEvent('download', { timeout:120_000 });
+  await download.click();
+  const file = await event;
+  try { await file.saveAs(dest); return; }
+  catch {
+    // Over CDP Playwright sometimes loses its temp copy. Chromium still writes to ~/Downloads.
+    const dir = path.join(HOME, 'Downloads');
+    for (let i = 0; i < 30; i++) {
+      const recent = [];
+      for (const name of await readdir(dir).catch(() => [])) {
+        if (!/^gemini_generated_video.*\.mp4$/.test(name)) continue;
+        const s = await stat(path.join(dir, name));
+        if (s.mtimeMs >= clicked - 2_000) recent.push([s.mtimeMs, name]);
+      }
+      if (recent.length) { await copyFile(path.join(dir, recent.sort().at(-1)[1]), dest); return; }
+      await new Promise(r => setTimeout(r, 2_000));
+    }
+    throw new Error('The video was ready but could not be downloaded. Download it from the Gemini chat: ' + page.url());
+  }
+}
+
+export async function probe(file) {
+  const { stdout } = await promisify(execFile)('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', file]);
+  const info = JSON.parse(stdout);
+  const { width, height } = info.streams[0], duration = Number(info.format.duration);
+  if (Math.abs(width / height - 9 / 16) > 0.02) throw new Error(`${path.basename(file)} is ${width}×${height}, not 9:16.`);
+  if (!(duration >= 5)) throw new Error(`${path.basename(file)} is only ${duration.toFixed(1)} s long.`);
+  return { width, height, seconds:Math.round(duration * 10) / 10 };
+}
+
+async function readManifest(dir) {
+  try { return JSON.parse(await readFile(path.join(dir, 'videos.json'), 'utf8')); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; return { videos:[] }; }
+}
+
+export async function make(outfit, styles = Object.keys(STYLES)) {
+  const dir = outfitDir(outfit), videos = path.join(dir, 'videos');
+  await mkdir(videos, { recursive:true });
+  const garment = await readFile(path.join(videos, 'garment.txt'), 'utf8').catch(() => {
+    throw new Error(`Write the garment description first: ${path.join(videos, 'garment.txt')}`);
+  });
+  const jobs = [];
+  for (const style of styles) {
+    if (!STYLES[style]) throw new Error(`Unknown style ${style}. Use ${Object.keys(STYLES).join(' or ')}.`);
+    const files = STYLES[style].refs.map(f => path.join(dir, f));
+    for (const f of files) await stat(f).catch(() => { throw new Error(`Missing ${f}. Run finalize-local first.`); });
+    jobs.push({ style, files, prompt:buildPrompt(await readFile(path.join(PROMPTS, `${style}.txt`), 'utf8'), outfit, garment) });
+  }
+  const sources = JSON.parse(await readFile(path.join(dir, 'versions.json'), 'utf8').catch(() => 'null'));
+  const { browser, context } = await connect();
+  const made = [], failed = [];
+  try {
+    // Both generations run at once in their own tabs; downloads stay one at a time.
+    const pages = await Promise.allSettled(jobs.map(job => submit(context, job.prompt, job.files)));
+    for (const [i, job] of jobs.entries()) {
+      if (pages[i].status === 'rejected') { failed.push({ style:job.style, error:pages[i].reason.message }); continue; }
+      const manifest = await readManifest(videos);
+      const name = videoName(outfit, job.style, [...(await readdir(videos)), ...manifest.videos.map(v => v.file)]);
+      try {
+        await waitAndSave(pages[i].value, path.join(videos, name));
+        const info = await probe(path.join(videos, name));
+        await writeFile(path.join(videos, `${name.replace(/\.mp4$/, '')}.prompt.txt`), job.prompt);
+        manifest.videos.push({ file:name, style:job.style, ...info, refs:STYLES[job.style].refs, sources, chat:pages[i].value.url(), madeAt:new Date().toISOString(), sentAt:'' });
+        await writeFile(path.join(videos, 'videos.json'), JSON.stringify(manifest, null, 2));
+        made.push({ file:path.join(videos, name), ...info });
+      } catch (error) { failed.push({ style:job.style, error:error.message }); }
+    }
+  } finally { await browser.close(); }
+  if (failed.length) process.exitCode = 1;
+  return { outfit, made, failed };
+}
+
+// Sends every unsent video with a short description. Mama is never asked to choose: all versions are kept.
+export async function send(outfit) {
+  const videos = path.join(outfitDir(outfit), 'videos');
+  const manifest = await readManifest(videos);
+  const pending = manifest.videos.filter(v => !v.sentAt);
+  if (!pending.length) return { outfit, sent:0 };
+  const { sendFile, releaseLock } = await import('./whatsapp-review.mjs');
+  const sent = [];
+  try {
+    for (const v of pending) {
+      const caption = `Mama, ${outfit} ki video: ${STYLES[v.style]?.caption ?? 'outfit video'}.`;
+      await sendFile(path.join(videos, v.file), caption);
+      v.sentAt = new Date().toISOString();
+      await writeFile(path.join(videos, 'videos.json'), JSON.stringify(manifest, null, 2));
+      sent.push(v.file);
+    }
+  } finally { releaseLock(); }
+  return { outfit, sent:sent.length, files:sent };
+}
+
+async function main() {
+  const [command, ...args] = process.argv.slice(2);
+  const usage = 'Gemini videos (video only, never photos)\n'
+    + 'browser: start the Meraki Gemini Chromium (port 9335) and report whether it is signed in\n'
+    + 'make <Outfit> [editorial-cuts|continuous-take]: make the videos from ~/Meraki/images/<Outfit>/ into its videos/ folder\n'
+    + '  needs videos/garment.txt: 2–4 sentences describing the garment as the approved photos show it\n'
+    + 'send <Outfit>: send each unsent video to Mama with a short description (never asks her to choose)\n'
+    + 'Prompts: video-prompts/*.txt. Workflow: PHOTO_WORKFLOW.md step 8.';
+  if (command === 'browser') return status();
+  if (command === 'make' && args.length >= 1) return make(args[0], args.length > 1 ? args.slice(1) : undefined);
+  if (command === 'send' && args.length === 1) return send(args[0]);
+  console.log(usage);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().then(r => { if (r) console.log(JSON.stringify(r, null, 2)); process.exit(); }).catch(error => { console.error(error.message); process.exit(1); });
+}

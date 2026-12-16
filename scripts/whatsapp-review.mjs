@@ -329,7 +329,8 @@ export async function askLook(outfit) {
 export async function intakeDone(outfit, shootId) {
   const log = await readLog(intakeId(outfit));
   if (!log.texts.length) throw new Error('No background question was logged for this outfit.');
-  Object.assign(log, { closed:true, shootId });
+  // log.shootId is the intake id and names the file saveLog writes. Overwriting it would clobber the shoot's own log.
+  Object.assign(log, { closed:true, linkedShootId:shootId });
   await saveLog(log);
   // The shoot's own log starts after her answer, so it is never re-read as photo feedback.
   const shootLog = await readLog(shootId);
