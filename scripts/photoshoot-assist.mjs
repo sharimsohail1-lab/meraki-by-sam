@@ -65,7 +65,7 @@ export async function prepareStep(job, root, download = async url => {
     await mkdir(shootDir, { recursive:true, mode:0o700 });
     feedbackFile = path.join(shootDir, 'FEEDBACK.md');
     const history = feedback.map(shot => `## ${shot.label}\n\n${shot.feedback.map(note => `- ${note.at} · ${note.category}: ${note.text}`).join('\n')}`).join('\n\n');
-    await writeFile(feedbackFile, `# Saved owner feedback\n\nNotes are oldest first. When two notes disagree, the newest one wins.\n\n${history}\n`, { mode:0o600 });
+    await writeFile(feedbackFile, `# Saved owner feedback\n\nNotes are oldest first. When two notes disagree, the newest one wins.\nCategory \"Sharim\" is the owner's own decision: it is final and overrides any earlier note from Mama.\n\n${history}\n`, { mode:0o600 });
   }
   const step = assistedStep(job);
   if (step.type !== 'generate') return { id:job.id, next:step.type };
@@ -201,11 +201,14 @@ export async function createShoot(name, dir, api, { background, mood, notes = ''
   return { id, name, revision:result.data.revision, references:references.length, settings, t3:result.t3 || 'not sent' };
 }
 
-export async function addFeedback(id, key, text, api) {
+export const FEEDBACK_CATEGORIES = { mama:'Mama (WhatsApp)', sharim:'Sharim' };
+
+export async function addFeedback(id, key, text, api, category = FEEDBACK_CATEGORIES.mama) {
+  if (!Object.values(FEEDBACK_CATEGORIES).includes(category)) throw new Error(`Unknown feedback category "${category}". Use Sharim, or leave it out for Mama.`);
   const job = await getJob(api, id); shotOf(job, key);
   if (!text.trim()) throw new Error('The feedback file is empty.');
-  const result = await api('/api/db', { table:'photoshoot_jobs', action:'feedback', id, revision:job.revision, data:{ shot:key, category:'Mama (WhatsApp)', text:text.trim() } });
-  return { id, shot:key, revision:result.data.revision, t3:result.t3 || 'not sent' };
+  const result = await api('/api/db', { table:'photoshoot_jobs', action:'feedback', id, revision:job.revision, data:{ shot:key, category, text:text.trim() } });
+  return { id, shot:key, category, revision:result.data.revision, t3:result.t3 || 'not sent' };
 }
 
 // Approves only the newest version, so a late reply can't approve a photo that was already replaced.
@@ -275,7 +278,7 @@ export async function finalizeLocal(id, api, imagesRoot = process.env.MERAKI_IMA
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === '--help') {
-    console.log('Photo Studio assistant (no image-generation API)\nwatch: prepare current steps for assisted shoots\npending-t3: list saved T3 requests\nprepare-shoot <uuid>: prepare one saved assisted shoot\nprepare <brief.json>: prepare a downloaded Hermes brief without app credentials\nopen-chatgpt <task.json>: attach the files and fill the prompt in the ChatGPT desktop app without sending\nreturn <task.json> <image> [description.txt]: import an image and optionally suggest a Stock description for the front shot\ncreate <Outfit name> <photo-folder> --background <B> --mood <M> [--notes-file f]: start a shoot with Mama\'s background and mood; the model look rotates automatically\nstatus <shoot>: shots, versions and approvals\nfeedback <shoot> <shot> <text-file>: record Mama\'s correction (triggers a redo)\napprove <shoot> <shot> <newest-version-id>: approve the photo Mama approved\nsave-stock <shoot>: save all approved photos to Stock as a draft and verify it\nfinalize-local <shoot>: sync approved photos to ~/Meraki/images/<Outfit>/ with versions.json\nWorkflow: PHOTO_WORKFLOW.md\nEnvironment: MERAKI_APP_URL, MERAKI_AGENT_KEY (or MERAKI_ADMIN_PIN); MERAKI_USE_VERCEL_CLI=1 for protected previews; MERAKI_ASSIST_OUTPUT for local files.'); return;
+    console.log('Photo Studio assistant (no image-generation API)\nwatch: prepare current steps for assisted shoots\npending-t3: list saved T3 requests\nprepare-shoot <uuid>: prepare one saved assisted shoot\nprepare <brief.json>: prepare a downloaded Hermes brief without app credentials\nopen-chatgpt <task.json>: attach the files and fill the prompt in the ChatGPT desktop app without sending\nreturn <task.json> <image> [description.txt]: import an image and optionally suggest a Stock description for the front shot\ncreate <Outfit name> <photo-folder> --background <B> --mood <M> [--notes-file f]: start a shoot with Mama\'s background and mood; the model look rotates automatically\nstatus <shoot>: shots, versions and approvals\nfeedback <shoot> <shot> <text-file> [--category Sharim]: record Mama\'s correction, or Sharim\'s final decision (triggers a redo)\napprove <shoot> <shot> <newest-version-id>: approve the photo Mama approved\nsave-stock <shoot>: save all approved photos to Stock as a draft and verify it\nfinalize-local <shoot>: sync approved photos to ~/Meraki/images/<Outfit>/ with versions.json\nWorkflow: PHOTO_WORKFLOW.md\nEnvironment: MERAKI_APP_URL, MERAKI_AGENT_KEY (or MERAKI_ADMIN_PIN); MERAKI_USE_VERCEL_CLI=1 for protected previews; MERAKI_ASSIST_OUTPUT for local files.'); return;
   }
   const root = process.env.MERAKI_ASSIST_OUTPUT || path.join(os.homedir(), '.local/share/meraki-photo-studio');
   if (command === 'prepare') {
@@ -320,8 +323,9 @@ async function main() {
     const notesFile = flag('notes-file');
     const notes = notesFile ? (await readFile(notesFile, 'utf8')).trim().slice(0, 2000) : '';
     console.log(JSON.stringify(await createShoot(args[0], args[1], api, { background:flag('background'), mood:flag('mood'), notes })));
-  } else if (command === 'feedback' && args.length === 3 && UUID.test(args[0])) {
-    console.log(JSON.stringify(await addFeedback(args[0], args[1], await readFile(args[2], 'utf8'), api)));
+  } else if (command === 'feedback' && (args.length === 3 || (args.length === 5 && args[3] === '--category')) && UUID.test(args[0])) {
+    const category = args[4] ? FEEDBACK_CATEGORIES[args[4].toLowerCase()] || args[4] : undefined;
+    console.log(JSON.stringify(await addFeedback(args[0], args[1], await readFile(args[2], 'utf8'), api, category)));
   } else if (command === 'approve' && args.length === 3 && UUID.test(args[0]) && UUID.test(args[2])) {
     console.log(JSON.stringify(await approveVersion(args[0], args[1], args[2], api)));
   } else if (command === 'save-stock' && args.length === 1 && UUID.test(args[0])) {

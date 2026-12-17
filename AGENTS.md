@@ -163,7 +163,13 @@ Tables: `sales`, `sale_collections`, `sale_products`.
   (prompts in `video-prompts/`), sends them to Mama without asking her to choose, and emails Saima the
   photos and videos (`PHOTO_WORKFLOW.md` steps 8–9).
 - Only photo generation needs the Codex plan. Run everything else on a model with its own plan, or in a
-  local script (`PHOTO_WORKFLOW.md` → "Models and usage").
+  local script (`PHOTO_WORKFLOW.md` → "Models and usage"). The generator runs on Codex GPT-6.2 Sol, low
+  effort, in its own thread, and sends its own photos to Mama. "Mama replied" runs on Claude Sonnet, and
+  the "no reply / stuck photo" notice on Claude Haiku.
+- **Never do build or troubleshooting work in a long-running Codex chat.** Each return re-reads the whole
+  history against the Codex limit that image generation needs. Use Claude Code or a fresh chat.
+- Sharim steps in only in the "Mama replied" thread. His message is final: record it at once with `approve`,
+  or `feedback … --category Sharim`, and never ask Mama again about what he decided.
 - The Photo Studio page (`photoshoots.html`) is the record and the fallback: it shows every version, note and
   approval, and has Retry. The WhatsApp flow uses its API, so keep both.
 - **Strict rule: WhatsApp messages go only to Mama US.** The recipient allowlist is root-owned

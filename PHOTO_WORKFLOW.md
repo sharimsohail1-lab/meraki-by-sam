@@ -6,7 +6,9 @@ are in `PHOTO_GENERATION.md`. The webhook and generation setup is in `PHOTOSHOOT
 
 ## Starting a chat (Sharim)
 
-Open a new T3 chat in this project and send one of these:
+Open a new T3 chat in this project and send one of these. New chats here start on Claude Sonnet, the
+project default. Keep it: don't switch an outfit chat to Codex, because Codex's limit is saved for photos.
+
 
 - `New outfit from Mama: <Outfit name>`. The chat finds her newest photos in WhatsApp.
 - `New outfit from Mama: <Outfit name>` with the photos attached. The chat uses the attached photos.
@@ -24,7 +26,7 @@ Sharim only steps in to set the SKU and price, and to publish.
 
 No new chats are created after that. Each later step posts in a chat that already exists:
 
-- Photos being made and sent: the chat bound to the front-photo task.
+- Photos being made and sent: "Meraki Photo Studio — generator" (the front-photo task's own chat).
 - Mama's replies: "Meraki Photo Studio — Mama replied".
 - "No reply in 8 hours": the chat where Sharim set up this workflow.
 
@@ -37,7 +39,7 @@ Each of these runs starts with a fresh memory. Archive the outfit chat once its 
 | 1 | Intake: save Mama's original photos | Outfit chat |
 | 2 | Ask Mama for the background and mood | Outfit chat |
 | 3 | Her answer → create the shoot (the model look rotates) | "Mama replied" task |
-| 4 | Front photo → Mama, with redos until she approves it | Codex "front photo" task + "Mama replied" task |
+| 4 | Front photo → Mama, with redos until she approves it | Codex "front photo" task (makes and sends it) + "Mama replied" task |
 | 5 | Front check: "Are the design, shoes and length right? Anything else?" | "Mama replied" task |
 | 6 | The other five photos → Mama, with redos until she approves them | Codex task + "Mama replied" task |
 | 7 | Finalize: Stock draft + `~/Meraki/images/<Outfit>/` | "Mama replied" task |
@@ -50,16 +52,20 @@ Each of these runs starts with a fresh memory. Archive the outfit chat once its 
 | Who | Role |
 |---|---|
 | **Mama** (WhatsApp contact "Mama US") | Sends the garment photos, chooses the background and mood, and reviews every photo. **Her explicit approval counts as owner approval** of that exact version. |
-| **Sharim** | Starts one chat per new outfit. Sets SKU and price, and publishes. |
+| **Sharim** | Starts one chat per new outfit. Sets SKU and price, and publishes. Can step in at any point in the "Mama replied" chat (see "Sharim steps in"). His decision is final. |
 | **Outfit T3 chat** (any provider) | Steps 1–2. It cannot generate images. |
 | **Reply watcher** (`meraki-whatsapp-watch` user service) | Local and free. While something is waiting on Mama, it checks her chat **every 2 minutes for the first 20 minutes** after our last message, then **every 5 minutes until 8 hours** after that message. It wakes the "Mama replied" task when she writes. If she hasn't replied after 8 hours, it stops checking that outfit and the "no reply from Mama" task tells Sharim in his chat. Each new message restarts both windows. To restart the 8-hour cutoff by hand, run `node scripts/whatsapp-review.mjs resume <id>`. It never sends anything. |
-| **T3 task "Meraki Photo Studio — Mama replied"** | Woken by the watcher, and by the generator's delivery handoff. Reads her new messages and applies steps 3–9. It never generates images, so it should not run on the Codex plan that image generation needs (see "Models and usage"). |
-| **T3 task "Meraki Photo Studio front photo"** (the generator) | Woken by the Photo Studio webhook. Generates each photo with Codex's built-in image generation, then hands delivery to the "Mama replied" thread. Runs on GPT-6.2 Sol, low effort. This is the only step that must use Codex. |
+| **T3 task "Meraki Photo Studio — Mama replied"** | Woken by the watcher, and by Sharim typing in its chat. Reads her new messages and applies steps 3–9. Runs on Claude Sonnet, low effort, never on Codex (see "Models and usage"). |
+| **T3 task "Meraki Photo Studio front photo"** (the generator) | Woken by the Photo Studio webhook. Generates each photo with Codex's built-in image generation, then sends it to Mama itself with `whatsapp-review.mjs send <shoot>`, its only WhatsApp command. Runs in its own chat on GPT-6.2 Sol, low effort, with a fresh session each run. This is the only step that uses Codex. |
+| **T3 task "no reply / stuck photo"** | Tells Sharim when Mama has been silent for 8 hours or a photo is stuck. Claude Haiku, low effort. |
 | **Photo Studio timer** (`meraki-photo-studio.timer`) | Local and free, every 2 minutes. Prepares task folders, and watches for a stuck generator: if a photo has waited 20 minutes it re-sends the webhook once; at 45 minutes it alerts Sharim (desktop notice plus the "no reply" chat). |
 | **Gemini browser** (`scripts/gemini-video.mjs`) | Local Chromium with its own profile (`~/.local/share/meraki-gemini-chromium`, port 9335), signed in to Sharim's Google account. The script drives it with fixed steps, so no AI model spends tokens on clicking. |
 | **Photo Studio** | The record: every version, Mama's feedback as notes, approvals, the generation queue, and **Save to Stock**. Sharim can watch or step in there at any time. |
 
 ## Hard rules
+
+- **Sharim's word is final.** If he decides something in the "Mama replied" chat, it overrides Mama's earlier
+  notes, and Mama is never asked about it again (see "Sharim steps in").
 
 - **WhatsApp goes to Mama US and no one else. This is a strict owner rule.**
   - The only allowed recipient is in the root-owned allowlist `/etc/meraki-photo-studio/whatsapp-recipient.json`.
@@ -176,7 +182,7 @@ The Codex task sends the front with the approved Urdu message. That send is reco
 `~/.local/share/meraki-photo-studio/<shoot>/whatsapp-log.json`, and running `send` again
 never resends a photo.
 
-**Handling a reply** (the "Mama replied" task, or a chat Sharim opens):
+**Handling a reply** (the "Mama replied" task):
 
 1. `node scripts/whatsapp-review.mjs replies <shoot>` returns her new messages and which shot and version each of our photos was.
 2. Read them (Urdu, Roman Urdu or English) and decide which kind of reply it is:
@@ -201,8 +207,10 @@ never resends a photo.
    | A change with no quote or number, when several photos are out | Ask once which photo she means, with the numbers 1–6. Don't apply it to several shots on a guess. |
    | A later message that contradicts an earlier note (for example heels, then flats) | The newest message wins. Write the feedback so it says it replaces the earlier note. |
    | Sharim or Mama: "chhor do", "leave it", "bas videos bana do" | Approve the newest version of every remaining shot and go to step 7. Don't ask her again. |
+   | Mama asks again about something Sharim already decided | Sharim's decision stands. Don't change it, and tell Sharim in one line. |
 
-   `FEEDBACK.md` lists notes oldest first and says the newest wins. The generator follows that.
+   `FEEDBACK.md` lists notes oldest first and says the newest wins. Notes in the category "Sharim" are
+   the owner's and override Mama's earlier notes. The generator follows that.
 3. `node scripts/whatsapp-review.mjs ack <shoot> <last-msgId-handled>`, so the same reply is never applied twice.
 4. Report to Sharim in two or three lines: what Mama said and what happens next.
 
@@ -291,6 +299,27 @@ Send **one** email with all six finalized photos (`01-front.jpg … 06-sleeves.j
   files are ready in `~/Meraki/images/<Outfit>/` and stop.
 - Then tell Sharim in one line: photos and videos sent, SKU and price still to set.
 
+## Sharim steps in
+
+Sharim steps in **only in the "Meraki Photo Studio — Mama replied" chat**. Not in the generator's chat or
+an outfit chat, and not by messaging Mama himself about photos.
+
+- Start the message with the outfit name, so it makes sense on its own. Each run starts with a fresh
+  memory. For example:
+  - `Golden Rose: approve all and finish`
+  - `Golden Rose side: flats, not heels`
+  - `Golden Rose: leave it, make the videos`
+- The task treats his message as final, overriding Mama's earlier notes:
+  - **Approval:** `approve` the newest version of each shot he names (or every remaining one).
+  - **A change:** write it in precise English and run
+    `node $ENV scripts/photoshoot-assist.mjs feedback <shoot> <shot> <file> --category Sharim`.
+    The same front rule applies: front feedback resets every shot.
+  - Record it **at once**, then carry on with the normal steps. If everything is now approved, that means
+    step 7, then 8 and 9, in the same run.
+- The newest decision wins, whoever made it. **Never ask Mama about something Sharim decided.**
+- If the message doesn't name an outfit and more than one is waiting, the task asks him which one.
+  It doesn't guess.
+
 ## Stuck or failed generation
 
 - The local timer re-sends the generator webhook once after 20 minutes, and alerts Sharim after 45.
@@ -303,12 +332,28 @@ Send **one** email with all six finalized photos (`01-front.jpg … 06-sleeves.j
 ## Models and usage
 
 Image generation is the scarce part: it can only run on the Codex (ChatGPT) plan, so nothing else should
-spend that plan's limit.
+spend that plan's limit. Each image costs about 2 points of the weekly Codex limit. One evening on Dec 15
+used 174% of the 5-hour limit, and most of it wasn't images: a long build chat re-reading 400k tokens,
+medium effort it inherited, and Terra (which shares the Codex limit) for replies.
 
 | Work | Runs on |
 |---|---|
-| Generating photos | Codex, GPT-6.2 Sol, low effort (required) |
-| Reading Mama's replies (Urdu and Roman Urdu), recording feedback, finalize, video garment text, email | A model on a different plan: Claude Sonnet is the recommendation. GPT-6.1 Terra is fine at low effort, but it shares the Codex limit. |
-| Watching WhatsApp, driving Gemini, sending files | Local scripts, no model |
+| Generating photos and sending them to Mama (`send`) | Codex GPT-6.2 Sol, low effort, own chat, fresh session each run (required) |
+| Mama's replies (Urdu and Roman Urdu), Sharim's decisions, feedback, finalize, video garment text, email | Claude Sonnet 5.5, low effort ("Mama replied") |
+| Outfit intake (steps 1–2) | Claude Sonnet, the project's default for new chats |
+| "No reply / stuck photo" notice | Claude Haiku 5.5, low effort |
+| Watching WhatsApp, the stuck-photo timer, driving Gemini, sending files | Local scripts, no model |
+
+- **Never do build or troubleshooting work in a long-running Codex chat.** Every return re-reads the
+  whole history, all of it against the limit photos need. Use Claude Code or a fresh chat, and keep
+  the generator's chat for the generator.
+- The generator's chat must stay on GPT-6.2 Sol, low effort. Its model comes from that chat's own
+  settings, so don't change them by hand or bind the task to another chat.
+- The generator sends photos itself, so delivery no longer needs a second Codex/Terra turn. Its prompt
+  allows only `whatsapp-review.mjs send <shoot>`, and that script checks the recipient and never resends.
+- Step 9's email: Claude agents in T3 have no Gmail connector, so the task tells Sharim the files are ready
+  in `~/Meraki/images/<Outfit>/`.
+- **Optional future test (not done):** run one shoot with the generator on GPT-6.1 Terra, low effort, and
+  compare photo quality and usage with Sol. Switch back if the garment detail is worse.
 
 Free DeepSeek models were too slow and misread Mama's Urdu, so don't use them for her replies.
