@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import { startTestServer } from './support/photoshoot-server.mjs';
-import { createAppClient, prepareStep, returnImage } from '../scripts/photoshoot-assist.mjs';
+import { addFeedback, createAppClient, prepareStep, returnImage } from '../scripts/photoshoot-assist.mjs';
 import { assistedStep } from '../lib/photoshoot-core.mjs';
 
 const server = await startTestServer();
@@ -57,6 +57,17 @@ let input='';process.stdin.on('data',c=>input+=c);process.stdin.on('end',()=>{if
   job=(await api('/api/db',{table:'photoshoot_jobs',action:'get',id})).data;
   assert.equal(assistedStep(job).shot,'side');
   assert.ok(assistedStep(job).attachments.some(a=>a.name==='accepted-front.webp'));
+  await addFeedback(id,'side','Mama: heels.',api);
+  const owner=await addFeedback(id,'side','Flats, not heels.',api,'Sharim');
+  assert.equal(owner.category,'Sharim');
+  await assert.rejects(()=>addFeedback(id,'side','x',api,'Someone'),/Unknown feedback category/);
+  job=(await api('/api/db',{table:'photoshoot_jobs',action:'get',id})).data;
+  assert.deepEqual(job.state.shots[1].feedback.map(f=>f.category),['Mama (WhatsApp)','Sharim']);
+  // FEEDBACK.md is written before attachments, which point at the local test server and are rejected here.
+  await prepareStep(job,root).catch(()=>{});
+  const notes=await readFile(path.join(root,id,'FEEDBACK.md'),'utf8');
+  assert.match(notes,/"Sharim" is the owner's own decision/);
+  assert.match(notes,/Sharim: Flats, not heels\./);
   await assert.rejects(()=>prepareStep({...prepareJob,revision:'../../outside'},root),/revision/);
   const pinApi=createAppClient({MERAKI_APP_URL:server.origin,MERAKI_ADMIN_PIN:'test-only-pin'});
   assert.equal((await pinApi('/api/db',{table:'photoshoot_jobs',action:'get',id})).data.id,id);
