@@ -238,7 +238,7 @@ export async function saveToStock(id, api) {
   const accepted = new Set(job.state.shots.map(s => s.accepted_id).filter(Boolean));
   const front = job.state.shots[0].accepted_id;
   const ok = !broken.length && [...accepted].every(v => mine.some(i => i.id === v && i.show_on_website)) && mine.some(i => i.id === front && i.is_primary);
-  return { id, productId, images:mine.length, heroIsFront:mine.some(i => i.id === front && i.is_primary), broken, verified:ok, note:'Unpublished draft. The owner sets SKU and price before publishing.' };
+  return { id, productId, sku:result.sku, images:mine.length, heroIsFront:mine.some(i => i.id === front && i.is_primary), broken, verified:ok, note:`Unpublished draft ${result.sku || ''}. The SKU is assigned automatically. The owner sets the price before publishing.` };
 }
 
 export async function finalizeLocal(id, api, imagesRoot = process.env.MERAKI_IMAGES_DIR || path.join(os.homedir(), 'Meraki/images')) {

@@ -41,7 +41,7 @@ async function command(action, data = {}) {
   try {
     const result = await api('/api/db', { table:'photoshoot_jobs', action, id:job.id, revision:job.revision, data });
     job = result.data; showError(''); render(); showDelivery(result); await recent();
-    if (result.saved) { $('notice').textContent = 'Accepted photos saved to Stock. Review the product and its photos there before publishing.'; $('notice').hidden = false; }
+    if (result.saved) { $('notice').textContent = `Accepted photos saved to Stock${result.sku ? ` as ${result.sku}` : ''}. Review the product and its photos there, and set the price before publishing.`; $('notice').hidden = false; }
     if (action === 'approve' && data.shot === 'front' && result.t3 === 'sent') { $('notice').textContent = 'Front photo accepted. T3 was notified to start the remaining shots.'; $('notice').hidden = false; }
     if (action === 'cancel') { $('notice').textContent = 'Shoot cancelled and removed from your list.'; $('notice').hidden = false; }
   } catch (error) { showError(error); await refresh().catch(() => {}); }
