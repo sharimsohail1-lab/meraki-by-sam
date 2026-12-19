@@ -3,8 +3,8 @@ import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 process.env.MERAKI_ASSIST_OUTPUT = await mkdtemp(path.join(os.tmpdir(), 'wa-test-'));
-const { reviewBatch, captionFor, companionIntro, intakeId, lookQuestion, LOOK_CHOICES, activeLogs, logStates, nextWhatsAppCheck } = await import('../scripts/whatsapp-review.mjs');
-const { nextModelLook, MODEL_ROTATION } = await import('../scripts/photoshoot-assist.mjs');
+const { reviewBatch, captionFor, companionIntro, intakeId, intakeDone, readLog, lookQuestion, LOOK_CHOICES, activeLogs, logStates, nextWhatsAppCheck } = await import('../scripts/whatsapp-review.mjs');
+const { nextModelLook, MODEL_ROTATION, stuckChecks, STUCK_RETRY_AFTER, STUCK_ALERT_AFTER } = await import('../scripts/photoshoot-assist.mjs');
 const { LOOK_OPTIONS, shotPrompt, newState } = await import('../lib/photoshoot-core.mjs');
 
 const v = id => ({ id, image:{ url:'x' } });
@@ -74,3 +74,41 @@ assert.equal(nextWhatsAppCheck([review], now + 20 * minute), now + 25 * minute);
 const followUp = { ...review, lastSentAt:now + 21 * minute };
 assert.equal(nextWhatsAppCheck([review, followUp], now + 20 * minute), now + 23 * minute);
 assert.equal(nextWhatsAppCheck([{ ...review, state:'expired' }], now), Infinity);
+
+// Closing an intake links it to the shoot without overwriting the shoot's own log.
+const shootId = '00000000-0000-4000-8000-000000000001';
+await put('intake-fix-test', { processedThrough:'q1', texts:[{ kind:'look', msgId:'q1', at:new Date(now).toISOString() }] });
+await put(shootId, { processedThrough:'p9', texts:[{ kind:'photo', msgId:'p9', at:new Date(now).toISOString() }] });
+await intakeDone('Fix Test', shootId);
+const intake = await readLog('intake-fix-test'), shootLog = await readLog(shootId);
+assert.equal(intake.shootId, 'intake-fix-test');
+assert.equal(intake.linkedShootId, shootId);
+assert.ok(intake.closed);
+assert.equal(shootLog.texts.length, 1);
+assert.equal(shootLog.processedThrough, 'p9');
+
+// A generate step that never moves is retried once, then reported once.
+const waitingJob = { id:'j1', name:'Rose', t3Enabled:true, updated_at:new Date(now).toISOString(),
+  state:{ ...newState({ references:[], workflow:'assisted' }) } };
+let s1 = stuckChecks([waitingJob], {}, now + minute);
+assert.deepEqual([s1.retry, s1.alert], [[], []]);
+s1 = stuckChecks([waitingJob], s1.memory, now + STUCK_RETRY_AFTER);
+assert.deepEqual(s1.retry, ['j1']);
+s1 = stuckChecks([waitingJob], s1.memory, now + STUCK_ALERT_AFTER);
+assert.deepEqual([s1.retry, s1.alert.map(a => a.shot)], [[], ['front']]);
+s1 = stuckChecks([waitingJob], s1.memory, now + 2 * STUCK_ALERT_AFTER);
+assert.deepEqual([s1.retry, s1.alert], [[], []]);
+assert.deepEqual(stuckChecks([{ ...waitingJob, updated_at:new Date(now - 2 * day).toISOString() }], {}, now).memory, {});
+assert.deepEqual(stuckChecks([{ ...waitingJob, t3Enabled:false }], {}, now + STUCK_ALERT_AFTER).retry, []);
+
+// Gemini video prompts fill in the outfit and garment, and remakes never reuse a file name.
+const { buildPrompt, videoName, STYLES } = await import('../scripts/gemini-video.mjs');
+const { readFile: readText } = await import('node:fs/promises');
+for (const style of Object.keys(STYLES)) {
+  const prompt = buildPrompt(await readText(new URL(`../video-prompts/${style}.txt`, import.meta.url), 'utf8'), 'Golden Rose', 'A gold kameez with pink florals and gold cutwork cuffs.');
+  assert.ok(!/\{\{/.test(prompt) && prompt.includes('Golden Rose') && prompt.includes('gold cutwork cuffs'));
+  assert.equal(STYLES[style].refs.length, 3);
+}
+assert.throws(() => buildPrompt('{{GARMENT}}', 'X', 'short'));
+assert.equal(videoName('Golden Rose', 'editorial-cuts', []), 'golden-rose-editorial-cuts.mp4');
+assert.equal(videoName('Golden Rose', 'editorial-cuts', ['golden-rose-editorial-cuts.mp4']), 'golden-rose-editorial-cuts-v2.mp4');

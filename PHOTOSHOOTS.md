@@ -13,18 +13,33 @@ live flow.
 
 1. A saved Photo Studio change POSTs `photoshoot.ready` to `MERAKI_T3_WEBHOOK_URL`.
 2. That wakes the T3 scheduled task **"Meraki Photo Studio front photo"**. It
-   runs on the Codex provider, starts a fresh session each time, and is bound to
-   the owner's Photo Studio thread.
-3. The task reads `pending-t3`, generates the image with Codex's built-in image
-   generation, and returns it through `photoshoot-assist.mjs return`.
-4. The task then runs `whatsapp-review.mjs send`, which sends the photo to Mama on
-   WhatsApp for review. Her replies are picked up by a local watcher and applied by the "Mama replied" T3 task. The full
-   intake → review → Stock → local folder procedure is in `PHOTO_WORKFLOW.md`.
+   runs on Codex GPT-6.2 Sol, low effort, in its own chat ("Meraki Photo Studio —
+   generator"), with a fresh session each time. Never bind it to a working chat:
+   it takes that chat's model, effort and history.
+3. The task reads `pending-t3` first and ends in one line if nothing is waiting.
+   Otherwise it generates the image with Codex's built-in image generation and
+   returns it through `photoshoot-assist.mjs return`.
+4. It then runs `whatsapp-review.mjs send <shoot>` once to send the photo to Mama
+   on WhatsApp. That is its only WhatsApp command, and the script enforces the
+   recipient allowlist and never resends. Her replies are picked up by a local
+   watcher and applied by the "Mama replied" T3 task (Claude Sonnet). The full
+   intake → review → Stock → local folder → videos → email procedure is in
+   `PHOTO_WORKFLOW.md`.
+5. Webhooks for the same shoot within a few minutes are merged into one run
+   (T3 coalesce key `shootId`). The local timer re-sends a stalled webhook once
+   after 20 minutes and alerts Sharim after 45 (`stuckChecks` in
+   `photoshoot-assist.mjs`).
+
+Videos are made afterwards in the Gemini web app by `scripts/gemini-video.mjs`,
+from the finalized photos. Gemini never makes photos.
 
 Every generated image and correction counts against the owner's **Codex
 subscription limits**, and so does the agent work around it (reading files and
-inspecting references). To reduce usage, change the provider or model that the
-scheduled task runs on, or cut down on correction rounds. Don't add an API
+inspecting references). Keep that task on image generation and its one `send`.
+Reply handling, finalize, videos and email run in the "Mama replied" task on
+Claude (see `PHOTO_WORKFLOW.md` → "Models and usage"). Never do build or
+troubleshooting work in a long-running Codex chat.
+To reduce usage further, cut down on correction rounds. Don't add an API
 provider. Changing the task's provider needs a test of one front image first, to
 confirm that only one dispatch runs per webhook.
 
@@ -50,7 +65,9 @@ acknowledgement before a flagged image can be accepted.
 
 **Save accepted photos to Stock** uses the shoot name and lets the operator
 review the draft product description. A standalone shoot creates an unpublished
-Stock item with price 0. The front becomes the model hero and the other
+Stock item with price 0 and the next SKU from the app's numbering (`lib/sku.mjs`,
+full suit, for example `MRK-FS-26-031`). An older draft still carrying an `AI-…`
+placeholder gets a real SKU the next time it is saved, if it was never published. The front becomes the model hero and the other
 accepted photos are ordered gallery images, ready to appear after publication.
 When adding to an existing product, its description, hero and publication
 settings are preserved and imported photos start hidden. Individual uploads

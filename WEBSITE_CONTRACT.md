@@ -13,6 +13,9 @@ Ownership: **App** means this repo writes or defines it. **Website** means the W
   `products.website_published_at` sit alongside it.
 - `products.is_archived = true` means never public.
 - `products.price` (INTEGER, whole dollars) is the canonical regular price. The name is stable.
+- `products.sku` (`MRK-<type>-[<season>]<yy>-NNN`) is the product's identity for the Website's Meta pixel,
+  the AI shopping feed (`content_ids`) and `inquiry_items.product_sku`. The App allocates it and never
+  changes it after first publish. Photo Studio upgrades only never-published drafts' old `AI-…` placeholders.
 - Images: `product_images` (bucket `product-images`) with `show_on_website`, `is_primary`,
   `sort_order`, and `variants` keyed by longest side (`"560"`, `"960"`, `"1400"` → `{ storage_key, public_url }`).
   A width is absent when the master was smaller than it.

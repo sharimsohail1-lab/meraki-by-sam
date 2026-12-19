@@ -10,7 +10,8 @@
     "test:photoshoots:chatgpt": "node tests/photoshoots.chatgpt.mjs",
     "photoshoot:assist": "node scripts/photoshoot-assist.mjs",
     "test:whatsapp": "node tests/whatsapp-review.test.mjs",
-    "whatsapp:review": "node scripts/whatsapp-review.mjs"
+    "whatsapp:review": "node scripts/whatsapp-review.mjs",
+    "gemini:video": "node scripts/gemini-video.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

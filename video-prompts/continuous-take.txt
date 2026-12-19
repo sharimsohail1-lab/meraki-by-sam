@@ -1,0 +1,10 @@
+Create one 10-second 9:16 luxury Pakistani fashion video for {{OUTFIT}} in a single continuous shot. Use the first attached image, the standing front photo, as the only scene, pose starting point and model anchor. The second image shows the correct hem, trousers and footwear. The third shows the correct sleeve and cuff construction. Use those last two only as garment detail references within the same shot.
+
+Keep the same adult model, face, skin tone, hair, makeup, jewelry, proportions, setting, light direction, color and footwear. {{GARMENT}} Preserve the modest neckline, the drape and the actual back design. Let the fabric and embroidery catch soft moving highlights while her face stays naturally matte.
+
+0–2 seconds. Begin full-length, framed from head to shoes. The model shifts her weight softly with a natural, poised expression.
+2–5 seconds. The model takes one small step forward while the camera glides down smoothly from the embroidery to the hem and shoes. Keep proportions and camera distance natural.
+5–8 seconds. She shifts back one small step as the camera glides upward through the cuffs and neckline. Keep the garment sharply readable while the fabric settles.
+8–10 seconds. Ease back to the original full-length composition and hold for the last half-second.
+
+Use one uninterrupted take with no edits, transitions, angle jumps or morphing. Keep lighting and exposure steady. Avoid runway strutting, excessive fabric motion, lens distortion and fades. Add no text, logos or captions. Render silent.

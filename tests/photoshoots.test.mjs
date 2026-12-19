@@ -209,6 +209,36 @@ test('owner approval, targeted feedback, version history and idempotent product 
   assert.ok(row.state.shots.every(s=>!s.accepted_id&&s.status==='pending'));
   assert.equal(row.state.shots[0].versions.length,1);
 });
+test('save to Stock allocates the next MRK SKU and upgrades unpublished AI- drafts only', async () => {
+  const yy=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'2-digit'}).format(new Date());
+  const prefix=`MRK-FS-${yy}`;
+  await db.pg.query("INSERT INTO products (id,sku,name,website_status) VALUES ($1,$2,'Existing','published'),($3,$4,'Other prefix','published'),($5,$6,'Malformed','published')",
+    [randomUUID(),`${prefix}-041`,randomUUID(),`MRK-FS-EID${yy}-090`,randomUUID(),`${prefix}-x`]);
+  async function savedShoot() {
+    let row=await create();
+    const v=version(row.id);
+    row=(await request('import',{id:row.id,revision:row.revision,data:{shot:'front',version:v}})).data;
+    return (await request('approve',{id:row.id,revision:row.revision,data:{shot:'front',version_id:v.id,confirm_issues:true}})).data;
+  }
+  let row=await savedShoot();
+  const saved=await request('save',{id:row.id,revision:row.revision,data:{description:'A rose outfit.'}});
+  assert.equal(saved.status,200);
+  assert.equal(saved.sku,`${prefix}-042`);
+  const product=(await db.pg.query('SELECT sku,garment_type,price FROM products WHERE id=$1',[row.id])).rows[0];
+  assert.deepEqual(product,{sku:`${prefix}-042`,garment_type:'full-suit',price:0});
+  const again=await request('save',{id:row.id,revision:saved.data.revision});
+  assert.equal(again.sku,`${prefix}-042`);
+
+  row=await savedShoot();
+  await db.pg.query("INSERT INTO products (id,sku,name,price,website_status,status) VALUES ($1,$2,$3,0,'draft','available')",[row.id,`AI-${row.id}`,row.name]);
+  const upgraded=await request('save',{id:row.id,revision:row.revision});
+  assert.equal(upgraded.sku,`${prefix}-043`);
+
+  row=await savedShoot();
+  await db.pg.query("INSERT INTO products (id,sku,name,price,website_status,status) VALUES ($1,$2,$3,10,'published','available')",[row.id,`AI-${row.id}`,row.name]);
+  const published=await request('save',{id:row.id,revision:row.revision});
+  assert.equal(published.sku,`AI-${row.id}`);
+});
 function workerHarness({ reviews = ['pass'], failReview = false, questions = [] } = {}) {
   const id=randomUUID(); let calls=0;
   const job={ id, revision:1, lease_token:'lease', state:newState({ references:[reference(id),reference(id,'back')] }) };
