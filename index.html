@@ -11863,38 +11863,17 @@ function goToStep(n) {
 }
 
 // ─── SKU ALLOCATION ───────────────────────────────────────────────────────────
-// A SKU is `<prefix>-<3-digit sequence>`, where the prefix encodes garment type,
-// season and year — e.g. MRK-FS-EID26-007. The sequence is therefore namespaced
-// per prefix, and must be derived from the highest existing sequence FOR THAT
-// PREFIX. It was previously derived from inventory.length, a global count across
-// every prefix that also shrinks when a product is deleted, so it regularly
-// produced a number already in use and the insert failed on the unique index.
-
-function _skuPrefix() {
-  const typeCode = { 'full-suit': 'FS', 'kameez': 'KZ', 'lehenga': 'LH', 'dupatta': 'DP', 'other': 'OT' }[garmentType] || 'OT';
-  const year = new Date().getFullYear().toString().slice(-2);
-  const seasonCode = intakeSeason ? ({ 'eid': 'EID', 'wedding': 'WED', 'summer': 'SUM', 'winter': 'WIN', 'casual': 'CAS', 'formal': 'FOR' }[intakeSeason] || null) : null;
-  return seasonCode ? `MRK-${typeCode}-${seasonCode}${year}` : `MRK-${typeCode}-${year}`;
+// The scheme (prefix + highest-sequence-per-prefix) lives in lib/sku.mjs so
+// Photo Studio's Save to Stock allocates SKUs exactly the same way.
+let _skuLibPromise = null;
+function _skuLib() {
+  if (!_skuLibPromise) _skuLibPromise = import('./lib/sku.mjs').catch(e => { _skuLibPromise = null; throw e; });
+  return _skuLibPromise;
 }
 
-// Highest sequence in use for `prefix`, given a list of SKU strings.
-// Malformed suffixes are ignored for the maximum but returned so they can be logged.
-function _highestSkuSeq(skus, prefix) {
-  let max = 0;
-  const malformed = [];
-  for (const raw of skus) {
-    if (typeof raw !== 'string') continue;
-    const sku = raw.trim();
-    if (!sku.startsWith(prefix + '-')) continue;
-    const suffix = sku.slice(prefix.length + 1);
-    if (/^\d+$/.test(suffix)) {
-      const n = parseInt(suffix, 10);
-      if (n > max) max = n;
-    } else {
-      malformed.push(sku);
-    }
-  }
-  return { max, malformed };
+async function _skuPrefix() {
+  const { skuPrefix } = await _skuLib();
+  return skuPrefix({ garmentType, season: intakeSeason });
 }
 
 // Allocates the next free SKU for the current garment type / season.
@@ -11903,7 +11882,8 @@ function _highestSkuSeq(skus, prefix) {
 // selected, so the payload stays small.
 // `taken` lets a retry exclude a value the database just rejected.
 async function allocateNextSku(taken) {
-  const prefix = _skuPrefix();
+  const { nextSku } = await _skuLib();
+  const prefix = await _skuPrefix();
   let skus = [];
   try {
     const rows = await db('select', 'products', { columns: 'sku' });
@@ -11916,20 +11896,17 @@ async function allocateNextSku(taken) {
   }
   if (taken && taken.length) skus = skus.concat(taken);
 
-  const { max, malformed } = _highestSkuSeq(skus, prefix);
+  const { sku: next, max, malformed } = nextSku(skus, prefix);
   if (malformed.length) console.warn('[SKU] ignoring malformed SKUs for', prefix, ':', malformed.join(', '));
-
-  const next = prefix + '-' + String(max + 1).padStart(3, '0');
   console.log('[SKU] allocated', next, '| prefix:', prefix, '| highest existing:', max, '| scanned:', skus.length);
   return next;
 }
 
 // Preview only — shown during analysis before the product is saved. The
 // authoritative SKU is allocated again immediately before insert.
-function generateSKU() {
-  const prefix = _skuPrefix();
-  const { max } = _highestSkuSeq(inventory.map(p => p.sku), prefix);
-  return prefix + '-' + String(max + 1).padStart(3, '0');
+async function generateSKU() {
+  const { nextSku } = await _skuLib();
+  return nextSku(inventory.map(p => p.sku), await _skuPrefix()).sku;
 }
 
 async function analyzePhoto() {
@@ -12142,7 +12119,7 @@ Return only the JSON object. No explanation, no markdown fences.` }
 
     _stage = 'state-update';
     console.log('MERAKI_ANALYSIS_STAGE: state-update');
-    const sku = generateSKU();
+    const sku = await generateSKU();
     const primaryPhoto = uploadedPhotos['front']?.dataUrl || uploadedPhotos[Object.keys(uploadedPhotos)[0]]?.dataUrl || null;
     console.log('primaryPhoto defined:', !!primaryPhoto, '| length:', primaryPhoto?.length);
     currentAnalysis = { sku, ...parsed, shareBlurb: parsed.shareBlurb || null, _uploadedPhotoB64: primaryPhoto };

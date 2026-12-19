@@ -22,7 +22,7 @@ That one message is the only one Sharim needs to send. After it, everything runs
 - When every photo is approved, the Stock draft, the local folder, both videos and the email to Saima
   are done automatically.
 
-Sharim only steps in to set the SKU and price, and to publish.
+Sharim only steps in to set the price and publish. Save to Stock assigns the SKU automatically (the app's `MRK-FS-<yy>-NNN` numbering).
 
 No new chats are created after that. Each later step posts in a chat that already exists:
 
@@ -45,14 +45,14 @@ Each of these runs starts with a fresh memory. Archive the outfit chat once its 
 | 7 | Finalize: Stock draft + `~/Meraki/images/<Outfit>/` | "Mama replied" task |
 | 8 | Two videos in Gemini → Mama (no choice asked) | "Mama replied" task, with `scripts/gemini-video.mjs` |
 | 9 | Email Saima the six photos and the videos | "Mama replied" task |
-| 10 | SKU, price, publish | Sharim |
+| 10 | Price, publish | Sharim |
 
 ## Who does what
 
 | Who | Role |
 |---|---|
 | **Mama** (WhatsApp contact "Mama US") | Sends the garment photos, chooses the background and mood, and reviews every photo. **Her explicit approval counts as owner approval** of that exact version. |
-| **Sharim** | Starts one chat per new outfit. Sets SKU and price, and publishes. Can step in at any point in the "Mama replied" chat (see "Sharim steps in"). His decision is final. |
+| **Sharim** | Starts one chat per new outfit. Sets the price and publishes. Can step in at any point in the "Mama replied" chat (see "Sharim steps in"). His decision is final. |
 | **Outfit T3 chat** (any provider) | Steps 1–2. It cannot generate images. |
 | **Reply watcher** (`meraki-whatsapp-watch` user service) | Local and free. While something is waiting on Mama, it checks her chat **every 2 minutes for the first 20 minutes** after our last message, then **every 5 minutes until 8 hours** after that message. It wakes the "Mama replied" task when she writes. If she hasn't replied after 8 hours, it stops checking that outfit and the "no reply from Mama" task tells Sharim in his chat. Each new message restarts both windows. To restart the 8-hour cutoff by hand, run `node scripts/whatsapp-review.mjs resume <id>`. It never sends anything. |
 | **T3 task "Meraki Photo Studio — Mama replied"** | Woken by the watcher, and by Sharim typing in its chat. Reads her new messages and applies steps 3–9. Runs on Claude Sonnet, low effort, never on Codex (see "Models and usage"). |
@@ -248,7 +248,7 @@ This catches late feedback before five more photos are made.
    - Any replaced file is backed up first to `~/Meraki/backups/<Outfit>-<timestamp>/`.
    - The originals are already in `originals/`.
 3. `node scripts/whatsapp-review.mjs close <shoot>`. The watcher stops checking for this outfit.
-4. Tell Sharim the draft is ready, and that he needs to set the SKU (currently `AI-…`) and price, then publish.
+4. Tell Sharim the draft `<SKU>` (printed by `save-stock`) is ready and needs a price, then publish.
 5. Go straight on to step 8. Don't ask Mama anything.
 
 **If a finalized photo changes later**, approve the new version, then run `save-stock` and `finalize-local` again.
@@ -297,7 +297,7 @@ Send **one** email with all six finalized photos (`01-front.jpg … 06-sleeves.j
 - Subject: `<Outfit> photos and videos`. A short, warm body naming the outfit and the two video styles. Sign it "Sharim".
 - Use the Gmail connector of the agent running the task. If it has none, or the email fails, tell Sharim the
   files are ready in `~/Meraki/images/<Outfit>/` and stop.
-- Then tell Sharim in one line: photos and videos sent, SKU and price still to set.
+- Then tell Sharim in one line: photos and videos sent, price still to set.
 
 ## Sharim steps in
 
