@@ -1,7 +1,7 @@
 # Photo workflow: WhatsApp review → Photo Studio → Stock → local folder
 
-This is the standard for every outfit. Every T3 chat that works on photos follows it
-step by step. Photo rules (garment fidelity, neckline, poses, shoes, corrections)
+This is the standard for every outfit. Apply any changes recorded at intake to that
+shoot only. Photo rules (garment fidelity, neckline, poses, shoes, corrections)
 are in `PHOTO_GENERATION.md`. The webhook and generation setup is in `PHOTOSHOOTS.md`.
 
 ## Starting a chat (Sharim)
@@ -30,9 +30,10 @@ No new chats are created after that. Each later step posts in a chat that alread
 - Mama's replies: "Meraki Photo Studio — Mama replied".
 - "No reply in 8 hours": the chat where Sharim set up this workflow.
 
-Each of these runs starts with a fresh memory. Archive the outfit chat once its question is sent.
+Each of these runs starts with a fresh memory. Archive the outfit chat once its question is sent
+or the continuation is recorded and handed off.
 
-## Order (every outfit)
+## Default order
 
 | # | Step | Who / what runs it |
 |---|---|---|
@@ -128,9 +129,32 @@ systemctl --user is-active meraki-whatsapp-watch   # the reply watcher must be a
 1. Get the photos into `~/Meraki/images/<Outfit name>/originals/` in one of two ways:
    - **Photos attached to the chat.** Copy them there as `01-original.jpg`, `02-original.jpg`, and so on, and write `source.json` (`{"from":"T3 chat attachments", ...}`).
    - **No photos attached.** Run `node scripts/whatsapp-review.mjs images 20`. Choose this outfit's photos: normally the newest consecutive batch from Mama. If where the batch starts or ends is unclear, ask Sharim. Don't guess. Then run `node scripts/whatsapp-review.mjs download "<Outfit name>" <msgId> …`.
-2. Continue with step 2 in the same chat.
+2. Before asking a question or starting generation, review the opening request, attached photos,
+   existing Photo Studio versions and approvals for the outfit, and any relevant messages in Mama's
+   verified chat. Separate confirmed decisions from details still open. A reference photo can establish
+   the look without establishing approval of a different Photo Studio version.
+3. If the opening context affects this shoot, write a short `shoot-notes.txt` in
+   `~/Meraki/images/<Outfit name>/`. Record the source of the context, exact approved photos or versions,
+   chosen model and setting, which shots to make, any steps to skip, and what Mama has already been told.
+   Record what is still awaiting approval. When the context supplies no changes, continue with step 2.
+4. If Sharim asks to continue the outfit, check for its existing shoot and resume from its verified
+   stage. A new `create` dispatches a front immediately. Before calling it, resolve how existing
+   approvals will be represented in Photo Studio. Get Sharim's decision if the existing photos cannot
+   be carried forward without regenerating a front. Record any authorized approval against the exact
+   current version. If fewer companion shots are requested, use **Skip this shot** on the unused slots
+   before approving the front, so the generator queues only the requested shots.
+
+The outfit chat and reply task read these notes before acting on that outfit. For a new shoot, pass the
+notes to `create` through `--notes-file` so the generator receives the relevant references and directions.
+Once the Photo Studio shoot exists, add its ID to the notes. The reply task uses the name and ID from
+`status` to find and verify the handoff. Carry it through generation, review, and video for that shoot
+only. A later outfit starts with its own context.
 
 ## 2. Ask Mama for the background and mood (outfit chat)
+
+If Mama has already chosen the look, or Sharim has confirmed the look to match for this shoot, use
+that decision and continue from the verified stage. Use the question below when the look still needs
+her input.
 
 `node scripts/whatsapp-review.mjs ask-look "<Outfit name>"` sends this once:
 
@@ -172,7 +196,11 @@ The watcher picks up her answer and hands it to step 3.
      --background "<…>" --mood "<…>" [--notes-file <file>]
    ```
 
-4. `node scripts/whatsapp-review.mjs intake-done "<Outfit name>" <shoot>`, then `ack intake-<slug> <msgId>`.
+   If intake already established the look and a new shoot is appropriate, use that look and the saved
+   notes here. The outfit chat can start it from this step.
+
+4. If a background question was logged, run
+   `node scripts/whatsapp-review.mjs intake-done "<Outfit name>" <shoot>`, then `ack intake-<slug> <msgId>`.
 
 The webhook wakes the Codex task, which makes the front and sends it to Mama.
 
@@ -183,6 +211,12 @@ The Codex task sends the front with the approved Urdu message. That send is reco
 never resends a photo.
 
 **Handling a reply** (the "Mama replied" task):
+
+For a continuation, read `shoot-notes.txt` if present and check the current Photo Studio versions
+against what was sent in WhatsApp. An answer to an earlier photo belongs to that version. Carry
+forward applicable feedback to pending shots and preserve Sharim's recorded approvals. If Mama asks
+what to review, briefly explain in Urdu which new photos are pending or ready, using `ask` for the
+clarification. Her approval applies to the new photos she has received and clearly approved.
 
 1. `node scripts/whatsapp-review.mjs replies <shoot>` returns her new messages and which shot and version each of our photos was.
 2. Read them (Urdu, Roman Urdu or English) and decide which kind of reply it is:
@@ -258,6 +292,10 @@ Stock and the local folder must always match (see `PHOTO_GENERATION.md` → "Fin
 
 Gemini makes two 10-second 9:16 videos from the finalized photos. `scripts/gemini-video.mjs` drives the
 Gemini web app with fixed steps, so the agent doesn't click through it.
+
+For a shoot with a reduced photo set, check the finalized files against the table below before running
+Gemini. Pass only the style names with all three references to `make`. If neither has its full set,
+report the missing references to Sharim. Carry any video direction recorded for this shoot into its brief.
 
 | Style | References, in order | What it is |
 |---|---|---|
