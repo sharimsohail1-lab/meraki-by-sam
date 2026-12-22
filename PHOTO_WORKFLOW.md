@@ -144,13 +144,21 @@ systemctl --user is-active meraki-whatsapp-watch   # the reply watcher must be a
    current version. If fewer companion shots are requested, use **Skip this shot** on the unused slots
    before approving the front, so the generator queues only the requested shots.
 
+   **Which kind of start is it?** Check before anything else, and ask Sharim if it isn't clear:
+
+   | Mama sends | What to do |
+   |---|---|
+   | Photos of the outfit, on a model or not (**the usual case**) | Follow the default order: ask for the background and mood, new model from the rotation, six photos. |
+   | A finished picture she generated herself (**the exception**, as with the Black and Gold Embroidered Suit) | Match her model and room, and skip the background and mood question. Make only the extra poses Sharim asks for. Her picture can join the final set. Ask for a real photo of the outfit too: a generated picture can have garment details wrong. If there isn't one, Sharim decides whether her picture is the garment reference. |
+
+   What changes for the exception applies to that shoot only.
 5. Before `create`, compare the planned shots with what the source photos show, and settle every gap now:
    - **Back:** if no photo shows it, ask Mama once for one. A note such as "the back is plain" isn't enough,
      because the back shot needs a rear photo. If she has none, use **Skip this shot** on it before the
      front is approved. Otherwise it stops the queue partway through.
    - **Neckline and embroidery:** if the neckline is small in the source photo, ask Mama for a close photo of
      it in the same message.
-   - **A styled photo from Mama:** decide whether it joins the final set (see step 7), and save every one she
+   - **A picture Mama generated herself:** decide whether it joins the final set (see step 7), and save every one she
      sent. If WhatsApp won't download one, ask Sharim to attach it at intake, not at the end.
    - Write the resulting shot list in `shoot-notes.txt`, with a different pose, camera position and part of
      the room for each shot.
@@ -292,7 +300,7 @@ This catches late feedback before five more photos are made.
 2. `node $ENV scripts/photoshoot-assist.mjs finalize-local <shoot>` writes `~/Meraki/images/<Outfit>/01-front.jpg … 06-sleeves.jpg` and `versions.json`.
    - Any replaced file is backed up first to `~/Meraki/backups/<Outfit>-<timestamp>/`.
    - The originals are already in `originals/`.
-3. If Mama's own styled photo is part of the set, add it to Stock and save it locally as
+3. Only if Mama generated a picture herself and it is part of the set, add it to Stock and save it locally as
    `07-mama-original-logo-free.png`. Retouch only the area under the logo and keep every other pixel of her
    photo. Add it to `versions.json` with its Stock image ID. `finalize-local` rewrites that file from the
    Photo Studio shots only, so add the entry again after each run.
@@ -356,8 +364,11 @@ stages everything and stops before Send. Close the staged tabs afterwards.
 
 ## 9. Email Saima
 
-The package is **one** email with every finalized photo and every distinct video. The Black and Gold
-Embroidered Suit (Dec 21) is the model to follow:
+The package is **one** email with every finalized photo and every distinct video. A usual shoot sends all six
+photos, `01-front.jpg … 06-sleeves.jpg`, then the videos.
+
+The Black and Gold Embroidered Suit (Dec 21) was an exception, because Mama had generated a picture herself.
+It is the example for a reduced set:
 
 | Order | File | Shows |
 |---|---|---|
@@ -365,10 +376,10 @@ Embroidered Suit (Dec 21) is the model to follow:
 | 2 | `02-side.jpg` | A different pose and part of the room (seated, reading) |
 | 3 | `03-neckline.jpg` | Neckline and embroidery, close |
 | 4 | `05-bottom.jpg` | Full length from another angle, both shoes visible |
-| 5 | `07-mama-original-logo-free.png` | Mama's own photo without the logo, if she sent one |
+| 5 | `07-mama-original-logo-free.png` | The picture Mama generated, without the logo |
 | 6 | the videos | One continuous take, one with cuts |
 
-A shoot with a back or sleeve photo includes those too, in number order. Leave out skipped shots, older
+Always keep the photos in number order. Leave out skipped shots, older
 versions, drafts and repeated videos.
 
 1. Copy the files into `~/Meraki/images/<Outfit>/email-to-mama/`. Copy them, don't move them. Clear out

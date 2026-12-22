@@ -95,6 +95,7 @@ just one of them.
 
 ### Black and Gold Embroidered Suit · lessons
 
+- This shoot was an exception: Mama generated the source picture herself instead of sending photos of the outfit. Matching her model and room, and using her picture as the garment reference, applied to this outfit only.
 - The front was approved with its small open neckline slit filled in black. The seated photo and the reading video repeated it, while the neckline crop and Mama's original show it open. Check the opening on the front first.
 - Six generated neckline drafts across three runs enlarged the beads and redrew the leaves. The exact crop of Mama's original was the answer, and could have been used after the first failed repair.
 - The first two side photos repeated the front's mirror, console and rightward gaze. Plan the camera position, eye line and part of the room for the whole set before making the second photo.
