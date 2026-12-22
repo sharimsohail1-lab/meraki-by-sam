@@ -7,6 +7,10 @@ Read this guide alongside the shoot's saved feedback and original photos before 
 - Keep cleavage fully covered in every Meraki photo, including neckline close-ups, angled views, and poses in motion. Match the original neckline shape and trim without deepening the opening.
 - If the garment needs extra coverage, style a discreet, opaque, color-matched underlayer as a separate piece. Keep the actual neckline edge, embroidery, and garment construction visible. Check coverage at full size before returning each candidate.
 
+- Covering the chest never means closing the neckline. If the source photo shows a narrow open slit, keep it open, with skin or the underlayer visible in it as in the source. Don't fill it with the garment's black (or any garment color) and don't bridge it with trim.
+- Compare the neckline of the **front** with the source at full size before sending it: opening, trim, and the size and position of beads and drops. Every later photo and video copies the front, so a neckline mistake there spreads through the whole set.
+- For a neckline or embroidery close-up, use a tight crop of the original as the edit base, and leave the generated front out of the inputs. If the first repair still redraws the stitching, stop generating and offer the exact crop of the original as the photo. If that crop is under about 700 px wide it will look soft at 1080 × 1920, so ask for a closer source photo as well.
+
 ## Posing, expression, camera and shoes
 
 - Use a different model for every outfit. Give her a new face and identity, never one from an earlier shoot. Keep her consistent across the six photos of that outfit only. Only use an earlier shoot's model if Mama asks for that model by name.
@@ -47,7 +51,7 @@ Submit the description with the front photo so it can be reviewed at Stock save.
 ## Finalized photos: Stock and local folder
 
 `photoshoot-assist.mjs save-stock` and `finalize-local` carry out the steps below.
-See `PHOTO_WORKFLOW.md` step 5.
+See `PHOTO_WORKFLOW.md` step 7.
 
 Stock and the owner's local folder always hold the same finalized set. Update
 both whenever a photo is finalized or a finalized photo changes. Never update
@@ -88,5 +92,14 @@ just one of them.
 
 - Mama asked for gold heels for this outfit. A later automatic note suggested champagne khussa flats, and both reached the generator. When notes conflict, follow the newest note from Mama, and never let the default footwear above override her choice.
 - A note about a pose detail (a hand resting on the console) was applied to two shots without saying which. Apply a note only to the shot it was written for, unless it says otherwise.
+
+### Black and Gold Embroidered Suit · lessons
+
+- The front was approved with its small open neckline slit filled in black. The seated photo and the reading video repeated it, while the neckline crop and Mama's original show it open. Check the opening on the front first.
+- Six generated neckline drafts across three runs enlarged the beads and redrew the leaves. The exact crop of Mama's original was the answer, and could have been used after the first failed repair.
+- The first two side photos repeated the front's mirror, console and rightward gaze. Plan the camera position, eye line and part of the room for the whole set before making the second photo.
+- "The back is plain black" describes the back panel only. The sleeves kept their embroidery.
+- Mama asked for the kameez and trousers to be the same black with a soft silky sheen. For any one-color outfit, compare the two pieces side by side before returning the front.
+- The owner rejected a photo for a malformed arm. The anatomy check above comes before import, not after he sees it.
 
 Photo Studio keeps the full owner feedback for each shoot. Preparing a shoot exports that history to its local `FEEDBACK.md`. Add reusable visual lessons to this guide, keeping outfit-specific corrections under the outfit they apply to.
