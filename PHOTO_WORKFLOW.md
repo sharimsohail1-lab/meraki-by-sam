@@ -19,10 +19,10 @@ That one message is the only one Sharim needs to send. After it, everything runs
 - The photos are made and sent to her.
 - Her replies are picked up automatically.
 
-- When every photo is approved, the Stock draft, the local folder, both videos and the email to Saima
-  are done automatically.
+- When every photo is approved, the Stock draft, the local folder, both videos and the ready-to-send
+  email folder are done automatically.
 
-Sharim only steps in to set the price and publish. Save to Stock assigns the SKU automatically (the app's `MRK-FS-<yy>-NNN` numbering).
+Sharim only steps in to send the email, set the price and publish. Save to Stock assigns the SKU automatically (the app's `MRK-FS-<yy>-NNN` numbering).
 
 No new chats are created after that. Each later step posts in a chat that already exists:
 
@@ -45,7 +45,7 @@ or the continuation is recorded and handed off.
 | 6 | The other five photos → Mama, with redos until she approves them | Codex task + "Mama replied" task |
 | 7 | Finalize: Stock draft + `~/Meraki/images/<Outfit>/` | "Mama replied" task |
 | 8 | Two videos in Gemini → Mama (no choice asked) | "Mama replied" task, with `scripts/gemini-video.mjs` |
-| 9 | Email Saima the six photos and the videos | "Mama replied" task |
+| 9 | Email folder for Saima: final photos and distinct videos | "Mama replied" task prepares it, Sharim sends it |
 | 10 | Price, publish | Sharim |
 
 ## Who does what
@@ -143,6 +143,17 @@ systemctl --user is-active meraki-whatsapp-watch   # the reply watcher must be a
    be carried forward without regenerating a front. Record any authorized approval against the exact
    current version. If fewer companion shots are requested, use **Skip this shot** on the unused slots
    before approving the front, so the generator queues only the requested shots.
+
+5. Before `create`, compare the planned shots with what the source photos show, and settle every gap now:
+   - **Back:** if no photo shows it, ask Mama once for one. A note such as "the back is plain" isn't enough,
+     because the back shot needs a rear photo. If she has none, use **Skip this shot** on it before the
+     front is approved. Otherwise it stops the queue partway through.
+   - **Neckline and embroidery:** if the neckline is small in the source photo, ask Mama for a close photo of
+     it in the same message.
+   - **A styled photo from Mama:** decide whether it joins the final set (see step 7), and save every one she
+     sent. If WhatsApp won't download one, ask Sharim to attach it at intake, not at the end.
+   - Write the resulting shot list in `shoot-notes.txt`, with a different pose, camera position and part of
+     the room for each shot.
 
 The outfit chat and reply task read these notes before acting on that outfit. For a new shoot, pass the
 notes to `create` through `--notes-file` so the generator receives the relevant references and directions.
@@ -281,9 +292,14 @@ This catches late feedback before five more photos are made.
 2. `node $ENV scripts/photoshoot-assist.mjs finalize-local <shoot>` writes `~/Meraki/images/<Outfit>/01-front.jpg … 06-sleeves.jpg` and `versions.json`.
    - Any replaced file is backed up first to `~/Meraki/backups/<Outfit>-<timestamp>/`.
    - The originals are already in `originals/`.
-3. `node scripts/whatsapp-review.mjs close <shoot>`. The watcher stops checking for this outfit.
-4. Tell Sharim the draft `<SKU>` (printed by `save-stock`) is ready and needs a price, then publish.
-5. Go straight on to step 8. Don't ask Mama anything.
+3. If Mama's own styled photo is part of the set, add it to Stock and save it locally as
+   `07-mama-original-logo-free.png`. Retouch only the area under the logo and keep every other pixel of her
+   photo. Add it to `versions.json` with its Stock image ID. `finalize-local` rewrites that file from the
+   Photo Studio shots only, so add the entry again after each run.
+4. `node scripts/whatsapp-review.mjs close <shoot>`. The watcher stops checking for this outfit. Do this even
+   when another chat finished the shoot, or the watcher keeps waiting on Mama.
+5. Tell Sharim the draft `<SKU>` (printed by `save-stock`) is ready and needs a price, then publish.
+6. Go straight on to step 8. Don't ask Mama anything.
 
 **If a finalized photo changes later**, approve the new version, then run `save-stock` and `finalize-local` again.
 Stock and the local folder must always match (see `PHOTO_GENERATION.md` → "Finalized photos").
@@ -304,7 +320,18 @@ report the missing references to Sharim. Carry any video direction recorded for 
 
 The prompt templates are `video-prompts/<style>.txt`. Change them there, not in a chat.
 
-1. Look at the six finalized photos and write `~/Meraki/images/<Outfit>/videos/garment.txt`: 2–4 plain
+**Before every submission.** Gemini's video allowance is limited, and a submitted render can't be cancelled.
+
+- Look at the open Gemini tabs for a render of the same outfit and style. Stopping the script or the chat
+  doesn't stop Gemini. If one is there, wait for it and download it. Don't submit again. The script doesn't
+  check this itself: it only knows about videos that finished downloading.
+- The same scenes in a different order are the same video. Don't make both.
+- When Sharim is directing the videos, reply with the style and the scene order in one line, and submit only
+  after he confirms. If he changes the order after that, tell him the first render is already running and ask
+  whether to keep it.
+- Report the number of distinct videos by looking at the files, not by counting runs.
+
+1. Look at the finalized photos and write `~/Meraki/images/<Outfit>/videos/garment.txt`: 2–4 plain
    sentences on the garment as the approved photos show it (colour, embroidery and where it sits, neckline
    details, trousers, footwear). This is the only part an agent writes.
 2. `node scripts/gemini-video.mjs make "<Outfit>"`. It:
@@ -329,13 +356,46 @@ stages everything and stops before Send. Close the staged tabs afterwards.
 
 ## 9. Email Saima
 
-Send **one** email with all six finalized photos (`01-front.jpg … 06-sleeves.jpg`) and every video in `videos/`:
+The package is **one** email with every finalized photo and every distinct video. The Black and Gold
+Embroidered Suit (Dec 21) is the model to follow:
+
+| Order | File | Shows |
+|---|---|---|
+| 1 | `01-front.jpg` | Full length, front |
+| 2 | `02-side.jpg` | A different pose and part of the room (seated, reading) |
+| 3 | `03-neckline.jpg` | Neckline and embroidery, close |
+| 4 | `05-bottom.jpg` | Full length from another angle, both shoes visible |
+| 5 | `07-mama-original-logo-free.png` | Mama's own photo without the logo, if she sent one |
+| 6 | the videos | One continuous take, one with cuts |
+
+A shoot with a back or sleeve photo includes those too, in number order. Leave out skipped shots, older
+versions, drafts and repeated videos.
+
+1. Copy the files into `~/Meraki/images/<Outfit>/email-to-mama/`. Copy them, don't move them. Clear out
+   anything left from an earlier package first, and keep the total under 25 MB (Gmail's limit).
+2. Check that each photo is identical to the finalized file beside it, and that each video plays.
+3. Give Sharim the folder link and the draft below. He sends it.
+4. When he says it's sent, write that in `shoot-notes.txt`. Don't send the same videos again on WhatsApp
+   unless he asks: `videos.json` tracks WhatsApp only and will still list them as unsent.
+
+If Sharim said he wants to approve the videos first, prepare nothing for Mama, by email or WhatsApp, until he does.
 
 - To: the address in `~/.config/meraki-photo-studio/delivery-email` (private, never print it in a chat or commit it).
 - Subject: `<Outfit> photos and videos`. A short, warm body naming the outfit and the two video styles. Sign it "Sharim".
-- Use the Gmail connector of the agent running the task. If it has none, or the email fails, tell Sharim the
-  files are ready in `~/Meraki/images/<Outfit>/` and stop.
-- Then tell Sharim in one line: photos and videos sent, price still to set.
+- Claude chats in T3 have no Gmail connector, so Sharim sends it himself. An agent that does have one may
+  send it once Sharim has approved the package.
+
+### Final check before saying a shoot is done
+
+- [ ] Every final photo is in the local folder, and `versions.json` lists the same version IDs as Stock.
+- [ ] The Stock draft has the front as hero, and every image loads.
+- [ ] Every distinct video is in `videos/`, plays, and is listed in `videos.json`.
+- [ ] The outfit is closed in WhatsApp review (`waiting` no longer lists it).
+- [ ] Sharim has been told what is still open: price, publish, anything skipped.
+
+**Stock holds photos only.** There is no place for product videos in the App or the shared database yet, so
+videos live in the local folder. Never add a video to `product_images`: the Website reads that table as
+photos. Say this plainly instead of reporting that videos are in the App.
 
 ## Sharim steps in
 
@@ -389,8 +449,8 @@ medium effort it inherited, and Terra (which shares the Codex limit) for replies
   settings, so don't change them by hand or bind the task to another chat.
 - The generator sends photos itself, so delivery no longer needs a second Codex/Terra turn. Its prompt
   allows only `whatsapp-review.mjs send <shoot>`, and that script checks the recipient and never resends.
-- Step 9's email: Claude agents in T3 have no Gmail connector, so the task tells Sharim the files are ready
-  in `~/Meraki/images/<Outfit>/`.
+- **Check the model at the start of each outfit chat and "Mama replied" run.** On Dec 21 the outfit chat ran on
+  Codex and hit the usage limit partway through a video, and "Mama replied" ran on Opus instead of Sonnet.
 - **Optional future test (not done):** run one shoot with the generator on GPT-6.1 Terra, low effort, and
   compare photo quality and usage with Sol. Switch back if the garment detail is worse.
 
