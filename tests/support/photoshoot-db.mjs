@@ -15,7 +15,7 @@ export async function testDatabase() {
   function name(value) { if (!/^[a-z_][a-z_0-9]*$/.test(value)) throw new Error('Invalid test identifier'); return `"${value}"`; }
   class Query {
     constructor(table) { this.table = name(table); this.filters = []; this.kind = 'select'; this.cols = '*'; this.values = []; }
-    select(cols = '*') { this.cols = cols === '*' ? '*' : cols.split(',').map(name).join(','); return this; }
+    select(cols = '*', { count } = {}) { this.counted = count === 'exact'; this.cols = cols === '*' ? '*' : cols.split(',').map(name).join(','); return this; }
     insert(data) { this.kind = 'insert'; this.payload = data; return this; }
     update(data) { this.kind = 'update'; this.payload = data; return this; }
     eq(key, value) { this.filters.push([key, value, '=']); return this; }
@@ -44,7 +44,7 @@ export async function testDatabase() {
         } else {
           const set = this.kind === 'update' ? Object.entries(this.payload).map(([k,v]) => `${name(k)}=${bind(v)}`).join(',') : '';
           const where = this.filters.map(([k,v,operator]) => {
-            const column = k === 'state->>t3Requested' ? "state->>'t3Requested'" : name(k);
+            const column = /^state->>(t3Requested|workflow)$/.test(k) ? `state->>'${k.slice(8)}'` : name(k);
             return `${column}${operator}${bind(v)}`;
           });
           if (this.queueTime) where.push(`(status='queued' OR (status='processing' AND lease_until < ${bind(this.queueTime)}))`);
@@ -53,7 +53,9 @@ export async function testDatabase() {
           sql = this.kind === 'update' ? `UPDATE ${this.table} SET ${set}${suffix} RETURNING ${this.cols}` : `SELECT ${this.cols} FROM ${this.table}${suffix}`;
         }
         const result = await pg.query(sql, params);
-        return { data: this.one ? result.rows[0] || null : result.rows, error: null };
+        if (this.counted && this.filters.length) throw new Error('Filtered counts are not supported by the test database');
+        const count = this.counted ? (await pg.query(`SELECT count(*)::int AS n FROM ${this.table}`)).rows[0].n : null;
+        return { data: this.one ? result.rows[0] || null : result.rows, count, error: null };
       } catch (error) { return { data: null, error: { message: error.message, code: error.code } }; }
     }
   }
