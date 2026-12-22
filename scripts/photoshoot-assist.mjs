@@ -157,7 +157,7 @@ async function checkStuck(jobs, api, root) {
   const memory = JSON.parse(await readFile(file, 'utf8').catch(() => '{}'));
   const result = stuckChecks(jobs, memory, Date.now());
   for (const id of result.retry) {
-    try { await api('/api/db', { table:'photoshoot_jobs', action:'retry_t3', id }); console.error(new Date().toISOString(), 'generator retried', id); }
+    try { await api('/api/db', { table:'photoshoot_jobs', action:'retry_t3', id, revision:jobs.find(j => j.id === id).revision }); console.error(new Date().toISOString(), 'generator retried', id); }
     catch (error) { console.error('Generator retry failed:', id, error.message); }
   }
   for (const a of result.alert) {
@@ -166,6 +166,49 @@ async function checkStuck(jobs, api, root) {
     catch (error) { console.error('Stuck alert failed:', error.message); }
   }
   await writeFile(file, JSON.stringify(result.memory), { mode:0o600 });
+}
+
+export const IDLE_CHECK_EVERY = 30 * MINUTE;
+const CACHE = '.watch-cache.json', WAKE = '.watch-wake';
+
+// Every check costs Vercel CPU, so the two-minute timer only reaches the App while a photo is being
+// generated. Otherwise the shoot is waiting on a person and a slow check is enough. It never stops
+// completely, because shoots can also be started or changed from the Photo Studio page.
+export function checkDue(cache, wokenAt, now) {
+  if (!cache || wokenAt >= cache.checkedAt || now < cache.checkedAt) return true;
+  const generating = cache.jobs.some(job => now - Date.parse(job.updated_at) <= 24 * 60 * MINUTE && assistedStep(job).type === 'generate');
+  return generating || now - cache.checkedAt >= IDLE_CHECK_EVERY;
+}
+
+// Commands that change a shoot call this, so the next timer run checks at once.
+export async function wakeWatcher(root) {
+  await mkdir(root, { recursive:true, mode:0o700 });
+  await writeFile(path.join(root, WAKE), String(Date.now()), { mode:0o600 });
+}
+
+export async function watchChanges(api, root, now = Date.now()) {
+  await mkdir(root, { recursive:true, mode:0o700 });
+  let cache = null;
+  try { cache = JSON.parse(await readFile(path.join(root, CACHE), 'utf8')); } catch { /* missing or damaged: do a full check */ }
+  const wokenAt = Number(await readFile(path.join(root, WAKE), 'utf8').catch(() => 0));
+  if (!checkDue(cache, wokenAt, now)) return;
+  // Read before the list: a change landing in between then shows up as a new pulse next time.
+  const { data:pulse } = await api('/api/db', { table:'photoshoot_jobs', action:'pulse' });
+  const unchanged = cache && cache.pulse.updated_at === pulse.updated_at && cache.pulse.count === pulse.count;
+  const jobs = unchanged ? cache.jobs : (await api('/api/db', { table:'photoshoot_jobs', action:'assisted_list' })).data;
+  const tasks = [];
+  for (const job of jobs) tasks.push(await prepareStep(job, root));
+  await checkStuck(jobs, api, root);
+  // Saved last, so a failed run is repeated in full by the next timer run.
+  await writeFile(path.join(root, CACHE), JSON.stringify({ checkedAt:now, pulse, jobs }), { mode:0o600 });
+  const text = JSON.stringify(tasks), snapshot = path.join(root, '.watch-state.json');
+  let previous;
+  try { previous = await readFile(snapshot, 'utf8'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (previous === text) return;
+  await writeFile(snapshot, text, { mode:0o600 });
+  const count = tasks.filter(t => t.task).length;
+  if (count) spawn('notify-send', ['Meraki Photo Studio', `${count} photo task(s) ready. Open ${root} or ask Hermes to prepare your shoot.`], {stdio:'ignore'}).on('error', () => {});
+  return text;
 }
 
 export const MODEL_ROTATION = [
@@ -294,25 +337,15 @@ async function main() {
     if (job.state.workflow !== 'assisted') throw new Error('This shoot does not use the assisted workflow.');
     console.log(JSON.stringify(await prepareStep(job, root)));
   } else if (command === 'watch') {
-    const { data } = await api('/api/db', { table:'photoshoot_jobs', action:'assisted_list' });
-    const tasks = [];
-    for (const job of data) tasks.push(await prepareStep(job, root));
-    const text = JSON.stringify(tasks);
     if (args.includes('--changes')) {
-      await mkdir(root, { recursive:true, mode:0o700 });
-      await checkStuck(data, api, root);
-      const snapshot = path.join(root, '.watch-state.json');
-      let previous;
-      try { previous = await readFile(snapshot, 'utf8'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-      if (previous === text) return;
-      await writeFile(snapshot, text, { mode:0o600 });
-      const count = tasks.filter(t => t.task).length;
-      if (count) {
-        const notification = spawn('notify-send', ['Meraki Photo Studio', `${count} photo task(s) ready. Open ${root} or ask Hermes to prepare your shoot.`], {stdio:'ignore'});
-        notification.on('error', () => {});
-      }
+      const text = await watchChanges(api, root);
+      if (text) console.log(text);
+    } else {
+      const { data } = await api('/api/db', { table:'photoshoot_jobs', action:'assisted_list' });
+      const tasks = [];
+      for (const job of data) tasks.push(await prepareStep(job, root));
+      console.log(JSON.stringify(tasks));
     }
-    console.log(text);
   } else if (command === 'open-chatgpt' && args.length === 1) {
     const { loadTask, stageInChatGPT } = await import('./photoshoot-chatgpt.mjs');
     const task = await loadTask(args[0]);
@@ -339,5 +372,6 @@ async function main() {
     const stockDescription = args[2] ? await readFile(args[2], 'utf8') : '';
     console.log(JSON.stringify(await returnImage(JSON.parse(await readFile(args[0], 'utf8')), args[1], api, stockDescription)));
   } else throw new Error('Unknown command. Use --help.');
+  if (['create','feedback','approve','return','save-stock'].includes(command)) await wakeWatcher(root).catch(() => {});
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(e => { console.error(e.message); process.exitCode = 1; });

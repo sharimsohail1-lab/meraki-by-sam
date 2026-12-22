@@ -162,7 +162,12 @@ node --env-file="$HOME/.config/meraki-photo-studio/assistant.env" scripts/photos
 systemctl --user enable --now meraki-photo-studio.timer
 ```
 
-The timer reads the queue every two minutes, downloads original/anchor files
+The timer runs every two minutes. While a photo is being generated, each run asks the
+App whether anything changed (`pulse`) and loads the shoots only if so. While every
+shoot waits on a person, it asks only every 30 minutes, to save Vercel CPU; a change
+made on the Photo Studio page can take that long to reach the local folder, though the
+T3 webhook still starts generation at once. Delete `.watch-cache.json` in the folder
+below to force a check on the next run. When something changed, it downloads original/anchor files
 into `~/.local/share/meraki-photo-studio/<shoot>/<shot>-r<revision>/`, and notifies
 locally when prepared tasks change. No paid provider call or agent inference is
 needed for polling. Hermes uses the installed skill when asked to prepare or
