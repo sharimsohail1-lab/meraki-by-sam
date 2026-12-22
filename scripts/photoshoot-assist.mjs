@@ -157,7 +157,7 @@ async function checkStuck(jobs, api, root) {
   const memory = JSON.parse(await readFile(file, 'utf8').catch(() => '{}'));
   const result = stuckChecks(jobs, memory, Date.now());
   for (const id of result.retry) {
-    try { await api('/api/db', { table:'photoshoot_jobs', action:'retry_t3', id }); console.error(new Date().toISOString(), 'generator retried', id); }
+    try { await api('/api/db', { table:'photoshoot_jobs', action:'retry_t3', id, revision:jobs.find(j => j.id === id).revision }); console.error(new Date().toISOString(), 'generator retried', id); }
     catch (error) { console.error('Generator retry failed:', id, error.message); }
   }
   for (const a of result.alert) {

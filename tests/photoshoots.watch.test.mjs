@@ -43,6 +43,22 @@ test('the watcher polls while generating, backs off while waiting on a person, a
   } finally { await rm(root, { recursive:true, force:true }); }
 });
 
+test('a stuck photo is retried once, with the revision the App requires', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'meraki-stuck-'));
+  try {
+    // 25 minutes is past the retry threshold but before the alert, so no webhook is called.
+    const now = Date.now(), job = { id:randomUUID(), revision:7, t3Enabled:true, updated_at:new Date(now - 25 * MIN).toISOString(), state:newState({ references:[], workflow:'assisted' }) };
+    const retries = [];
+    const api = async (_, body) => {
+      if (body.action === 'retry_t3') { retries.push(body); return {}; }
+      return { data: body.action === 'pulse' ? { updated_at:job.updated_at, count:1 } : [structuredClone(job)] };
+    };
+    await watchChanges(api, root, now);
+    await watchChanges(api, root, now + 2 * MIN);
+    assert.deepEqual(retries, [{ table:'photoshoot_jobs', action:'retry_t3', id:job.id, revision:7 }]);
+  } finally { await rm(root, { recursive:true, force:true }); }
+});
+
 test('pulse moves on create and change, and assisted_list returns only live assisted shoots', async () => {
   const db = await testDatabase();
   try {
