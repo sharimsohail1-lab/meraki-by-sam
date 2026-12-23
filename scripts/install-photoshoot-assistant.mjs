@@ -12,7 +12,7 @@ for (const dir of [config,skill,units]) await mkdir(dir,{recursive:true,mode:0o7
 await copyFile(path.join(repo,'scripts/hermes-photo-studio/SKILL.md'),path.join(skill,'SKILL.md'));
 const env = path.join(config,'assistant.env');
 try { await access(env); } catch {
-  await writeFile(env, 'MERAKI_APP_URL=https://meraki-by-sam-git-codex-automated-photoshoots-meraki-by-sam.vercel.app\nMERAKI_USE_VERCEL_CLI=1\nMERAKI_VERCEL_SCOPE=meraki-by-sam\n', {mode:0o600});
+  await writeFile(env, 'MERAKI_APP_URL=https://meraki-by-sam.vercel.app\nMERAKI_USE_VERCEL_CLI=1\nMERAKI_VERCEL_SCOPE=meraki-by-sam\n', {mode:0o600});
 }
 const quote = value => JSON.stringify(value.replaceAll('%','%%'));
 await writeFile(path.join(units,'meraki-photo-studio.service'),`[Unit]
