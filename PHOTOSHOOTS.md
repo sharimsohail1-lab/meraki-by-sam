@@ -149,7 +149,9 @@ systemctl --user daemon-reload
 ```
 
 Keep `~/.config/meraki-photo-studio/assistant.env` owner-readable only (0600).
-Set `MERAKI_APP_URL` to the intended preview and supply the existing
+The installer defaults `MERAKI_APP_URL` to `https://meraki-by-sam.vercel.app`
+when it creates the configuration. If reinstalling with an existing file,
+verify that its URL points to production. Supply the existing
 `MERAKI_AGENT_KEY` or the owner’s `MERAKI_ADMIN_PIN`. For protected previews use `MERAKI_USE_VERCEL_CLI=1` and a
 signed-in Vercel CLI. `MERAKI_VERCEL_BIN` may specify its absolute executable.
 This is internal Meraki queue access, not an OpenAI API credential. Do not put
