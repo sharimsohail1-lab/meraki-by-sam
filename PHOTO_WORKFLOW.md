@@ -1,8 +1,12 @@
-# Photo workflow: WhatsApp review → Photo Studio → Stock → local folder
+# Photo workflow: WhatsApp review → shoot record → Stock → local folder
 
 This is the standard for every outfit. Apply any changes recorded at intake to that
 shoot only. Photo rules (garment fidelity, neckline, poses, shoes, corrections)
-are in `PHOTO_GENERATION.md`. The webhook and generation setup is in `PHOTOSHOOTS.md`.
+are in `PHOTO_GENERATION.md`. The record, webhook and generation setup is in `PHOTOSHOOTS.md`.
+
+**The shoot record is on this computer, not in the App.** `scripts/photoshoot-assist.mjs` keeps every photo
+version, note and approval in `~/.local/share/meraki-photo-studio/<shoot>/`. Only `save-stock`,
+`create --product` and `finish` contact the App. The App's old Photo Studio page doesn't see these shoots: don't use it.
 
 ## Starting a chat (Sharim)
 
@@ -46,7 +50,8 @@ or the continuation is recorded and handed off.
 | 7 | Finalize: Stock draft + `~/Meraki/images/<Outfit>/` | "Mama replied" task |
 | 8 | Two videos in Gemini → Mama (no choice asked) | "Mama replied" task, with `scripts/gemini-video.mjs` |
 | 9 | Email folder for Saima: final photos and distinct videos | "Mama replied" task prepares it, Sharim sends it |
-| 10 | Price, publish | Sharim |
+| 10 | Finish: delete everything except the garment photos, finished photos and videos | "Mama replied" task, after Sharim says the email is sent |
+| 11 | Price, publish | Sharim |
 
 ## Who does what
 
@@ -57,11 +62,11 @@ or the continuation is recorded and handed off.
 | **Outfit T3 chat** (any provider) | Steps 1–2. It cannot generate images. |
 | **Reply watcher** (`meraki-whatsapp-watch` user service) | Local and free. While something is waiting on Mama, it checks her chat **every 2 minutes for the first 20 minutes** after our last message, then **every 5 minutes until 8 hours** after that message. It wakes the "Mama replied" task when she writes. If she hasn't replied after 8 hours, it stops checking that outfit and the "no reply from Mama" task tells Sharim in his chat. Each new message restarts both windows. To restart the 8-hour cutoff by hand, run `node scripts/whatsapp-review.mjs resume <id>`. It never sends anything. |
 | **T3 task "Meraki Photo Studio — Mama replied"** | Woken by the watcher, and by Sharim typing in its chat. Reads her new messages and applies steps 3–9. Runs on Claude Sonnet, low effort, never on Codex (see "Models and usage"). |
-| **T3 task "Meraki Photo Studio front photo"** (the generator) | Woken by the Photo Studio webhook. Generates each photo with Codex's built-in image generation, then sends it to Mama itself with `whatsapp-review.mjs send <shoot>`, its only WhatsApp command. Runs in its own chat on GPT-6.2 Sol, low effort, with a fresh session each run. This is the only step that uses Codex. |
+| **T3 task "Meraki Photo Studio front photo"** (the generator) | Woken by the shoot commands' webhook. Generates each photo with Codex's built-in image generation, then sends it to Mama itself with `whatsapp-review.mjs send <shoot>`, its only WhatsApp command. Runs in its own chat on GPT-6.2 Sol, low effort, with a fresh session each run. This is the only step that uses Codex. |
 | **T3 task "no reply / stuck photo"** | Tells Sharim when Mama has been silent for 8 hours or a photo is stuck. Claude Haiku, low effort. |
-| **Photo Studio timer** (`meraki-photo-studio.timer`) | Runs locally every 2 minutes, but calls the App (Vercel CPU) only while a photo is being generated, and every 30 minutes otherwise. Local commands that change a shoot trigger a check on the next run. Prepares task folders, and watches for a stuck generator: if a photo has waited 20 minutes it re-sends the webhook once; at 45 minutes it alerts Sharim (desktop notice plus the "no reply" chat). |
+| **Stuck-photo timer** (`meraki-photo-studio.timer`) | Runs locally every 2 minutes and reads only this computer's files. If a photo has waited 20 minutes it wakes the generator once more; at 45 minutes it alerts Sharim (desktop notice plus the "no reply" chat). |
 | **Gemini browser** (`scripts/gemini-video.mjs`) | Local Chromium with its own profile (`~/.local/share/meraki-gemini-chromium`, port 9335), signed in to Sharim's Google account. The script drives it with fixed steps, so no AI model spends tokens on clicking. |
-| **Photo Studio** | The record: every version, Mama's feedback as notes, approvals, the generation queue, and **Save to Stock**. Sharim can watch or step in there at any time. |
+| **Shoot record** (`photoshoot-assist.mjs`) | Every version, Mama's and Sharim's notes, approvals and the generation queue. `list` shows shoots in progress. `status <shoot>` gives each newest photo's file, so a chat can show it to Sharim. |
 
 ## Hard rules
 
@@ -130,18 +135,18 @@ systemctl --user is-active meraki-whatsapp-watch   # the reply watcher must be a
    - **Photos attached to the chat.** Copy them there as `01-original.jpg`, `02-original.jpg`, and so on, and write `source.json` (`{"from":"T3 chat attachments", ...}`).
    - **No photos attached.** Run `node scripts/whatsapp-review.mjs images 20`. Choose this outfit's photos: normally the newest consecutive batch from Mama. If where the batch starts or ends is unclear, ask Sharim. Don't guess. Then run `node scripts/whatsapp-review.mjs download "<Outfit name>" <msgId> …`.
 2. Before asking a question or starting generation, review the opening request, attached photos,
-   existing Photo Studio versions and approvals for the outfit, and any relevant messages in Mama's
+   existing shoot versions and approvals for the outfit (`list`, `status`), and any relevant messages in Mama's
    verified chat. Separate confirmed decisions from details still open. A reference photo can establish
-   the look without establishing approval of a different Photo Studio version.
+   the look without establishing approval of a different version.
 3. If the opening context affects this shoot, write a short `shoot-notes.txt` in
    `~/Meraki/images/<Outfit name>/`. Record the source of the context, exact approved photos or versions,
    chosen model and setting, which shots to make, any steps to skip, and what Mama has already been told.
    Record what is still awaiting approval. When the context supplies no changes, continue with step 2.
 4. If Sharim asks to continue the outfit, check for its existing shoot and resume from its verified
    stage. A new `create` dispatches a front immediately. Before calling it, resolve how existing
-   approvals will be represented in Photo Studio. Get Sharim's decision if the existing photos cannot
+   approvals will be represented in the shoot record. Get Sharim's decision if the existing photos cannot
    be carried forward without regenerating a front. Record any authorized approval against the exact
-   current version. If fewer companion shots are requested, use **Skip this shot** on the unused slots
+   current version. If fewer companion shots are requested, run `photoshoot-assist.mjs skip <shoot> <shot>` for the unused slots
    before approving the front, so the generator queues only the requested shots.
 
    **Which kind of start is it?** Check before anything else, and ask Sharim if it isn't clear:
@@ -154,7 +159,7 @@ systemctl --user is-active meraki-whatsapp-watch   # the reply watcher must be a
    What changes for the exception applies to that shoot only.
 5. Before `create`, compare the planned shots with what the source photos show, and settle every gap now:
    - **Back:** if no photo shows it, ask Mama once for one. A note such as "the back is plain" isn't enough,
-     because the back shot needs a rear photo. If she has none, use **Skip this shot** on it before the
+     because the back shot needs a rear photo. If she has none, run `skip <shoot> back` before the
      front is approved. Otherwise it stops the queue partway through.
    - **Neckline and embroidery:** if the neckline is small in the source photo, ask Mama for a close photo of
      it in the same message.
@@ -165,7 +170,7 @@ systemctl --user is-active meraki-whatsapp-watch   # the reply watcher must be a
 
 The outfit chat and reply task read these notes before acting on that outfit. For a new shoot, pass the
 notes to `create` through `--notes-file` so the generator receives the relevant references and directions.
-Once the Photo Studio shoot exists, add its ID to the notes. The reply task uses the name and ID from
+Once the shoot exists, add its ID to the notes. The reply task uses the name and ID from
 `status` to find and verify the handoff. Carry it through generation, review, and video for that shoot
 only. A later outfit starts with its own context.
 
@@ -221,7 +226,13 @@ The watcher picks up her answer and hands it to step 3.
 4. If a background question was logged, run
    `node scripts/whatsapp-review.mjs intake-done "<Outfit name>" <shoot>`, then `ack intake-<slug> <msgId>`.
 
-The webhook wakes the Codex task, which makes the front and sends it to Mama.
+`create` wakes the Codex task, which makes the front and sends it to Mama. Its answer includes `"generator"`: `sent`
+means the task was woken. If it says `failed`, tell Sharim; the timer tries once more after 20 minutes.
+
+If the outfit is **already in Stock**, add `--product <SKU>`. The new photos are added to that item hidden, and its
+description, price, hero and publication don't change.
+
+If Mama sends another garment photo later, run `add-references <shoot> <photo>`.
 
 ## 4. Front review
 
@@ -231,7 +242,7 @@ never resends a photo.
 
 **Handling a reply** (the "Mama replied" task):
 
-For a continuation, read `shoot-notes.txt` if present and check the current Photo Studio versions
+For a continuation, read `shoot-notes.txt` if present and check the current versions (`status`)
 against what was sent in WhatsApp. An answer to an earlier photo belongs to that version. Carry
 forward applicable feedback to pending shots and preserve Sharim's recorded approvals. If Mama asks
 what to review, briefly explain in Urdu which new photos are pending or ready, using `ask` for the
@@ -298,18 +309,18 @@ This catches late feedback before five more photos are made.
    - It refuses if Stock already has a product with the same name. In that case, ask Sharim whether to replace those photos instead.
    - It checks that the front is the hero and that every photo loads. If `verified` is false, stop and report.
 2. `node $ENV scripts/photoshoot-assist.mjs finalize-local <shoot>` writes `~/Meraki/images/<Outfit>/01-front.jpg … 06-sleeves.jpg` and `versions.json`.
-   - Any replaced file is backed up first to `~/Meraki/backups/<Outfit>-<timestamp>/`.
+   - A finished photo from an earlier shoot is moved to `~/Meraki/backups/<Outfit>-<timestamp>/` first. This shoot's own earlier picks are drafts and are overwritten.
    - The originals are already in `originals/`.
 3. Only if Mama generated a picture herself and it is part of the set, add it to Stock and save it locally as
    `07-mama-original-logo-free.png`. Retouch only the area under the logo and keep every other pixel of her
-   photo. Add it to `versions.json` with its Stock image ID. `finalize-local` rewrites that file from the
-   Photo Studio shots only, so add the entry again after each run.
+   photo. Add it to `versions.json` with its Stock image ID. `finalize-local` keeps the entry on later runs.
 4. `node scripts/whatsapp-review.mjs close <shoot>`. The watcher stops checking for this outfit. Do this even
    when another chat finished the shoot, or the watcher keeps waiting on Mama.
 5. Tell Sharim the draft `<SKU>` (printed by `save-stock`) is ready and needs a price, then publish.
 6. Go straight on to step 8. Don't ask Mama anything.
 
-**If a finalized photo changes later**, approve the new version, then run `save-stock` and `finalize-local` again.
+**If a finalized photo changes before step 10**, approve the new version, then run `save-stock` and `finalize-local` again.
+**After step 10** the drafts are gone, so start a new shoot from `originals/` with `--product <SKU>`.
 Stock and the local folder must always match (see `PHOTO_GENERATION.md` → "Finalized photos").
 
 ## 8. Videos (Gemini), right after finalize
@@ -386,7 +397,7 @@ versions, drafts and repeated videos.
    anything left from an earlier package first, and keep the total under 25 MB (Gmail's limit).
 2. Check that each photo is identical to the finalized file beside it, and that each video plays.
 3. Give Sharim the folder link and the draft below. He sends it.
-4. When he says it's sent, write that in `shoot-notes.txt`. Don't send the same videos again on WhatsApp
+4. When he says it's sent, go to step 10. Don't send the same videos again on WhatsApp
    unless he asks: `videos.json` tracks WhatsApp only and will still list them as unsent.
 
 If Sharim said he wants to approve the videos first, prepare nothing for Mama, by email or WhatsApp, until he does.
@@ -395,6 +406,19 @@ If Sharim said he wants to approve the videos first, prepare nothing for Mama, b
 - Subject: `<Outfit> photos and videos`. A short, warm body naming the outfit and the two video styles. Sign it "Sharim".
 - Claude chats in T3 have no Gmail connector, so Sharim sends it himself. An agent that does have one may
   send it once Sharim has approved the package.
+
+## 10. Finish: keep only what Sharim wants
+
+Sharim's rule: when a shoot is over, `~/Meraki/images/<Outfit>/` keeps only `originals/`, the finished photos and
+`videos/`. Run this only after he says the email is sent or tells you to finish. It can't be undone.
+
+1. `node $ENV scripts/photoshoot-assist.mjs finish <shoot> --dry-run` lists what would be deleted.
+2. `node $ENV scripts/photoshoot-assist.mjs finish <shoot>` checks the finished photos, videos and Stock first, and
+   deletes nothing if any check fails. Then it deletes the drafts, notes, prompts, email copies and WhatsApp log.
+   Add `--no-videos` only if Sharim said this outfit gets none.
+3. If it reports `keptButUnrecognised`, tell Sharim what those are. Never delete them, or anything else, by hand.
+
+Do the final check below before running it.
 
 ### Final check before saying a shoot is done
 
@@ -433,8 +457,8 @@ an outfit chat, and not by messaging Mama himself about photos.
 
 - The local timer re-sends the generator webhook once after 20 minutes, and alerts Sharim after 45.
 - Most stalls are the Codex usage limit. The generator must report it in its thread rather than stop silently.
-  When the limit resets, run `node $ENV scripts/photoshoot-assist.mjs status <shoot>` and send the
-  generator webhook again with Photo Studio's **Retry** (or the timer does it).
+  When the limit resets, run `node $ENV scripts/photoshoot-assist.mjs status <shoot>` and run
+  `photoshoot-assist.mjs retry <shoot>` (or the timer does it).
 - Several webhooks for one shoot are merged into one generator run, so an empty run ("nothing pending") is
   harmless and should end in one line.
 

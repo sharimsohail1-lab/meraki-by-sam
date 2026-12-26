@@ -59,8 +59,7 @@ just one of them.
 
 1. Before writing anything, confirm that each finalized file matches the latest
    version of its shot by comparing pixels, not file names.
-2. Approve those exact versions in Photo Studio, then use **Save accepted
-   photos to Stock**. Before the first save, check Stock for an existing listing
+2. Approve those exact versions with `approve`, then run `save-stock`. Before the first save, check Stock for an existing listing
    of the outfit so the save doesn't create a duplicate. A new listing is an
    unpublished draft. Read the product back to check the hero, the gallery order
    and that each image loads. Never publish without the owner.
@@ -69,8 +68,8 @@ just one of them.
    shoot ID, the Stock product ID and SKU, and each file's version ID and SHA-256.
 4. When a finalized photo changes, approve the new version, save it to Stock
    again, and confirm that the old version is hidden from the website. In the
-   local folder, overwrite that shot's file and update `versions.json`. Move the
-   replaced file to `~/Meraki/backups/<Shoot name>-<YYYYMMDD-HHMMSS>/` first.
+   local folder, overwrite that shot's file and update `versions.json`. `finalize-local`
+   does this.
 
 ## Feedback to carry forward
 
@@ -103,4 +102,4 @@ just one of them.
 - Mama asked for the kameez and trousers to be the same black with a soft silky sheen. For any one-color outfit, compare the two pieces side by side before returning the front.
 - The owner rejected a photo for a malformed arm. The anatomy check above comes before import, not after he sees it.
 
-Photo Studio keeps the full owner feedback for each shoot. Preparing a shoot exports that history to its local `FEEDBACK.md`. Add reusable visual lessons to this guide, keeping outfit-specific corrections under the outfit they apply to.
+The shoot record keeps the full owner feedback until the shoot is finished. Preparing a shoot exports that history to its local `FEEDBACK.md`. Add reusable visual lessons to this guide, keeping outfit-specific corrections under the outfit they apply to.

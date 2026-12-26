@@ -19,7 +19,7 @@ Ownership: **App** means this repo writes or defines it. **Website** means the W
 - Images: `product_images` (bucket `product-images`) with `show_on_website`, `is_primary`,
   `sort_order`, and `variants` keyed by longest side (`"560"`, `"960"`, `"1400"` →
   `{ storage_key, public_url, width, height }`). `width`/`height` are the copy's real pixels, and are absent on
-  copies made before they were recorded and on Photo Studio's. A copy is WebP or JPEG, so read the URL, never
+  copies made before they were recorded, including older photo shoots. A copy is WebP or JPEG, so read the URL, never
   assume an extension. A size is absent when the master was no larger than it.
 - **Rule:** Sale status or any other feature must never make a non-public product visible.
   Apply public eligibility first.

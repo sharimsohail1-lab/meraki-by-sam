@@ -6,9 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
-import { createAppClient } from './photoshoot-assist.mjs';
+import { createStore } from './shoot-store.mjs';
 
-// Photo Studio's review channel. Only the single verified one-to-one chat in
+// The photo shoots' review channel. Only the single verified one-to-one chat in
 // whatsapp-recipient.json is ever opened, read or messaged. See PHOTO_WORKFLOW.md.
 const HOME = os.homedir();
 const PORT = Number(process.env.MERAKI_WA_PORT || 9334);
@@ -236,14 +236,12 @@ async function jpegFor(job, version) {
   const dir = path.join(ROOT, job.id, 'whatsapp');
   await mkdir(dir, { recursive:true, mode:0o700 });
   const file = path.join(dir, `${version.id}.jpg`);
-  const r = await fetch(version.image.url, { redirect:'error', signal:AbortSignal.timeout(60_000) });
-  if (!r.ok) throw new Error('Could not download the photo to send.');
-  await writeFile(file, await sharp(Buffer.from(await r.arrayBuffer())).jpeg({ quality:92 }).toBuffer(), { mode:0o600 });
+  await writeFile(file, await sharp(await readFile(path.join(ROOT, job.id, version.image.files.master))).jpeg({ quality:92 }).toBuffer(), { mode:0o600 });
   return file;
 }
 
-export async function sendPending(id, api = createAppClient()) {
-  const { data:job } = await api('/api/db', { table:'photoshoot_jobs', action:'get', id });
+export async function sendPending(id, store = createStore()) {
+  const job = await store.get(id);
   const log = await readLog(id);
   const batch = reviewBatch(job, log);
   if (!batch.items.length) return { shootId:id, stage:batch.stage, sent:0, waiting:batch.waiting || '' };
@@ -338,8 +336,8 @@ export async function intakeDone(outfit, shootId) {
   return { outfit, shootId, intakeClosed:true };
 }
 
-export async function confirmFront(id, api = createAppClient()) {
-  const { data:job } = await api('/api/db', { table:'photoshoot_jobs', action:'get', id });
+export async function confirmFront(id, store = createStore()) {
+  const job = await store.get(id);
   const front = job.state.shots.find(s => s.key === 'front');
   const log = await readLog(id);
   if (log.texts.some(t => t.kind === 'front-check' && t.versionId === front.versions.at(-1)?.id)) return { id, alreadyAsked:true };

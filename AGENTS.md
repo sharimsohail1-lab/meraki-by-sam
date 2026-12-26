@@ -146,7 +146,11 @@ Tables: `sales`, `sale_collections`, `sale_products`.
   560 / 960 / 1400 px (longest side), made in the browser at upload: WebP, or JPEG from Safari.
 - Thumbnails use 560 and detail views 960. Never load masters for small renders.
 
-### Photo Studio
+### Photo shoots
+- **The shoot record lives on the owner's computer**, not in the App: `scripts/shoot-store.mjs`, used through
+  `photoshoot-assist.mjs`. The App is used only for `save-stock` (`scripts/shoot-stock.mjs`), `create --product` and
+  `finish`. This was the owner's decision on 2026-12-25: he works in T3 and nobody opened the page.
+- When a shoot is over, `finish` keeps only the garment photos, finished photos and videos (owner's rule).
 - Generation runs through the **T3 webhook**, which wakes a scheduled T3 task that
   uses Codex's built-in image generation. Every image uses the owner's Codex
   subscription limits. There is no image-generation API or API key. Don't propose
@@ -171,8 +175,8 @@ Tables: `sales`, `sale_collections`, `sale_products`.
   history against the Codex limit that image generation needs. Use Claude Code or a fresh chat.
 - Sharim steps in only in the "Mama replied" thread. His message is final: record it at once with `approve`,
   or `feedback … --category Sharim`, and never ask Mama again about what he decided.
-- The Photo Studio page (`photoshoots.html`) is the record and the fallback: it shows every version, note and
-  approval, and has Retry. The WhatsApp flow uses its API, so keep both.
+- The Photo Studio page (`photoshoots.html`), its API and the `photoshoot_jobs` table are unused. They stay only until one
+  real outfit has gone through the local record, then the page and API are removed. Keep the table and old photos.
 - **Strict rule: WhatsApp messages go only to Mama US.** The recipient allowlist is root-owned
   (`/etc/meraki-photo-studio/whatsapp-recipient.json`). Messaging anyone else needs the owner's sudo
   password. Never bypass this with other scripts, browsers or profiles.
