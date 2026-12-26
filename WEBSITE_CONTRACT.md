@@ -63,7 +63,8 @@ A row in a sitewide or collections sale is an override, not membership. A row al
 
 **Price for an active sale:** `regular = products.price`.
 - percent / default → `salePrice = floor(regular × (100 − pct) / 100)`
-- sale_price → `pct = floor((regular − salePrice) / regular × 100)`
+- sale_price → `pct = floor((regular − salePrice) × 100 / regular)`. Multiply before dividing: the other
+  order loses a point to floating point on some exact percents ($50 → $21 is 58%, not 57%).
 
 The offer is valid only if `0 < pct < 100` and `1 ≤ salePrice < regular`.
 
