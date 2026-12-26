@@ -2954,7 +2954,7 @@ const MASTER_MAX_BYTES = 8_000_000;
 const UPLOAD_MAX_SOURCE_BYTES = 25_000_000;
 
 // ─── RESPONSIVE RENDITIONS ───────────────────────────────────────────────────
-// Every stored image gets a high-quality master plus three smaller WebP
+// Every stored image gets a high-quality master plus three smaller
 // renditions, generated once at upload time. The storefront builds a srcset from
 // them, so no Supabase image transformation and no resizing proxy is needed, and
 // a phone never downloads a 2400 px master.
@@ -2996,13 +2996,9 @@ function _canvasToBlob(canvas, mime, quality) {
 async function prepareImageRenditions(src, opts = {}) {
   const master = await preparePersistentImage(src, opts);
 
-  // WebP-only for renditions. If the browser could not produce WebP the master
-  // is a JPEG, and shipping a mixed set is worse than shipping none: the master
-  // alone still renders everywhere.
-  if (!/webp/.test(master.mimeType || '')) {
-    console.warn('[renditions] master is not WebP, skipping renditions');
-    return { master, renditions: [] };
-  }
+  // Same format as the master: WebP, or JPEG from Safari, which cannot encode
+  // WebP. Making them here rather than on the server costs no function time.
+  const mime = master.mimeType;
 
   const img = await loadImg(master.dataUrl);
   const longest = Math.max(master.width, master.height);
@@ -3022,8 +3018,10 @@ async function prepareImageRenditions(src, opts = {}) {
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(img, 0, 0, w, h);
     try {
-      const blob = await _canvasToBlob(canvas, 'image/webp', r.quality);
-      renditions.push({ width: r.width, blob, w, h, bytes: blob.size, mimeType: 'image/webp' });
+      const blob = await _canvasToBlob(canvas, mime, r.quality);
+      // toBlob answers an unsupported format with a PNG instead of an error.
+      if (blob.type !== mime) throw new Error('browser returned ' + blob.type);
+      renditions.push({ width: r.width, blob, w, h, bytes: blob.size, mimeType: mime });
     } catch (e) {
       // One bad encode must not cost the whole image. The width is dropped.
       console.warn('[renditions] encode failed at', r.width, e.message);
@@ -3057,23 +3055,27 @@ async function uploadImageSet(productId, prepared, { onProgress } = {}) {
     contentType: prepared.master.mimeType,
   });
 
+  return { namespace, master, ...await uploadRenditions(namespace, prepared.renditions) };
+}
+
+async function uploadRenditions(namespace, renditions) {
   const variants = {};
   const missing = [];
-  for (const r of prepared.renditions) {
-    const key = imageKeyIn(namespace, String(r.width));
+  for (const r of renditions) {
+    const key = imageKeyIn(namespace, String(r.width), r.mimeType === 'image/jpeg' ? 'jpg' : 'webp');
     let ok = null;
     for (let attempt = 0; attempt < 2 && !ok; attempt++) {
       try {
-        ok = await uploadImage({ blob: r.blob, key, contentType: 'image/webp' });
+        ok = await uploadImage({ blob: r.blob, key, contentType: r.mimeType });
       } catch (e) {
         console.warn('[renditions] upload failed at', r.width, 'attempt', attempt + 1, e.message);
       }
     }
-    if (ok) variants[String(r.width)] = { storage_key: ok.key, public_url: ok.publicUrl };
+    // width and height are the real pixels. The key is only the longest side.
+    if (ok) variants[String(r.width)] = { storage_key: ok.key, public_url: ok.publicUrl, width: r.w, height: r.h };
     else missing.push(r.width);
   }
-
-  return { namespace, master, variants, missing };
+  return { variants, missing };
 }
 
 // Prepare + upload in one call. Every caller — Product Detail, replace, AI model
@@ -3258,6 +3260,8 @@ function _uuid() {
 //   products/{product_id}/{image_uuid}/960.webp
 //   products/{product_id}/{image_uuid}/1400.webp
 //
+// A browser that cannot encode WebP names its renditions .jpg instead.
+//
 // Nothing is ever overwritten: a replacement gets a whole new folder, so a CDN
 // copy of the previous image can never go stale and no cache-busting query
 // parameter is needed. The folder also makes every object belonging to one image
@@ -3268,8 +3272,8 @@ function buildImageNamespace(productId) {
   return `products/${productId}/${_uuid()}`;
 }
 
-function imageKeyIn(namespace, name) {
-  return `${namespace}/${name}.webp`;
+function imageKeyIn(namespace, name, ext = 'webp') {
+  return `${namespace}/${name}.${ext}`;
 }
 
 // Legacy flat key, kept so pre-rendition callers and tests still resolve.
@@ -8207,6 +8211,23 @@ function _normalizeProductIds(raw) {
   return out;
 }
 
+// The picture's own size and its smaller copies, keyed by longest side. Pictures
+// only, and rebuilt field by field so a save can neither drop nor invent one.
+// media_variants is {} for a picture added before copies were made.
+function _normalizeMediaSizes(c, mediaType) {
+  const px = v => (Number.isInteger(v) && v > 0 ? v : null);
+  const out = { media_width: null, media_height: null, media_variants: {} };
+  if (mediaType !== 'image') return out;
+  out.media_width = px(c.media_width);
+  out.media_height = px(c.media_height);
+  RENDITIONS.forEach(r => {
+    const v = c.media_variants?.[r.width];
+    const url = _homeText(v?.public_url), width = px(v?.width), height = px(v?.height);
+    if (url && width && height) out.media_variants[r.width] = { public_url: url, width, height };
+  });
+  return out;
+}
+
 // One campaign. The same fields the single campaign always had, plus an id so
 // the app can edit one of several without position being its identity.
 function _normalizeCampaign(raw, index) {
@@ -8250,6 +8271,7 @@ function _normalizeCampaign(raw, index) {
     media_type:       mediaType,
     media_url:        mediaUrl,
     media_poster_url: mediaType === 'video' ? _homeText(c.media_poster_url) : null,
+    ..._normalizeMediaSizes(c, mediaType),
     // Kept on video campaigns too rather than nulled: the fields cost nothing,
     // and swapping a video for a picture should not lose the framing that was
     // chosen for it.
@@ -8291,6 +8313,7 @@ function _normalizeSaleCampaign(raw) {
     media_type:       mediaType,
     media_url:        mediaUrl,
     media_poster_url: mediaType === 'video' ? _homeText(c.media_poster_url) : null,
+    ..._normalizeMediaSizes(c, mediaType),
     media_crop_mobile:  _normalizeCrop(c.media_crop_mobile),
     media_crop_desktop: _normalizeCrop(c.media_crop_desktop),
     theme:            _homeEnum(c.theme, HOMEPAGE_THEMES, 'default'),
@@ -9691,6 +9714,7 @@ function campaignSetShowCta(v) { _homeDraft.show_cta = !!v; renderCampaignEditor
 function campaignOpenCtaRef() { openHomeCtaRefPicker(_homeDraft.cta_destination_type, 'campaign'); }
 function campaignClearMedia() {
   _homeDraft.media_url = null; _homeDraft.media_type = null; _homeDraft.media_poster_url = null;
+  Object.assign(_homeDraft, _normalizeMediaSizes({}, null));
   _campaignResetAllCrops();
   renderCampaignEditor();
 }
@@ -9751,13 +9775,19 @@ async function handleCampaignImage(input, role = 'media') {
   if (!file) return;
   _homeUploadStatus('Preparing image…');
   try {
-    const prepared = await preparePersistentImage(file);
-    const key = `${_homeMediaNamespace()}/${role}.webp`;
+    const poster = role === 'poster';
+    const { master, renditions } = poster
+      ? { master: await preparePersistentImage(file), renditions: [] }
+      : await prepareImageRenditions(file);
+    const namespace = _homeMediaNamespace();
     _homeUploadStatus('Uploading…');
-    const { publicUrl } = await uploadImage({ blob: prepared.blob, key, contentType: prepared.mimeType });
-    if (role === 'poster') {
+    const { publicUrl } = await uploadImage({ blob: master.blob, key: imageKeyIn(namespace, role), contentType: master.mimeType });
+    const { variants } = await uploadRenditions(namespace, renditions);
+    if (poster) {
       _homeDraft.media_poster_url = publicUrl;
     } else {
+      Object.assign(_homeDraft, _normalizeMediaSizes(
+        { media_width: master.width, media_height: master.height, media_variants: variants }, 'image'));
       _homeDraft.media_url = publicUrl;
       _homeDraft.media_type = 'image';
       _homeDraft.media_poster_url = null;
@@ -9789,6 +9819,7 @@ async function handleCampaignVideo(input) {
     const { publicUrl } = await uploadImage({ blob: file, key, contentType: type });
     _homeDraft.media_url = publicUrl;
     _homeDraft.media_type = 'video';
+    Object.assign(_homeDraft, _normalizeMediaSizes({}, 'video'));
     _homeUploadStatus('');
     renderCampaignEditor();
   } catch (e) {

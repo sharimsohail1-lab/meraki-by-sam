@@ -143,7 +143,7 @@ Tables: `sales`, `sale_collections`, `sale_products`.
 
 ### Images
 - `product_images` rows live in Storage bucket `product-images`, with `variants` at
-  560 / 960 / 1400 px WebP.
+  560 / 960 / 1400 px (longest side), made in the browser at upload: WebP, or JPEG from Safari.
 - Thumbnails use 560 and detail views 960. Never load masters for small renders.
 
 ### Photo Studio

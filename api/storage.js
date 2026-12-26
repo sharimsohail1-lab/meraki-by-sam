@@ -25,18 +25,19 @@ const BUCKET = 'product-images';
 //   products/{product_id}/{image_id}/master.webp   current — image and its
 //   products/{product_id}/{image_id}/560.webp      renditions share one folder
 //   products/{product_id}/{image_id}/960.webp
-//   products/{product_id}/{image_id}/1400.webp
+//   products/{product_id}/{image_id}/1400.webp   (560|960|1400.jpg from Safari)
 //
 //   products/{product_id}/{uuid}.{ext}             pre-rendition flat keys,
 //                                                  still accepted so existing
 //                                                  images can be deleted
 //   homepage/{uuid}/{media|poster}.{webp|mp4|webm}   homepage campaign media
+//   homepage/{uuid}/{560|960|1400}.{webp|jpg}        its smaller copies
 //
 // The homepage namespace exists because the campaign hero is not a product and
 // has no product id to file itself under. It is the same bucket, the same signed
 // upload, the same never-overwrite rule — only the prefix differs.
 const KEY_PATTERN =
-  /^(?:products\/[0-9a-f-]{36}\/(?:[0-9a-f-]{36}\/(?:master|560|960|1400)\.webp|[0-9a-z-]+\.(?:webp|jpg|jpeg|png))|photoshoots\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/(?:(?:master|560|960|1400)\.webp|source\.(?:jpg|png))|homepage\/[0-9a-f-]{36}\/(?:media|poster)\.(?:webp|jpg|jpeg|png|mp4|webm))$/i;
+  /^(?:products\/[0-9a-f-]{36}\/(?:[0-9a-f-]{36}\/(?:master\.webp|(?:560|960|1400)\.(?:webp|jpg))|[0-9a-z-]+\.(?:webp|jpg|jpeg|png))|photoshoots\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/(?:(?:master|560|960|1400)\.webp|source\.(?:jpg|png))|homepage\/[0-9a-f-]{36}\/(?:(?:media|poster)\.(?:webp|jpg|jpeg|png|mp4|webm)|(?:560|960|1400)\.(?:webp|jpg)))$/i;
 
 function getSupabase() {
   const url = process.env.SUPABASE_URL;
