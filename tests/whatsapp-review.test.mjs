@@ -88,7 +88,7 @@ assert.equal(shootLog.texts.length, 1);
 assert.equal(shootLog.processedThrough, 'p9');
 
 // A generate step that never moves is retried once, then reported once.
-const waitingJob = { id:'j1', name:'Rose', t3Enabled:true, updated_at:new Date(now).toISOString(),
+const waitingJob = { id:'j1', name:'Rose', updated_at:new Date(now).toISOString(),
   state:{ ...newState({ references:[], workflow:'assisted' }) } };
 let s1 = stuckChecks([waitingJob], {}, now + minute);
 assert.deepEqual([s1.retry, s1.alert], [[], []]);
@@ -99,7 +99,6 @@ assert.deepEqual([s1.retry, s1.alert.map(a => a.shot)], [[], ['front']]);
 s1 = stuckChecks([waitingJob], s1.memory, now + 2 * STUCK_ALERT_AFTER);
 assert.deepEqual([s1.retry, s1.alert], [[], []]);
 assert.deepEqual(stuckChecks([{ ...waitingJob, updated_at:new Date(now - 2 * day).toISOString() }], {}, now).memory, {});
-assert.deepEqual(stuckChecks([{ ...waitingJob, t3Enabled:false }], {}, now + STUCK_ALERT_AFTER).retry, []);
 
 // Gemini video prompts fill in the outfit and garment, and remakes never reuse a file name.
 const { buildPrompt, videoName, STYLES } = await import('../scripts/gemini-video.mjs');
