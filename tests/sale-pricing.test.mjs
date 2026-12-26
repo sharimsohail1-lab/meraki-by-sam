@@ -14,12 +14,12 @@ assert.equal(saleFloorPercent(300, 100), 66, 'still rounds down: 66.67%');
 assert.equal(saleFloorPercent(100, 100), 0);
 assert.equal(saleFloorPercent(100, 0), 0);
 
-// The largest whole percent that does not overstate the discount, checked in integers only.
+// Never a decimal, and the largest whole percent that does not overstate the discount. Checked in integers only.
 let pairs = 0;
 for (let regular = 2; regular <= 1500; regular++) {
   for (let sale = 1; sale < regular; sale++, pairs++) {
     const percent = saleFloorPercent(regular, sale), saved = (regular - sale) * 100;
-    if (percent * regular > saved || (percent + 1) * regular <= saved) assert.fail(`$${regular} to $${sale} gave ${percent}%`);
+    if (!Number.isInteger(percent) || percent * regular > saved || (percent + 1) * regular <= saved) assert.fail(`$${regular} to $${sale} gave ${percent}%`);
   }
 }
 console.log(`Sale percentage passed for ${pairs.toLocaleString('en-US')} price pairs`);

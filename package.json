@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test:sales": "node tests/sale-pricing.test.mjs",
+    "test:sales": "node tests/sale-pricing.test.mjs && node tests/sale-editor.browser.mjs",
     "test:photoshoots": "node tests/photoshoots.test.mjs",
     "test:photoshoots:watch": "node tests/photoshoots.watch.test.mjs",
     "test:photoshoots:browser": "node tests/photoshoots.browser.mjs",
