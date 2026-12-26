@@ -17,8 +17,10 @@ Ownership: **App** means this repo writes or defines it. **Website** means the W
   the AI shopping feed (`content_ids`) and `inquiry_items.product_sku`. The App allocates it and never
   changes it after first publish. Photo Studio upgrades only never-published drafts' old `AI-…` placeholders.
 - Images: `product_images` (bucket `product-images`) with `show_on_website`, `is_primary`,
-  `sort_order`, and `variants` keyed by longest side (`"560"`, `"960"`, `"1400"` → `{ storage_key, public_url }`).
-  A width is absent when the master was smaller than it.
+  `sort_order`, and `variants` keyed by longest side (`"560"`, `"960"`, `"1400"` →
+  `{ storage_key, public_url, width, height }`). `width`/`height` are the copy's real pixels, and are absent on
+  copies made before they were recorded and on Photo Studio's. A copy is WebP or JPEG, so read the URL, never
+  assume an extension. A size is absent when the master was no larger than it.
 - **Rule:** Sale status or any other feature must never make a non-public product visible.
   Apply public eligibility first.
 
@@ -102,12 +104,16 @@ Location: `website_settings.homepage_config` (JSONB, single row).
     `media_crop_desktop`, `theme`, `show_cta`, `cta_label`, `cta_destination_type`
     (`none` | `collection` | `curated_edit` | `view_all`), `cta_destination_ref` (UUID for
     `collection` / `curated_edit`).
+  - `media_width`, `media_height` (the picture's real pixels) and `media_variants`, keyed by longest side
+    (`"560"`, `"960"`, `"1400"` → `{ public_url, width, height }`, WebP or JPEG). Pictures only. Null and `{}`
+    for a video and for a picture added before copies were made. A size the picture was no larger than is absent.
 - `campaign`: **compatibility mirror** of `campaigns[0]` (or `{ show: false }`), rewritten on every save.
   - The deployed Website reads this singular key.
   - It stays until the Website reads `campaigns[]` directly.
   - Adding a new destination type is a coordinated change.
 - `sale_campaign`: one reusable Sale Edit creative.
   - Fields: `show`, `heading`, `subheading`, `media_type`, `media_url`, `media_poster_url`,
+    `media_width`, `media_height`, `media_variants` (as for campaigns),
     `media_crop_mobile`, `media_crop_desktop`, `theme`, `show_cta`, `cta_label`.
   - No destination (always `#/sale`), no sale reference, no discount copy.
   - Render only when `show === true` AND at least one public product is on sale.
