@@ -5067,7 +5067,9 @@ function saleFloorPercent(regular, salePrice) {
   const r = Math.trunc(Number(regular) || 0);
   const s = Math.trunc(Number(salePrice) || 0);
   if (r <= 0 || s <= 0 || s >= r) return 0;
-  return Math.floor(((r - s) / r) * 100);
+  // Multiply before dividing: (50 - 21) / 50 * 100 is 57.999… in floating point,
+  // so an exact 58% would floor to 57.
+  return Math.floor((r - s) * 100 / r);
 }
 
 // ── Scheduling: whole calendar days, never times ────────────────────────────
