@@ -12,8 +12,15 @@ process.env.SUPABASE_SERVICE_KEY = 'test-only';
 process.env.MERAKI_ADMIN_PIN = 'test-only-pin';
 const { pg, rest } = await restDatabase();
 const realFetch = globalThis.fetch;
-globalThis.fetch = (url, init) => String(url?.url || url).startsWith(REST_ORIGIN)
-  ? rest(String(url?.url || url), init) : realFetch(url, init);
+let failSettings = false;
+globalThis.fetch = async (url, init) => {
+  const to = String(url?.url || url);
+  if (!to.startsWith(REST_ORIGIN)) return realFetch(url, init);
+  if (failSettings && /\/website_settings\?/.test(to) && (init?.method || 'GET') === 'GET') {
+    return Response.json({ message: 'canceling statement due to statement timeout', code: '57014' }, { status: 500 });
+  }
+  return rest(to, init);
+};
 console.log = (log => (...a) => /^\[db\]/.test(a[0]) || log(...a))(console.log);
 
 const { default: appDb } = await import('../api/db.js');
@@ -45,14 +52,13 @@ const check = async (name, fn) => { try { await fn(); console.log('ok  ', name);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox'] });
 try {
   const origin = 'http://meraki.test', page = await browser.newPage();
-  let failSettings = false, failMembershipDelete = false;
+  let failMembershipDelete = false;
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     if (url.pathname === '/') return route.fulfill({ path: fileURLToPath(new URL('../index.html', import.meta.url)), contentType: 'text/html' });
     if (url.pathname !== '/api/db') return route.fulfill({ json: { data: [] } });
     const body = route.request().postDataJSON();
-    if (failSettings && body.table === 'website_settings' && body.action === 'select') return route.fulfill({ status: 504, json: { error: 'Query timed out' } });
     if (failMembershipDelete && body.table === 'product_collections' && body.action === 'delete') return route.fulfill({ status: 500, json: { error: 'Network' } });
     const { code, body: json } = await call(appDb, { method: 'POST', body, headers: { 'x-meraki-pin': 'test-only-pin' } });
     return route.fulfill({ status: code, json });

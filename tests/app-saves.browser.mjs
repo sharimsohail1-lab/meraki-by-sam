@@ -195,7 +195,7 @@ test('saving a sale records every covered piece and touches nothing else', async
     assert.equal((await stored('sales', id)).ends_on, kept);
   }
 
-  const repair = app.breakWrites('sale_products', 'PATCH', REFUSED);
+  const repair = app.breakWrites('sale_products', 'POST', REFUSED);
   await page.evaluate(i => openSaleEditor(i), id);
   await page.fill('#saleDefaultField', '20'); await page.locator('#saleDefaultField').blur(); await page.click('#saleSaveBtn');
   await page.locator('#saleProblemSummary').getByText(REFUSED).waitFor();

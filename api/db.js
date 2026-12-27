@@ -133,6 +133,37 @@ function safeColumns(raw, table) {
   return requested.join(',');
 }
 
+// One read, answered as [status, body].
+async function select(supabase, { table, columns, filter, id }) {
+  let cols;
+  try { cols = safeColumns(columns, table); }
+  catch(colErr) {
+    console.warn('[db] column validation failed:', colErr.message);
+    return [400, { error: colErr.message }];
+  }
+  // settings (migration 006) is the one table without created_at.
+  let query = supabase.from(table).select(cols)
+    .order(table === 'settings' ? 'key' : 'created_at', { ascending: false });
+  if (filter) {
+    Object.entries(JSON.parse(filter)).forEach(([k, v]) => { query = query.eq(k, v); });
+  }
+  if (id) query = query.eq('id', id);
+  return finish('select', table, await query);
+}
+
+function finish(action, table, { data, error }) {
+  if (error) {
+    console.error('[db] query error on', action, table, ':', error.message, '| code:', error.code);
+    // PostgreSQL statement_timeout (57014) → 504 so client can retry with a useful message
+    if (error.code === '57014') {
+      return [504, { error: 'Query timed out — inventory is too large to load right now. Please retry.' }];
+    }
+    return [400, { error: error.message, code: error.code || null }];
+  }
+  console.log('[db] ok:', action, table, '| rows:', Array.isArray(data) ? data.length : 'n/a');
+  return [200, { data }];
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
@@ -148,7 +179,7 @@ export default async function handler(req, res) {
     console.log('[db] method:', req.method, '| body type:', typeof raw, '| body null?:', raw == null,
       '| keys:', raw ? Object.keys(raw).join(',') : 'n/a');
 
-    const { table, action, id, data, filter, columns } = raw || {};
+    const { table, action, id, data, filter, columns, reads } = raw || {};
     console.log('[db] action:', action, '| table:', table, '| id:', id ?? 'none',
       '| has data:', !!data, '| has filter:', !!filter, '| columns:', columns ? columns.slice(0, 80) : 'none');
 
@@ -162,12 +193,21 @@ export default async function handler(req, res) {
       return await handlePhotoshoot(req, res, supabase);
     }
 
+    // Several reads in one request, each with its own answer.
+    if (action === 'select' && Array.isArray(reads)) {
+      if (reads.length > 20 || reads.some(r => typeof r?.table !== 'string' || /photoshoot_jobs/i.test(r.table))) {
+        return res.status(400).json({ error: 'Invalid reads' });
+      }
+      const results = await Promise.all(reads.map(r => select(supabase, r).catch(e => [500, { error: e.message }])));
+      return res.status(200).json({ results: results.map(([, body]) => body) });
+    }
+
     if (action === 'insert') {
-      const payload = stripNulls(data);
+      const payload = Array.isArray(data) ? data.map(row => stripNulls(row)) : stripNulls(data);
       const { data: result, error } = await supabase.from(table).insert(payload).select();
       if (error && isSchemaError(error.message)) {
         console.warn('[db] Schema cache error on insert, retrying without optional cols:', error.message);
-        const fallback = stripOptionalCols(payload);
+        const fallback = Array.isArray(payload) ? payload.map(stripOptionalCols) : stripOptionalCols(payload);
         const { data: r2, error: e2 } = await supabase.from(table).insert(fallback).select();
         if (e2) { console.error('[db] insert fallback error:', e2.message); return res.status(400).json({ error: e2.message, code: e2.code || null }); }
         return res.status(200).json({ data: r2, warning: 'Saved without ' + OPTIONAL_COLS.join('/') + ' — run /api/migrate to fix schema cache' });
@@ -197,43 +237,24 @@ export default async function handler(req, res) {
     let query;
     switch (action) {
       case 'select': {
-        let cols;
-        try { cols = safeColumns(columns, table); }
-        catch(colErr) {
-          console.warn('[db] column validation failed:', colErr.message);
-          return res.status(400).json({ error: colErr.message });
-        }
-        // settings (migration 006) is the one table without created_at.
-        query = supabase.from(table).select(cols)
-          .order(table === 'settings' ? 'key' : 'created_at', { ascending: false });
-        if (filter) {
-          Object.entries(JSON.parse(filter)).forEach(([k, v]) => { query = query.eq(k, v); });
-        }
-        if (id) query = query.eq('id', id);
-        break;
+        const [status, body] = await select(supabase, { table, columns, filter, id });
+        return res.status(status).json(body);
       }
       case 'upsert':
-        query = supabase.from(table).upsert(data, { onConflict: 'key' }).select();
+        // settings is keyed by name. Anywhere else, whole rows that already have an id.
+        query = supabase.from(table).upsert(data, { onConflict: table === 'settings' ? 'key' : 'id' }).select();
         break;
       case 'delete':
-        query = supabase.from(table).delete().eq('id', id);
+        query = supabase.from(table).delete();
+        query = Array.isArray(id) ? query.in('id', id) : query.eq('id', id);
         break;
       default:
         console.error('[db] invalid action received:', JSON.stringify(action), '| table:', JSON.stringify(table));
         return res.status(400).json({ error: 'Invalid action: ' + JSON.stringify(action) });
     }
 
-    const { data: result, error } = await query;
-    if (error) {
-      console.error('[db] query error on', action, table, ':', error.message, '| code:', error.code);
-      // PostgreSQL statement_timeout (57014) → 504 so client can retry with a useful message
-      if (error.code === '57014') {
-        return res.status(504).json({ error: 'Query timed out — inventory is too large to load right now. Please retry.' });
-      }
-      return res.status(400).json({ error: error.message });
-    }
-    console.log('[db] ok:', action, table, '| rows:', Array.isArray(result) ? result.length : 'n/a');
-    return res.status(200).json({ data: result });
+    const [status, body] = finish(action, table, await query);
+    return res.status(status).json(body);
 
   } catch (err) {
     console.error('[db] caught exception:', err.message, err.stack?.split('\n')[1] || '');

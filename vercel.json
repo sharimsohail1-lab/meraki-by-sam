@@ -1,4 +1,7 @@
 {
+  "headers": [
+    { "source": "/assets/icons.css", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+  ],
   "functions": {
     "api/fashn.js": { "memory": 512, "maxDuration": 30 },
     "api/claude.js": { "memory": 512, "maxDuration": 30 },

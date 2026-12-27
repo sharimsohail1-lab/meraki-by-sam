@@ -66,6 +66,10 @@ project's Supabase database.
 - `stripNulls()` runs on **insert and update**, so a null is dropped and the old value stays, with no error.
   A nullable column can be cleared on update only if it is listed in `CLEARABLE_COLUMNS`. New clearable fields
   should be `NOT NULL` with a meaningful sentinel (`''`, `0`, `'-infinity'`, `'infinity'`).
+- `reads: [{ table, columns, filter }, …]` answers up to 20 selects in one request, each with its own data or error.
+  In the App, wrap them in `dbTogether(() => [db('select', …), …])`. Keep a table with large rows out of it.
+- insert takes one row or a list, and delete takes one id or a list. upsert matches on `id` (`key` in `settings`) and
+  needs whole rows. Use these instead of a request per row.
 - update and delete match on `id` **only** and ignore `filter`.
   - Join tables need a surrogate `id UUID PRIMARY KEY` plus a `UNIQUE INDEX` on the pair
     (see `product_collections`, `sale_products`).
@@ -151,7 +155,8 @@ Tables: `sales`, `sale_collections`, `sale_products`.
 ### Images
 - `product_images` rows live in Storage bucket `product-images`, with `variants` at
   560 / 960 / 1400 px (longest side), made in the browser at upload: WebP, or JPEG from Safari.
-- Thumbnails use 560 and detail views 960. Never load masters for small renders.
+- Thumbnails use 560 (`smallImageSrc()`, `productImageSrc()`) and detail views 960 (`largeImageSrc()`). Both fall back
+  to the original for a photo without copies. Never load masters for small renders.
 
 ### Photo shoots
 - **The shoot record lives on the owner's computer**, not in the App: `scripts/shoot-store.mjs`, used through
@@ -207,6 +212,8 @@ Stored in `website_settings.homepage_config` (JSONB).
 - Never store derived discount copy (for example "UP TO 40% OFF").
 
 ## UI pitfalls
+- Icons come from `assets/icons.css`, which holds only the Tabler icons the App uses. After using a new one, run
+  `npm run icons`. A test fails until you do.
 - `.catalog-overlay` screens (Sales, catalog builder) sit at z-index 2000 and are opaque.
   - A sheet opened from one needs the `.over-fullscreen` class (2100).
   - `.toast` sits at 2600.

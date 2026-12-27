@@ -18,14 +18,16 @@ try {
     if (url.origin !== origin) return route.abort();
     if (url.pathname === '/') return route.fulfill({ path: index, contentType: 'text/html' });
     if (url.pathname !== '/api/db') return route.fulfill({ json: { data: [] } });
-    const { action, table, id, data } = route.request().postDataJSON(), rows = tables[table];
+    const { action, table, id, data, reads } = route.request().postDataJSON(), rows = tables[table];
+    if (reads) return route.fulfill({ json: { results: reads.map(r => ({ data: tables[r.table] || [] })) } });
     if (!rows) return route.fulfill({ json: { data: [] } });
     if (action === 'select') return route.fulfill({ json: { data: rows } });
     writes++;
-    if (action === 'insert') { const row = { id: randomUUID(), ...data }; rows.push(row); return route.fulfill({ json: { data: [row] } }); }
-    const at = rows.findIndex(r => r.id === id);
-    if (action === 'delete') rows.splice(at, 1); else Object.assign(rows[at], data);
-    return route.fulfill({ json: { data: [rows[at]] } });
+    if (action === 'insert') { const added = [data].flat().map(d => ({ id: randomUUID(), ...d })); rows.push(...added); return route.fulfill({ json: { data: added } }); }
+    if (action === 'upsert') { for (const d of data) Object.assign(rows.find(r => r.id === d.id), d); return route.fulfill({ json: { data } }); }
+    if (action === 'delete') { tables[table] = rows.filter(r => ![id].flat().includes(r.id)); return route.fulfill({ json: { data: [] } }); }
+    const row = rows.find(r => r.id === id); Object.assign(row, data);
+    return route.fulfill({ json: { data: [row] } });
   });
 
   const load = async () => {

@@ -106,6 +106,41 @@ test('a change or a delete reaches one row, whatever filter is sent', async () =
   }
 });
 
+test('several reads travel in one request, and each has its own answer', async () => {
+  const p = await product(), before = await products();
+  const { status, results } = await app.db('select', undefined, { reads: [
+    { table: 'products', columns: 'id,price', filter: JSON.stringify({ id: p.id }) }, { table: 'products', columns: 'id,(select 1)' }, { table: 'no_such_table' }, { table: 'products' }] });
+  assert.equal(status, 200);
+  assert.deepEqual(results[0], { data: [{ id: p.id, price: p.price }] });
+  assert.ok(results[1].error && !results[1].data && results[2].error && !results[2].data, 'one bad read fails alone');
+  assert.deepEqual(results[3].data.map(r => r.id).sort(), before.map(r => r.id).sort());
+  for (const reads of [[{ table: 'products' }, { table: 'photoshoot_jobs' }], [null], Array(21).fill({ table: 'products' })]) {
+    const r = await app.db('select', undefined, { reads });
+    assert.deepEqual([r.status, r.results], [400, undefined]);
+  }
+  const locked = await app.call('db', { action: 'select', reads: [{ table: 'products' }] }, {});
+  assert.deepEqual([locked.status, locked.results], [401, undefined]);
+  assert.deepEqual(await products(), before);
+});
+
+test('a list of rows is added, changed or deleted together, or not at all', async () => {
+  const [a, b, c] = [await product(), await product(), await product()], { data: [sale] } = await app.db('insert', 'sales', { data: { name: 'Winter' } });
+  const row = (p, percent) => ({ sale_id: sale.id, product_id: p.id, pricing_mode: 'percent', discount_percent: percent, sale_price: 1, regular_price_snapshot: 2 });
+  const now = async () => (await app.rows('SELECT product_id, discount_percent FROM sale_products WHERE sale_id = $1', [sale.id])).map(r => [r.product_id, r.discount_percent]).sort();
+  const { data: added } = await app.db('insert', 'sale_products', { data: [row(a, 10), row(b, 10), row(c, 10)] });
+  assert.equal(added.length, 3);
+  assert.equal((await app.db('insert', 'sale_products', { data: [row(a, 99)] })).code, '23505');
+  const of = p => added.find(r => r.product_id === p.id).id;
+  await app.db('upsert', 'sale_products', { data: [{ id: of(a), ...row(a, 20) }, { id: of(b), ...row(b, 30) }] });
+  const changed = [[a.id, 20], [b.id, 30], [c.id, 10]].sort();
+  assert.deepEqual(await now(), changed);
+  await app.db('upsert', 'sale_products', { data: [{ id: of(a), ...row(a, 50) }, { id: of(b), ...row(b, 'x') }] });
+  await app.db('delete', 'sale_products', { id: [] });
+  assert.deepEqual(await now(), changed);
+  await app.db('delete', 'sale_products', { id: [of(a), of(c)] });
+  assert.deepEqual(await now(), [[b.id, 30]]);
+});
+
 test('a duplicate is refused with the code the App looks for', async () => {
   const p = await product(), before = await products();
   const r = await app.db('insert', 'products', { data: { sku: p.sku, name: 'Copy' } });
