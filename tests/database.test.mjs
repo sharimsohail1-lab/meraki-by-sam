@@ -39,9 +39,9 @@ test('the App can read every column it has, and only those', async () => {
   await app.pg.exec('ALTER TABLE products DROP COLUMN unlisted');
 });
 
-test('null never erases a saved value, and a blank or sentinel does', async () => {
-  const p = await product({ notes: 'Keep', colors: 'Rose' });
-  const r = await app.db('update', 'products', { id: p.id, data: { notes: null, colors: '', price: 250 } });
+test('null never erases a description, and a blank or sentinel does clear a field', async () => {
+  const p = await product({ description_en: 'Keep', colors: 'Rose' });
+  const r = await app.db('update', 'products', { id: p.id, data: { description_en: null, colors: '', price: 250 } });
   assert.equal(r.status, 200);
   assert.deepEqual((await products()).find(x => x.id === p.id), { ...p, colors: '', price: 250 });
   // A null must fall back to the column's default instead of failing the insert.
