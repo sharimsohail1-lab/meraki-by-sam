@@ -90,6 +90,7 @@ try {
       const file = new File([blob], 'banner.png', { type: 'image/png' });
       const pick = role => handleCampaignImage({ files: [file], value: '' }, role);
       websiteSettings = { homepage_config: {} };
+      window.readWebsiteSettings = async () => {};
       window._persistWebsiteSettings = async patch => { websiteSettings = JSON.parse(JSON.stringify({ ...websiteSettings, ...patch })); };
       _homeEditKind = 'campaign'; _homeDraft = _blankCampaign(); await pick();
       const draft = { ..._homeDraft };

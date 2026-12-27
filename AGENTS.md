@@ -28,8 +28,9 @@ project's Supabase database.
   - The service key is used server-side only; the browser never talks to Supabase directly.
   - Generic data goes through `/api/db`. Inquiries go through `/api/inquiries`, and AI calls
     through `/api/claude`, `/api/ideogram` and `/api/fashn`.
-- Access control: an admin PIN (`MERAKI_ADMIN_PIN`) gates `admin-auth`, `leads` and `inquiries`.
-  `inquiries` **fails closed** when the PIN isn't configured.
+- Access control: an admin PIN (`MERAKI_ADMIN_PIN`) gates `admin-auth`, `leads`, `inquiries` and everything using
+  `denyAdmin()` (`lib/require-admin.js`), including `/api/db`. `inquiries` and `denyAdmin()` **fail closed** when
+  the PIN isn't configured.
 - Vercel auto-deploys `main`, and every branch gets a preview deployment.
   **Preview deployments use the production database.**
 - Env var names: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ANTHROPIC_API_KEY`, `IDEOGRAM_API_KEY`,
@@ -62,8 +63,9 @@ project's Supabase database.
 - Comments explain a non-obvious *why* only. Match the surrounding style.
 
 ## /api/db (generic CRUD proxy) — read `api/db.js` before using a new table
-- `stripNulls()` runs on **insert and update**, so a nullable column can be set but never cleared.
-  Clearable fields must be `NOT NULL` with a meaningful sentinel (`''`, `0`, `'-infinity'`, `'infinity'`).
+- `stripNulls()` runs on **insert and update**, so a null is dropped and the old value stays, with no error.
+  A nullable column can be cleared on update only if it is listed in `CLEARABLE_COLUMNS`. New clearable fields
+  should be `NOT NULL` with a meaningful sentinel (`''`, `0`, `'-infinity'`, `'infinity'`).
 - update and delete match on `id` **only** and ignore `filter`.
   - Join tables need a surrogate `id UUID PRIMARY KEY` plus a `UNIQUE INDEX` on the pair
     (see `product_collections`, `sale_products`).
@@ -119,7 +121,9 @@ Tables: `sales`, `sale_collections`, `sale_products`.
   - `scope_type`: `sitewide` | `collections` | `products`.
   - Row `pricing_mode`: `default` | `percent` | `sale_price` | `exclude`.
 - Precedence: scope specificity (products > collections > sitewide), then `priority` DESC,
-  then the lowest final price. **Discounts never stack.**
+  then the lowest final price, then the lowest sale id. **Discounts never stack.**
+- The Website resolves prices with its own code. Both repos test against the same
+  `sale-price-cases.json` (`npm run test:sales`). Change both copies together.
 - **Floor always**: whole dollars and whole percents. Both the price and the percent are stored,
   because floor rounding is lossy.
 - Scheduling is `DATE` (`starts_on`/`ends_on`, both inclusive, `'-infinity'`/`'infinity'` sentinels).
@@ -140,6 +144,7 @@ Tables: `sales`, `sale_collections`, `sale_products`.
 - `collections` + `product_collections` are the truth.
 - `products.collection_names` (JSON) and `collection_name` are legacy mirrors, kept in sync by
   `saveProductCollections()`.
+- Read membership with `getProductCollections()`, never from `collection_name` directly: it can be stale.
 
 ### Images
 - `product_images` rows live in Storage bucket `product-images`, with `variants` at
@@ -191,8 +196,10 @@ Tables: `sales`, `sale_collections`, `sale_products`.
 
 ### Homepage
 Stored in `website_settings.homepage_config` (JSONB).
-- `campaigns[]` is canonical, but every save mirrors `campaigns[0]` into the singular `campaign` key,
-  **which the live site reads**. Anything placed in `campaigns[]` can become the live hero.
+- `campaigns[]` is canonical and **is what the live site reads**. Every save also mirrors `campaigns[0]` into the
+  singular `campaign` key, the site's fallback. Anything placed in `campaigns[]` can become the live hero.
+- It is one document, saved whole. Write it only through the existing savers, which read it again first
+  (`freshHomepageConfig()`). `websiteSettings` is null when the read failed: never treat that as "nothing saved yet".
 - `sale_campaign` is one reusable "Sale Edit" creative. It's a sibling key, never inside
   `campaigns[]`, and it stores creative only.
 - Never store derived discount copy (for example "UP TO 40% OFF").
@@ -217,6 +224,8 @@ Stored in `website_settings.homepage_config` (JSONB).
   - Every test takes a free port and its own temporary folder and database, so several agents can run them at once.
   - When a rule changes on purpose, change its test in the same PR. Never weaken one just to get a green check.
   - Not run on GitHub: `test:photoshoots:browser` (the unused Photo Studio page) and `test:photoshoots:chatgpt`.
+- `npm run test:website-data` runs the real page and `api/db.js` over embedded Postgres. Set `WEBSITE_REPO` to a
+  Website checkout to have that repo's own code read the result back.
 
 ## Deliberately not done — don't re-propose unless asked
 - Per-sale homepage campaigns, `linked_sale_id`, or curated edits generated from a sale.
