@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { denyAdmin, PIN_TRIES } from '../lib/require-admin.js';
-import { ifStockIs, STOCK_BUSY } from '../lib/stock.js';
+import { ifStill, STOCK_BUSY } from '../lib/stock.js';
 
 // Columns added in later migrations that may not exist if schema cache is stale
 const OPTIONAL_COLS = ['size_inventory', 'detail_photos', 'share_blurb', 'is_archived', 'collection_names', 'description_source',
@@ -121,6 +121,9 @@ const MONEY_COLUMNS = {
   products: ['price', 'cost'], exh_items: ['price_usd', 'cost_pkr'], exh_sales: ['sold_price_usd'],
   sale_products: ['sale_price', 'regular_price_snapshot'],
 };
+
+// What an update may be made conditional on (`expect`), as sorted column lists.
+const EXPECTABLE = { products: ['size_inventory', 'size_inventory,status'], exh_items: ['size_inventory'], exh_sales: ['voided'] };
 
 function belowZero(table, data) {
   for (const row of [].concat(data || [])) {
@@ -247,12 +250,12 @@ export default async function handler(req, res) {
 
     if (action === 'update') {
       const payload = stripNulls(data, CLEARABLE_COLUMNS[table]);
-      // Only if the stock is still what the App read. Any other condition is refused, never ignored.
+      // Only if the row is still what the App read. Any other condition is refused, never ignored.
       if (expect !== undefined) {
-        if (!['products', 'exh_items'].includes(table) || Object.keys(expect || {}).join() !== 'size_inventory') {
+        if (!EXPECTABLE[table]?.includes(Object.keys(expect || {}).sort().join())) {
           return res.status(400).json({ error: 'Invalid condition' });
         }
-        const { data: rows, error } = await ifStockIs(supabase.from(table).update(payload).eq('id', id), expect.size_inventory).select();
+        const { data: rows, error } = await ifStill(supabase.from(table).update(payload).eq('id', id), expect).select();
         if (!error && !rows.length) return res.status(409).json({ error: STOCK_BUSY, code: 'STOCK_CHANGED' });
         const [status, body] = finish(action, table, { data: rows, error });
         return res.status(status).json(body);

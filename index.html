@@ -2484,17 +2484,19 @@ function dbTogether(fn) {
 }
 
 // Changes the stock of one row, starting from what the database holds now. The write only goes
-// through if no other phone changed the stock in between; otherwise build() runs again on the
+// through if no other phone changed the stock or status in between; otherwise build() runs again on the
 // new count. build(row) answers what to write, or null to leave it. Answers { fresh, update }.
+// An error has `unsure` when the database gave no answer, so the write may have been made.
 async function changeStock(table, id, columns, build) {
   for (let tries = 1; ; tries++) {
     const fresh = (await db('select', table, { filter: { id }, columns }))?.[0];
     const update = build(fresh);
     if (!update) return null;
     try {
-      await db('update', table, { id, data: update, expect: { size_inventory: fresh.size_inventory ?? null } });
+      const expect = { size_inventory: fresh.size_inventory ?? null, ...('status' in fresh && { status: fresh.status }) };
+      await db('update', table, { id, data: update, expect });
       return { fresh, update };
-    } catch (e) { if (e.code !== 'STOCK_CHANGED' || tries >= 5) throw e; }
+    } catch (e) { if (e.code !== 'STOCK_CHANGED' || tries >= 5) throw Object.assign(e, { unsure: !e.code }); }
   }
 }
 
@@ -14951,7 +14953,7 @@ async function saveProductEdits(opts) {
         // The numeric inventory is now the stored truth and the legacy notice no
         // longer applies. Sizes tapped while this was saving stay, still unsaved.
         _redrawDetailSizes(currentProduct, Object.fromEntries(SIZE_ORDER.filter(s => _safeSizeQty(grid[s]) !== detailSizeState[s]).map(s => [s, grid[s]])));
-        renderWebsiteSection(currentProduct);
+        _paintStockStatus(saved.status);
       }
     }
     if (stillOpen) {
@@ -20264,79 +20266,71 @@ async function _confirmVoidExhSale(saleId) {
   if (!sale) return;
   if (!sale.item_id && sale.product_id) return _voidExhProductSale(sale);
   try {
-    // As in _voidExhProductSale: read both rows fresh, return the stock first and
-    // take it back if the void fails, so stock and sales can never disagree.
-    const saleRow = (await db('select', 'exh_sales', { filter: { id: saleId } }))?.[0];
-    if (!saleRow || saleRow.voided) {
-      exhSales = exhSales.filter(s => s.id !== saleId);
-      _renderExhContent();
-      showToast('This sale was already voided');
-      return;
-    }
-    const addStock = qty => changeStock('exh_items', sale.item_id, 'id,size_inventory', item => item && {
-      size_inventory: { ...item.size_inventory, [sale.size]: Math.max(0, (Number(item.size_inventory?.[sale.size]) || 0) + qty) },
+    const returned = await _voidAndReturn(sale, () => changeStock('exh_items', sale.item_id, 'id,size_inventory', item => item && {
+      size_inventory: { ...item.size_inventory, [sale.size]: Math.max(0, Number(item.size_inventory?.[sale.size]) || 0) + (Number(sale.quantity) || 1) },
       updated_at: new Date().toISOString(),
-    });
-    const qty = Number(sale.quantity) || 1;
-    const returned = await addStock(qty);
-    if (returned) {
-      try { await db('update', 'exh_sales', { id: saleId, data: { voided: true } }); }
-      catch (e) {
-        await addStock(-qty).catch(re => console.warn('[EXH VOID] stock rollback failed', re.message));
-        throw e;
-      }
-      const idx = exhItems.findIndex(i => i.id === sale.item_id);
-      if (idx >= 0) exhItems[idx] = { ...exhItems[idx], size_inventory: returned.update.size_inventory };
-    } else {
-      await db('update', 'exh_sales', { id: saleId, data: { voided: true } });
-    }
-    exhSales = exhSales.filter(s => s.id !== saleId);
+    }));
+    const idx = exhItems.findIndex(i => i.id === sale.item_id);
+    if (returned && idx >= 0) exhItems[idx] = { ...exhItems[idx], size_inventory: returned.update.size_inventory };
     _renderExhContent();
-    showToast('Sale voided ✓');
   } catch(e) {
     showToast('Could not void: ' + e.message);
   }
 }
 
+// Marks a sale void, then puts its pieces back with returnStock(). Marking comes first and works
+// once only, so voiding from two phones, or tapping twice, cannot return the same pieces twice.
+const _unsureVoids = new Set();
+async function _voidAndReturn(sale, returnStock) {
+  const gone = (text, ms) => { exhSales = exhSales.filter(s => s.id !== sale.id); _renderExhContent(); showToast(text, ms); };
+  const row = (await db('select', 'exh_sales', { filter: { id: sale.id } }))?.[0];
+  let mine = !!row && !row.voided;
+  if (mine) {
+    try { await db('update', 'exh_sales', { id: sale.id, data: { voided: true }, expect: { voided: row.voided ?? null } }); }
+    catch (e) {
+      if (!e.code) { _unsureVoids.add(sale.id); throw new Error('no reply came. Please void it again.'); }
+      if (e.code !== 'STOCK_CHANGED') throw e;
+      mine = false;
+    }
+  }
+  if (!mine) {
+    // An earlier try whose reply was lost may have marked it without returning the pieces.
+    if (_unsureVoids.has(sale.id)) gone('This sale is voided. Please check that its pieces are back in stock.', 7000);
+    else gone('This sale was already voided');
+    return null;
+  }
+  let returned;
+  try { returned = await returnStock(); }
+  catch (e) {
+    // Taken back only when the pieces surely did not return: voiding again would add them twice.
+    const undone = !e.unsure && await db('update', 'exh_sales', { id: sale.id, data: { voided: false } }).then(() => true, () => false);
+    if (undone) throw e;
+    gone('The sale was voided, but its pieces may not be back in stock. Please check the count.', 7000);
+    return null;
+  }
+  gone('Sale voided ✓');
+  return returned;
+}
+
 // Voiding an imported-product sale returns the units to the exact size key that
-// was sold, in products.size_inventory. Stock is restored first and rolled back
-// if the void itself fails, so the two can never disagree.
+// was sold, in products.size_inventory.
 async function _voidExhProductSale(sale) {
   try {
-    // Another device may have voided it already — restoring twice would invent stock.
-    const saleRows = await db('select', 'exh_sales', { filter: { id: sale.id } });
-    if (!saleRows?.[0] || saleRows[0].voided) {
-      exhSales = exhSales.filter(s => s.id !== sale.id);
-      _renderExhContent();
-      showToast('This sale was already voided');
-      return;
-    }
-    const qty = Number(sale.quantity) || 1;
-    const addStock = (qty, was) => changeStock('products', sale.product_id, EXH_PRODUCT_COLS, now => {
+    const returned = await _voidAndReturn(sale, () => changeStock('products', sale.product_id, EXH_PRODUCT_COLS, now => {
       if (!now) throw new Error('Product not found');
       const inv = getSizeInventory(now) || {};
       // Verbatim key, mirroring exhibition-sell-product.js — no size mapping.
-      const newInv = { ...inv, [sale.size]: Math.max(0, _safeSizeQty(inv[sale.size]) + qty) };
+      const newInv = { ...inv, [sale.size]: _safeSizeQty(inv[sale.size]) + (Number(sale.quantity) || 1) };
       const status = deriveStatusFromInventory(now, newInv);
       const update = { size_inventory: JSON.stringify(newInv), status };
       if (status === 'available' && now.status === 'sold') update.sold_at = null;
-      if (status === 'sold' && was) update.sold_at = was.sold_at;
       return update;
-    });
-    const { fresh, update } = await addStock(qty);
-    try {
-      await db('update', 'exh_sales', { id: sale.id, data: { voided: true } });
-    } catch (e) {
-      await addStock(-qty, fresh)
-        .catch(re => console.warn('[EXH VOID] stock rollback failed', re.message));
-      throw e;
-    }
-    _mergeExhProductRows([{ ...fresh, ...update }]);
-    exhSales = exhSales.filter(s => s.id !== sale.id);
+    }));
+    if (!returned) return;
+    _mergeExhProductRows([{ ...returned.fresh, ...returned.update }]);
     _renderExhContent();
     renderInventory();
     _invalidateMktPreview();
-    showToast('Sale voided ✓');
   } catch (e) {
     showToast('Could not void: ' + e.message);
   }

@@ -82,7 +82,8 @@ project's Supabase database.
   - Never use a composite primary key.
 - **Never write `size_inventory` straight from what is on screen.** In the App use `changeStock()`, on the server
   `changeStock()` in `lib/stock.js`. Both write only if the stock is still what was read (`expect` on an update; 409
-  `STOCK_CHANGED` otherwise), so two phones cannot sell the same piece.
+  `STOCK_CHANGED` otherwise), so two phones cannot sell the same piece. Void an exhibition sale only through
+  `_voidAndReturn()`, which works once per sale.
 - Prices, costs and stock counts below zero are refused here (`MONEY_COLUMNS`). List a new money column there.
 - It reaches only the tables in `TABLES`. Add a new table there. Never add `inquiries` or `migrations`.
 - `ALLOWED_COLUMNS_BY_TABLE` validates **select** columns only. Register every new table/column there,

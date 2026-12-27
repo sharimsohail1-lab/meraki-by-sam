@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { createClient } from '@supabase/supabase-js';
 import { deviceToken } from '../lib/require-admin.js';
+import { changeStock } from '../lib/stock.js';
 import { LEGACY_MIGRATIONS, migrationFiles, startApp } from './support/meraki.mjs';
 
 // The real api/ handlers against the real schema, in an in-memory Postgres.
@@ -187,6 +189,15 @@ test('the last piece sold from many phones at once is sold once', async () => {
     assert.match(answers.find(a => a.status === 409).error, /is sold out\. Nothing was recorded/);
     assert.deepEqual([await left(), await sales()], [0, before + 1], name);
   }
+  // When a sale cannot be recorded, its pieces are added to what is left now, not set back to the old count.
+  await app.pg.exec('ALTER TABLE exh_sales ADD CONSTRAINT no_nines CHECK (sold_price_usd <> 999)');
+  for (const [name, what, left] of kinds) {
+    await app.db('update', name === 'exhibition-log-sale' ? 'exh_items' : 'products', { id: what.itemId || what.productId, data: { size_inventory: { M: 4, 8: 4 }, status: 'available' } });
+    const sell = soldPriceUsd => app.call(name, { exhibitionId: show.id, quantity: 1, soldPriceUsd, ...what });
+    const answers = await Promise.all([sell(999), sell(90), sell(999), sell(90)]);
+    assert.deepEqual([answers.map(a => a.status), await left()], [[500, 200, 500, 200], 2], name);
+  }
+  await app.pg.exec('ALTER TABLE exh_sales DROP CONSTRAINT no_nines');
   // With enough for everyone, nobody is refused and nothing is miscounted.
   await app.db('update', 'exh_items', { id: item.id, data: { size_inventory: { M: 5 } } });
   const all = await Promise.all([1, 1, 2].map(quantity => app.call('exhibition-log-sale', { exhibitionId: show.id, itemId: item.id, size: 'M', quantity, soldPriceUsd: 90 })));
@@ -204,6 +215,23 @@ test('a stock change is refused when the stock is no longer what was read', asyn
     assert.equal((await products()).find(r => r.id === p.id).size_inventory, '{"8":5}');
     for (const expect of [{}, null, { price: 1 }, { size_inventory: '{"8":5}', price: 1 }]) assert.equal((await app.db('update', 'products', { id: p.id, data: { price: 1 }, expect })).status, 400);
   }
+});
+
+test('a piece reserved while it is being sold stays reserved', async () => {
+  const p = await product({ size_inventory: { 8: 3 }, status: 'available' }), seen = [];
+  const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
+  const sold = await changeStock(supabase, 'products', { where: { id: p.id }, columns: 'id, status, size_inventory' }, row => {
+    // Reserved on another phone after the first read and before the write.
+    if (seen.push(row.status) === 1) app.pg.query(`UPDATE products SET status = 'reserved' WHERE id = $1`, [p.id]);
+    return { update: { size_inventory: { 8: 2 }, status: row.status } };
+  });
+  assert.deepEqual([seen, sold.row.status, sold.row.size_inventory], [['available', 'reserved'], 'reserved', { 8: 2 }]);
+});
+
+test('a sale can be marked void once', async () => {
+  const show = await app.add('exhibitions', { name: 'NJ' }), sale = await app.add('exh_sales', { exhibition_id: show.id, size: 'M', quantity: 1, sold_price_usd: 80 });
+  const mark = () => app.db('update', 'exh_sales', { id: sale.id, data: { voided: true }, expect: { voided: false } });
+  assert.deepEqual((await Promise.all([mark(), mark(), mark()])).map(r => r.status).sort(), [200, 409, 409]);
 });
 
 test('a price, a cost or a stock count below zero is refused', async () => {

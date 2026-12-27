@@ -516,6 +516,9 @@ const exhibition = async () => {
 };
 const stock = async id => (await one('SELECT size_inventory AS s FROM exh_items WHERE id = $1', [id])).s.M;
 
+// The database itself says no, so nothing was written.
+const refusedBy = table => q => q.method === 'PATCH' && q.table === table ? 'refused' : undefined;
+
 test('a failed void changes nothing, and voiding again returns the stock once', async () => {
   const { e, item } = await exhibition();
   await app.sql(`INSERT INTO exh_sales (exhibition_id, item_id, size, quantity, sold_price_usd) VALUES ($1, $2, 'M', 1, 80)`, [e, item]);
@@ -523,13 +526,55 @@ test('a failed void changes nothing, and voiding again returns the stock once', 
   await page.evaluate(id => openExhTracker(id), e); await page.waitForFunction(() => exhSales.length === 1);
   const id = await page.evaluate(() => exhSales[0].id);
   for (const table of ['exh_items', 'exh_sales']) {
-    app.intercept = q => onDb('update', table)(q) && !(q.body.data.size_inventory && table === 'exh_sales') ? 'connection lost' : undefined;
-    await page.evaluate(i => _confirmVoidExhSale(i), id); await toast('Could not void');
+    app.intercept = refusedBy(table);
+    await page.evaluate(i => _confirmVoidExhSale(i), id); await toast('Could not void: refused');
     app.intercept = null;
     assert.deepEqual([await stock(item), (await one('SELECT voided FROM exh_sales')).voided], [4, false], `after ${table} failed`);
   }
   await page.evaluate(i => _confirmVoidExhSale(i), id); await toast('Sale voided');
   assert.deepEqual([await stock(item), (await one('SELECT voided FROM exh_sales')).voided], [5, true]);
+});
+
+test('a sale voided twice at the same moment returns its pieces once', async () => {
+  const { e, item } = await exhibition(), a = await piece('Piece A', { size_inventory: { 38: 1 } });
+  page = await openApp(browser, app);
+  const left = { item_id: async () => stock(item), product_id: async () => (await sizes(a.id))['38'] };
+  for (const [column, id, size] of [['item_id', item, 'M'], ['product_id', a.id, '38']]) {
+    await app.sql(`TRUNCATE exh_sales`);
+    await app.sql(`INSERT INTO exh_sales (exhibition_id, ${column}, size, quantity, sold_price_usd) VALUES ($1, $2, $3, 1, 80)`, [e, id, size]);
+    await page.evaluate(i => openExhTracker(i), e); await page.waitForFunction(c => exhSales.length === 1 && exhSales[0][c], column); await page.waitForLoadState('networkidle');
+    const before = await left[column]();
+    // A void whose pieces cannot be returned is taken back.
+    app.intercept = refusedBy(column === 'item_id' ? 'exh_items' : 'products');
+    await page.evaluate(() => _confirmVoidExhSale(exhSales[0].id)); await toast('Could not void: refused');
+    app.intercept = null;
+    assert.deepEqual([await left[column](), (await one('SELECT voided FROM exh_sales')).voided], [before, false], column);
+    // Two taps, then another phone that still lists the sale.
+    await page.evaluate(async () => { const sale = exhSales[0]; await Promise.all([_confirmVoidExhSale(sale.id), _confirmVoidExhSale(sale.id)]); exhSales = [sale]; await _confirmVoidExhSale(sale.id); });
+    await toast('already voided');
+    assert.deepEqual([await left[column](), (await one('SELECT voided FROM exh_sales')).voided, await page.evaluate(() => exhSales.length)], [before + 1, true, 0], column);
+  }
+});
+
+test('a void whose reply was lost never returns its pieces twice, and says to check the count', async () => {
+  const { e, item } = await exhibition();
+  await app.sql(`INSERT INTO exh_sales (exhibition_id, item_id, size, quantity, sold_price_usd) VALUES ($1, $2, 'M', 1, 80)`, [e, item]);
+  page = await openApp(browser, app);
+  const open = async () => { await page.evaluate(id => openExhTracker(id), e); await page.waitForFunction(() => exhSales.length === 1); await page.waitForLoadState('networkidle'); };
+  const tapVoid = () => page.evaluate(() => _confirmVoidExhSale(exhSales[0].id));
+  const now = async () => [await stock(item), (await one('SELECT voided FROM exh_sales')).voided, await page.evaluate(() => exhSales.length)];
+  await open();
+  app.intercept = q => onDb('update', 'exh_items')(q) ? { lost: 'connection lost' } : undefined;
+  await tapVoid(); await toast('Please check the count');
+  assert.deepEqual(await now(), [5, true, 0]);
+  // The reply to the mark itself is lost: she is asked to try again, and then to check.
+  await app.sql('UPDATE exh_sales SET voided = false'); await open();
+  app.intercept = q => onDb('update', 'exh_sales')(q) ? { lost: 'connection lost' } : undefined;
+  await tapVoid(); await toast('Please void it again');
+  assert.deepEqual(await now(), [5, true, 1]);
+  app.intercept = null;
+  await tapVoid(); await toast('check that its pieces are back');
+  assert.deepEqual(await now(), [5, true, 0]);
 });
 
 test('editing an exhibition item without touching sizes keeps sales made on another device', async () => {
@@ -926,6 +971,21 @@ test('the last piece sold on another phone at the same moment is refused here', 
   assert.equal((await sizes(a.id))['40'], 1);
 });
 
+test('a piece reserved on another phone at the same moment stays reserved, and a size added back is not left marked sold', async () => {
+  const a = await piece('Piece A'), b = await piece('Piece B', { size_inventory: { 38: 1 } });
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  await meanwhile('products', { fn: () => _markSizeAsSold('38', 1) }, () => app.sql(`UPDATE products SET status = 'reserved' WHERE id = $1`, [a.id]));
+  await toast('remaining');
+  assert.deepEqual([(await sizes(a.id))['38'], (await one('SELECT status FROM products WHERE id = $1', [a.id])).status], [1, 'reserved']);
+  await page.evaluate(() => closeProductDetail());
+  // The first try would have sold it out. By the second another size has arrived, so it is not sold.
+  await openDetail(b.id);
+  await page.evaluate(() => { _sizeStep('detailSizeGrid', '38', -1); });
+  await meanwhile('products', { fn: () => saveProductEdits() }, () => app.sql(`UPDATE products SET size_inventory = '{"38":1,"40":2}' WHERE id = $1`, [b.id]));
+  assert.deepEqual(await one('SELECT status, sold_at FROM products WHERE id = $1', [b.id]), { status: 'available', sold_at: null });
+});
+
 test('saving sizes, voiding or opening an exhibition never undoes a sale made at the same moment', async () => {
   const a = await piece('Piece A', { size_inventory: { 38: 5, 40: 5 } });
   const { e, item } = await exhibition();
@@ -996,4 +1056,9 @@ test('the Website section says Sold out as soon as the last size sells', async (
   }
   await openDetail(a.id);
   assert.equal(await page.inputValue('#websiteFulfilInput'), '');
+  // Saving a size keeps the unsaved note as well.
+  await page.evaluate(() => { document.getElementById('websiteFulfilInput').value = 'Ships Friday'; _onFulfilInput(); _sizeStep('detailSizeGrid', '38', 1); });
+  await page.evaluate(() => saveProductEdits());
+  assert.deepEqual(await says(), [false, false]);
+  assert.equal(await page.inputValue('#websiteFulfilInput'), 'Ships Friday');
 });
