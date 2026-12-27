@@ -26,7 +26,8 @@ export async function startApp() {
       sale_id_snapshot uuid, sale_name_snapshot text, sort_order integer, created_at timestamptz DEFAULT now());`);
 
   const files = new Map(), calls = [];
-  // intercept: ({ api, method, table, body }) => message to fail that request with, a promise to hold it, or nothing.
+  // intercept: ({ api, method, table, body }) => message to fail that request with, { lost: message } to do the work
+  // but lose the reply, a promise to hold it, or nothing.
   const app = { pg, files, calls, pin: PIN, intercept: null };
 
   async function rest(req, res, url, raw) {
@@ -92,9 +93,10 @@ export async function startApp() {
         req.query = Object.fromEntries(url.searchParams); req.body = raw.length ? JSON.parse(raw) : undefined;
         calls.push({ name, method: req.method, body: req.body });
         const failure = await app.intercept?.({ api: name, method: req.method, body: req.body });
-        if (failure) return json({ error: failure }, 500);
+        if (failure && !failure.lost) return json({ error: failure }, 500);
         const { default: handler } = await import(new URL(`api/${name}.js`, root));
         res.status = c => { res.statusCode = c; return res; };
+        if (failure?.lost) { res.json = () => json({ error: failure.lost }, 500); return await handler(req, res); }
         res.json = v => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(v)); return res; };
         return await handler(req, res);
       }

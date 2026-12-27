@@ -2542,6 +2542,7 @@ function initDetailSizeSteppers(p) {
   const state = {};
   SIZE_ORDER.forEach(s => state[s] = _safeSizeQty(inv[s]));
   window._sizeStates['detailSizeGrid'] = state;
+  window._detailOpenedSizes = { ...state };   // what a change is measured against
   window._sizeStateDirty['detailSizeGrid'] = false;
   renderSizeSteppers('detailSizeGrid', state);
   _renderLegacySizeNotice(p);
@@ -4576,6 +4577,7 @@ async function renderProductPhotos(p, { force = false } = {}) {
   const grid = document.getElementById('photosGrid');
   if (!grid || !p) return;
   const images = await getProductImages(p, { force });
+  if (currentProduct && currentProduct.id !== p.id) return;   // another piece was opened meanwhile
   window._detailPhotos = images;
 
   const cnt = document.getElementById('photosCountNote');
@@ -6736,6 +6738,18 @@ async function saveSale(btn) {
   const orig = btn ? btn.innerHTML : null;
   if (btn) { btn.disabled = true; btn.innerHTML = 'Saving…'; }
   try {
+    // After a failed save the database may hold rows this phone never heard back
+    // about. Without them a retry inserts the same row again and is refused.
+    if (d._recheck && d.id) {
+      const [cols, prods] = await Promise.all([
+        db('select', 'sale_collections', { filter: { sale_id: d.id }, columns: SALE_COLL_COLS }),
+        db('select', 'sale_products', { filter: { sale_id: d.id }, columns: SALE_PROD_COLS }),
+      ]);
+      saleCollections = saleCollections.filter(x => x.sale_id !== d.id).concat(cols || []);
+      saleProducts = saleProducts.filter(x => x.sale_id !== d.id).concat(prods || []);
+      d._recheck = false;
+    }
+
     // ── Write order ──────────────────────────────────────────────────────
     // There is no transaction endpoint: /api/db issues one statement per call,
     // so a save is a sequence of writes that can stop halfway. Everything that
@@ -6808,9 +6822,11 @@ async function saveSale(btn) {
     if (saved) _salesTab = saleStatus(saved);
 
     showToast('Sale saved.');
-    // Another sale may have been opened meanwhile; leave that one on screen.
-    if (!_saleDraft || _saleDraft === d) backToSalesList();
+    // Another sale may have been opened meanwhile; leave that one on screen. The
+    // same sale reopened is a half-saved copy, so that one is closed too.
+    if (!_saleDraft || _saleDraft === d || _saleDraft.id === saleId) backToSalesList();
   } catch (e) {
+    d._recheck = true;
     console.error('[sales] save failed:', e?.message, '| code:', e?.code || 'none', e);
     const msg = saleWriteErrorMessage(e);
     renderSaleProblems([{ field: 'saleNameField', message: msg }], 'Sale could not be saved.');
@@ -11337,7 +11353,7 @@ async function _compressFashnImage(src, role, { maxPx, maxBytes }) {
 registerImageGenProvider('fashn', {
   id: 'fashn',
   label: 'FASHN Virtual Try-On',
-  async generate(prompt, garmentB64, imageWeight) {
+  async generate(prompt, garmentB64, imageWeight, photos = uploadedPhotos) {
     const _rid = _genRid || 'no-rid';
     let _phase = 'generate-entry';
     console.log('[fashn gen]', { rid: _rid, phase: _phase, productId: currentProduct?.id });
@@ -11353,7 +11369,7 @@ registerImageGenProvider('fashn', {
 
     // Always use a single clean structural image — not a composite, not a detail shot
     _phase = 'select-garment';
-    const selected = selectFashnGarmentImage(uploadedPhotos, currentProduct);
+    const selected = selectFashnGarmentImage(photos, currentProduct);
     const fashnGarmentRaw = selected?.src || garmentB64;
     console.log('[fashn gen]', { rid: _rid, phase: _phase, slot: selected?.slot ?? 'fallback-from-caller', rawLen: fashnGarmentRaw?.length ?? 0, rawPrefix: typeof fashnGarmentRaw === 'string' ? fashnGarmentRaw.slice(0, 32) : 'none' });
 
@@ -12719,18 +12735,21 @@ async function _runGenerateModelPhoto(targetImgId, outputDivId, btnId) {
       : currentAnalysis?.ideogramPrompt;
     if (!_ideogramPrompt) throw new Error('No prompt available — re-open Product Detail and try again');
 
-    const uploadCount = Object.keys(uploadedPhotos).length;
+    // uploadedPhotos belongs to the piece being added, which may be unfinished
+    // while a photo is made for a piece already in Stock.
+    const photos = _isDetail ? {} : uploadedPhotos;
+    const uploadCount = Object.keys(photos).length;
     // Use the front photo (or first available) as the Ideogram reference.
     // Sending a composite grid breaks model generation — Ideogram recreates the
     // grid layout instead of dressing a model. Composite is built separately for
     // the debug "View reference" preview only.
-    const singleRef = uploadedPhotos['front']?.dataUrl
-      || uploadedPhotos[Object.keys(uploadedPhotos)[0]]?.dataUrl
+    const singleRef = photos['front']?.dataUrl
+      || photos[Object.keys(photos)[0]]?.dataUrl
       || (_isDetail ? (currentProduct?.photo || null) : (currentAnalysis?._uploadedPhotoB64 || null));
 
     // Build composite only for the debug view — never sent to Ideogram.
     const debugComposite = uploadCount > 1
-      ? await buildGarmentComposite(uploadedPhotos)
+      ? await buildGarmentComposite(photos)
       : singleRef;
     if (currentAnalysis) currentAnalysis._referencePhoto = debugComposite || singleRef;
 
@@ -12754,7 +12773,7 @@ async function _runGenerateModelPhoto(targetImgId, outputDivId, btnId) {
 
     _lastPhase = 'provider-generate';
     console.log('[genModelPhoto]', { rid: _rid, phase: _lastPhase });
-    const url = await provider.generate(_ideogramPrompt, singleRef, imageWeight);
+    const url = await provider.generate(_ideogramPrompt, singleRef, imageWeight, photos);
     _lastPhase = 'provider-generate-done';
     console.log('[genModelPhoto]', { rid: _rid, phase: _lastPhase, urlType: typeof url, urlPrefix: typeof url === 'string' ? url.slice(0, 60) : String(url), urlLen: url?.length ?? 0 });
 
@@ -12779,6 +12798,8 @@ async function _runGenerateModelPhoto(targetImgId, outputDivId, btnId) {
         await saveModelImageToStorage(_forProduct.id, watermarked);
         renderInventory();
         showToast(`Model photo added to ${_forProduct.name} ✓`);
+      } else {
+        showToast('The model photo came too late and was not used. Open the piece to make it again.', 6000);
       }
     } else {
 
@@ -14405,12 +14426,16 @@ async function deleteCollection() {
     }
 
     // Remove from archived names if present
-    if (archivedCollectionNames.delete(currentCollection)) await _saveArchivedCollections();
+    let archiveNote = '';
+    if (archivedCollectionNames.delete(currentCollection)) {
+      try { await _saveArchivedCollections(); }
+      catch (e) { archiveNote = ' Its name may still show under Archived.'; }
+    }
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-trash"></i> Yes, Delete Collection'; }
     closeSheet('deleteCollectionSheet');
     closeSheet('collectionDetailSheet');
     renderCollections();
-    showToast(`Collection deleted. ${members.length} product${members.length !== 1 ? 's' : ''} returned to Stock.`);
+    showToast(`Collection deleted. ${members.length} product${members.length !== 1 ? 's' : ''} returned to Stock.${archiveNote}`);
   } catch(e) {
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-trash"></i> Yes, Delete Collection'; }
     showToast('Could not delete: ' + e.message);
@@ -15718,6 +15743,7 @@ function _detailSnapshot(p) {
     size_inventory: JSON.stringify(normalizeSizeInventory(getSizeInventory(p) || {})),
     price: String(p.price || ''),
     notes: (p.notes || '').trim(),
+    reserved_for: (p.reserved_for || '').trim(),
     collection_names: JSON.stringify(getProductCollections(p).sort())
   };
 }
@@ -15732,6 +15758,7 @@ function _refillDetailKeepingEdits(p) {
   const label = document.getElementById('detailCollectionLabel');
   const labelWas = label && [label.textContent, label.style.color];
   const sizesTouched = window._sizeStateDirty['detailSizeGrid'] ? window._sizeStates['detailSizeGrid'] : null;
+  const openedSizes = window._detailOpenedSizes;
   _openProductDetailUI(p);
   typed.forEach(([el, value]) => {
     el.value = value;
@@ -15739,6 +15766,7 @@ function _refillDetailKeepingEdits(p) {
   });
   if (sizesTouched) {
     window._sizeStates['detailSizeGrid'] = sizesTouched;
+    window._detailOpenedSizes = openedSizes;
     window._sizeStateDirty['detailSizeGrid'] = true;
     renderSizeSteppers('detailSizeGrid', sizesTouched);
   }
@@ -15872,7 +15900,10 @@ async function updateProductStatus(status) {
       document.getElementById('reservedForRow').style.display = 'none';
     }
     await db('update', 'products', { id, data: update });
-    if (_commitProductChange(id, update)) _paintStatusButtons(status);
+    if (_commitProductChange(id, update)) {
+      _paintStatusButtons(status);
+      if ('reserved_for' in update && window._detailOrigSnapshot) window._detailOrigSnapshot.reserved_for = update.reserved_for;
+    }
     renderInventory();
     _invalidateMktPreview();
     showToast('Status updated');
@@ -15882,6 +15913,7 @@ async function updateProductStatus(status) {
 // Sold button handler — routes to size sheet (tracked inventory) or simple confirm (untracked).
 async function markSoldWithSizePicker() {
   if (!currentProduct) return;
+  const { id } = currentProduct;
   if (_hasPendingProductDetailChanges()) {
     const soldBtn = document.getElementById('soldBtn') || document.querySelector('[onclick="markSoldWithSizePicker()"]');
     if (soldBtn) { soldBtn.disabled = true; }
@@ -15889,11 +15921,12 @@ async function markSoldWithSizePicker() {
     try {
       await saveProductEdits({ silent: true, reason: 'before-sale' });
     } catch(e) {
-      showToast('Could not save changes. Please try again.');
+      showToast('Could not save: ' + e.message, 7000);
       if (soldBtn) { soldBtn.disabled = false; }
       return;
     }
     if (soldBtn) { soldBtn.disabled = false; }
+    if (currentProduct?.id !== id) return;   // another piece was opened meanwhile
   }
   const inv = getSizeInventory(currentProduct);
   if (!inv) {
@@ -16001,6 +16034,7 @@ async function _confirmSoldNoInventory(btn) {
 
 async function openMarkAllSoldConfirm() {
   if (!currentProduct) return;
+  const { id } = currentProduct;
   const _isLegacy = hasLegacySizeKeys(currentProduct);
   if (_hasPendingProductDetailChanges()) {
     showToast('Saving inventory changes…');
@@ -16009,9 +16043,10 @@ async function openMarkAllSoldConfirm() {
       // without it an all-zero legacy grid would trip the accidental-wipe guard.
       await saveProductEdits({ silent: true, reason: 'before-mark-all-sold', skipSizes: true });
     } catch(e) {
-      showToast('Could not save changes. Please try again.');
+      showToast('Could not save: ' + e.message, 7000);
       return;
     }
+    if (currentProduct?.id !== id) return;   // another piece was opened meanwhile
   }
   // Spell out the consequence when this is the first conversion off letter sizes.
   const _copy = document.getElementById('markAllSoldCopy');
@@ -16096,7 +16131,7 @@ function _hasPendingProductDetailChanges() {
   if (String(draft.price || '') !== snap.price) return true;
   if ((draft.notes || '') !== snap.notes) return true;
   if (JSON.stringify(draft._collArr.slice().sort()) !== snap.collection_names) return true;
-  if (draft.reserved_for !== undefined && draft.reserved_for !== (currentProduct.reserved_for || '')) return true;
+  if (draft.reserved_for !== undefined && draft.reserved_for !== snap.reserved_for) return true;
   // An untouched grid is not written, so it is not a pending change.
   if (draft.gridTouched) {
     const draftSizeKey = JSON.stringify(normalizeSizeInventory(draft.size_inventory ? JSON.parse(draft.size_inventory) : {}));
@@ -16138,32 +16173,48 @@ async function saveProductEdits(opts) {
     return;
   }
 
-  const _payload = { notes, collection_name, collection_names };
-  if (price > 0) _payload.price = price;
-  if (reserved_for !== undefined) _payload.reserved_for = reserved_for;
+  // Only what was changed on this screen. A piece that did not load fully shows
+  // empty boxes, and sending those would erase what is really stored.
+  const before = window._detailOrigSnapshot || {};
+  const _payload = {};
+  if (price > 0 && String(price) !== before.price) _payload.price = price;
+  if (notes !== before.notes) _payload.notes = notes;
+  if (reserved_for !== undefined && reserved_for !== before.reserved_for) _payload.reserved_for = reserved_for;
+  if (JSON.stringify(draft._collArr.slice().sort()) !== before.collection_names) Object.assign(_payload, { collection_name, collection_names });
   // Status follows the sizes, so it is only written together with them.
-  const _writeSizes = gridTouched && !opts?.skipSizes;
-  if (_writeSizes) {
-    _payload.size_inventory = size_inventory;
-    if (size_inventory !== null) {
-      const status = deriveStatusFromInventory(product, detailSizeState);
-      _payload.status = status;
-      if (status === 'sold' && product.status !== 'sold') _payload.sold_at = new Date().toISOString();
-      if (status === 'available' && product.status === 'sold') _payload.sold_at = null;
-    }
-  }
+  const _writeSizes = gridTouched && !opts?.skipSizes && size_inventory !== null;
+  const openedSizes = window._detailOpenedSizes || {};
 
   try {
-    await db('update', 'products', { id: product.id, data: _payload });
+    if (_writeSizes) {
+      // Only the sizes tapped here go on top of the stock in the database, as in
+      // _saveExhProductSizes: another phone may have sold from the others.
+      const fresh = (await db('select', 'products', { filter: { id: product.id }, columns: 'id,status,sold_at,size_inventory' }))?.[0];
+      if (!fresh) throw new Error('This piece no longer exists.');
+      let sizes = detailSizeState;
+      if (!hasLegacySizeKeys(fresh)) {
+        const now = getSizeInventory(fresh) || {};
+        const changed = SIZE_ORDER.filter(s => detailSizeState[s] !== _safeSizeQty(openedSizes[s]));
+        const clash = changed.filter(s => _safeSizeQty(now[s]) !== _safeSizeQty(openedSizes[s]) && _safeSizeQty(now[s]) !== detailSizeState[s]);
+        if (clash.length) {
+          throw new Error(`stock changed on another device (${clash.map(s => `${s} is now ${_safeSizeQty(now[s])}`).join(', ')}). Close and reopen the piece.`);
+        }
+        sizes = normalizeSizeInventory(now);
+        SIZE_ORDER.forEach(s => { if (changed.includes(s) || !(s in sizes)) sizes[s] = detailSizeState[s]; });
+      }
+      _payload.size_inventory = JSON.stringify(sizes);
+      _payload.status = deriveStatusFromInventory(fresh, sizes);
+      if (_payload.status === 'sold' && fresh.status !== 'sold') _payload.sold_at = new Date().toISOString();
+      if (_payload.status === 'available' && fresh.status === 'sold') _payload.sold_at = null;
+    }
+    if (Object.keys(_payload).length) await db('update', 'products', { id: product.id, data: _payload });
     const stillOpen = _commitProductChange(product.id, _payload);
     const saved = inventory.find(p => p.id === product.id) || { ...product, ..._payload };
     if (stillOpen) _paintStatusButtons(saved.status);
     if (stillOpen && _writeSizes) {
       // The numeric inventory is now the stored truth — grid is clean again and
       // the legacy notice no longer applies.
-      window._sizeStateDirty['detailSizeGrid'] = false;
-      _updateSizeTotalNote('detailSizeGrid', detailSizeState);
-      _renderLegacySizeNotice(currentProduct);
+      initDetailSizeSteppers(currentProduct);
       renderWebsiteSection(currentProduct);
     }
     if (stillOpen) {
@@ -16176,7 +16227,8 @@ async function saveProductEdits(opts) {
     // collection here takes its visibility row with it; adding one starts
     // visible. Existing exposure choices are untouched.
     let _collectionsProblem = null;
-    try { await saveProductCollections(saved, getProductCollections(saved)); }
+    // A piece loaded without its collections would look like it belongs to none.
+    try { if ('collection_names' in saved) await saveProductCollections(saved, getProductCollections(saved)); }
     catch (e) { console.warn('[collections] reconcile after save failed:', e.message); _collectionsProblem = e.message; }
 
     _invalidateMktPreview();
@@ -16197,12 +16249,13 @@ async function saveProductEdits(opts) {
       setTimeout(() => { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Changes'; } }, 1600);
     } else {
       if (btn) { btn.disabled = false; }
+      if (_collectionsProblem) showToast('Saved, but ' + _collectionsProblem, 6000);
     }
   } catch(e) {
     console.error('[SaveEdits]', e.message);
     if (!silent) {
       if (btn) { btn.innerHTML = '<i class="ti ti-alert-circle"></i> Could not save'; }
-      showToast('Could not save changes. Please try again.');
+      showToast('Could not save: ' + e.message, 7000);
       setTimeout(() => { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Changes'; } }, 2200);
     } else {
       if (btn) { btn.disabled = false; }
@@ -18172,6 +18225,7 @@ async function _shareItemCard(dataUrl, caption, productName) {
 
 async function openMktShareWorkspace() {
   if (!currentProduct) return;
+  const { id } = currentProduct;
   if (!currentProduct._hydrated) { showToast('Still loading product details — please wait a moment'); return; }
   if (_hasPendingProductDetailChanges()) {
     const mktBtn = document.getElementById('mktShareBtn');
@@ -18179,11 +18233,12 @@ async function openMktShareWorkspace() {
     try {
       await saveProductEdits({ silent: true, reason: 'before-marketing' });
     } catch(e) {
-      showToast('Could not save the latest product changes. Please try again.');
+      showToast('Could not save: ' + e.message, 7000);
       if (mktBtn) { mktBtn.disabled = false; mktBtn.innerHTML = '<i class="ti ti-package"></i> Marketing &amp; Share'; }
       return;
     }
     if (mktBtn) { mktBtn.disabled = false; mktBtn.innerHTML = '<i class="ti ti-package"></i> Marketing &amp; Share'; }
+    if (currentProduct?.id !== id) return;   // another piece was opened meanwhile
   }
   const p = inventory.find(x => x.id === currentProduct.id) || currentProduct;
   currentProduct = p;
@@ -19221,7 +19276,7 @@ async function _saveChangedName() {
     showToast('Name updated ✓');
   } catch(e) {
     console.error('[ChangeName] save failed:', e.message);
-    if (errEl) { errEl.textContent = 'Could not update name. Please try again.'; errEl.style.display = 'block'; }
+    if (errEl) { errEl.textContent = 'Could not update name: ' + e.message; errEl.style.display = 'block'; }
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Name'; }
   }
@@ -19257,8 +19312,10 @@ async function generateDetailModelPhoto() {
     has_dupatta: currentProduct.has_dupatta ?? null,
     motifs: currentProduct.motifs || []
   };
-  await generateModelPhoto('detailModelImg', 'detailModelOutput', 'detailModelBtn');
+  const run = generateModelPhoto('detailModelImg', 'detailModelOutput', 'detailModelBtn');
+  // Given back at once, not after the picture: a piece being added keeps its own.
   currentAnalysis = tempAnalysis;
+  await run;
   // For FASHN: picker is now open; button stays disabled until _cancelFashnPicker or
   // _runGenerateModelPhoto resets it. For Ideogram: generation has already completed.
 }
@@ -19438,7 +19495,7 @@ function _fmtState(s) { return _STATE_MAP[s] || s || ''; }
 // code, which wa.me would read as a number in another country.
 function _waDigits(phone) {
   const d = String(phone || '').replace(/\D/g, '');
-  return d.length === 10 ? '1' + d : d;
+  return d.length === 10 && !String(phone).trim().startsWith('+') ? '1' + d : d;
 }
 
 function _fmtPhone(p) {
@@ -19490,7 +19547,7 @@ function selectLeadPurchased(el, val) {
 let _peopleSaveBusy = false;
 
 async function saveLead() {
-  if (_peopleSaveBusy) return;   // a double tap must not make two
+  if (_peopleSaveBusy) { showToast('Still saving…'); return; }   // a double tap must not make two
   const name = document.getElementById('leadNameInput').value.trim();
   const phone = document.getElementById('leadPhoneInput').value.trim();
   const state = document.getElementById('leadStateInput').value;
@@ -19627,7 +19684,7 @@ function toggleOccasion(el, occ) {
 }
 
 async function saveCustomer() {
-  if (_peopleSaveBusy) return;   // a double tap must not make two
+  if (_peopleSaveBusy) { showToast('Still saving…'); return; }   // a double tap must not make two
   const name = document.getElementById('custNameInput').value.trim();
   if (!name) { showToast('Name is required'); return; }
   const data = {
@@ -19827,7 +19884,7 @@ function renderImportResult(d) {
 }
 
 async function saveImportedCustomer() {
-  if (_peopleSaveBusy) return;   // a double tap must not make two
+  if (_peopleSaveBusy) { showToast('Still saving…'); return; }   // a double tap must not make two
   if (!importedCustomerData) return;
   const d = importedCustomerData;
   const name = d.name || 'Unknown Customer';
@@ -19969,7 +20026,7 @@ async function _confirmDeleteExhibition(id) {
 }
 
 async function saveExhibition() {
-  if (_peopleSaveBusy) return;   // a double tap must not make two
+  if (_peopleSaveBusy) { showToast('Still saving…'); return; }   // a double tap must not make two
   const name = document.getElementById('exhNameInput').value.trim();
   if (!name) { showToast('Name is required'); return; }
   const data = {
@@ -21145,7 +21202,14 @@ async function saveExhItem() {
       // Untouched sizes are left out: this form may have been open while another
       // phone was selling from the same item.
       const opened = _exhItem?.size_inventory || {};
-      if (Object.keys(_exhAddSizes).every(s => (Number(_exhAddSizes[s]) || 0) === (Number(opened[s]) || 0))) delete data.size_inventory;
+      const changed = Object.keys(_exhAddSizes).filter(s => (Number(_exhAddSizes[s]) || 0) !== (Number(opened[s]) || 0));
+      if (!changed.length) delete data.size_inventory;
+      else {
+        const now = (await db('select', 'exh_items', { filter: { id: editId }, columns: 'id,size_inventory' }))?.[0]?.size_inventory || {};
+        const clash = changed.filter(s => (Number(now[s]) || 0) !== (Number(opened[s]) || 0));
+        if (clash.length) throw new Error(`stock changed on another device (${clash.map(s => `${s} is now ${Number(now[s]) || 0}`).join(', ')}). Close and reopen the item.`);
+        data.size_inventory = { ..._exhAddSizes, ...now, ...Object.fromEntries(changed.map(s => [s, _exhAddSizes[s]])) };
+      }
       await db('update', 'exh_items', { id: editId, data });
       // Update photo cache if photo changed; strip from row
       if (data.photo) { _exhPhotoCache[editId] = data.photo; }
@@ -21607,7 +21671,7 @@ async function saveExhRename() {
     showToast('Exhibition renamed ✓');
   } catch(e) {
     console.warn('[EXH RENAME]', e.message);
-    showToast('Could not rename exhibition');
+    showToast('Could not rename exhibition: ' + e.message);
   }
 }
 

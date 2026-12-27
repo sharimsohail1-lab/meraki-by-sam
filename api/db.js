@@ -205,7 +205,7 @@ export default async function handler(req, res) {
         }
         // settings (migration 006) is the one table without created_at.
         query = supabase.from(table).select(cols)
-          .order(table === 'settings' ? 'updated_at' : 'created_at', { ascending: false });
+          .order(table === 'settings' ? 'key' : 'created_at', { ascending: false });
         if (filter) {
           Object.entries(JSON.parse(filter)).forEach(([k, v]) => { query = query.eq(k, v); });
         }
