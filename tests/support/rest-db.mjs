@@ -50,7 +50,9 @@ export async function restDatabase() {
       sql = `INSERT INTO ${table} (${names}) ${values()}${key ? ` ON CONFLICT (${ident(key)}) DO UPDATE SET ${Object.keys(json).map(k => `${ident(k)} = EXCLUDED.${ident(k)}`).join(',')}` : ''} RETURNING *`;
     } else if (method === 'PATCH') sql = `UPDATE ${table} SET (${names}) = ROW(${names.split(',').map(n => `v.${n}`).join(',')}) FROM (${values()}) v${filter.replace(/"id"/, `${table}."id"`)} RETURNING ${table}.*`;
     else sql = `DELETE FROM ${table}${filter} RETURNING *`;
-    try { return Response.json(JSON.parse(JSON.stringify((await pg.query(sql, args)).rows))); }
+    // Postgres writes the JSON, as it does for PostgREST: read into JavaScript first, an
+    // open-ended sale date ('infinity') would come out as null.
+    try { return Response.json((await pg.query(`WITH q AS (${sql}) SELECT to_jsonb(q) AS row FROM q`, args)).rows.map(r => r.row)); }
     catch (e) { return Response.json({ message: e.message, code: e.code || null }, { status: e.code === '23505' ? 409 : 400 }); }
   }
   return { pg, rest };

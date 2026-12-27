@@ -145,6 +145,7 @@ Tables: `sales`, `sale_collections`, `sale_products`.
 - `products.collection_names` (JSON) and `collection_name` are legacy mirrors, kept in sync by
   `saveProductCollections()`.
 - Read membership with `getProductCollections()`, never from `collection_name` directly: it can be stale.
+- Archiving a collection also turns off its `show_on_website`. Restoring never turns it back on.
 
 ### Images
 - `product_images` rows live in Storage bucket `product-images`, with `variants` at

@@ -13,6 +13,10 @@ Ownership: **App** means this repo writes or defines it. **Website** means the W
   `products.website_published_at` sit alongside it.
 - `products.website_availability`: `ready_now` | `made_to_order` | `both`. The Website shows `both` as
   `made_to_order` while no size is in stock, which is what the App tells Saima when she publishes it.
+  - `ready_now` is published as `sold_out` when sizes are recorded and every one is 0. It is worked out, never
+    stored. A piece with no sizes recorded is not known to be sold out and stays `ready_now`.
+  - A sold-out piece stays public, can still be asked about, is left out of the Ready now list and shows no
+    delivery note. App: `websiteShownAvailability()`. Website: `publicAvailability()`.
 - Optional text such as `products.fulfillment_note` and the contact fields on `website_settings` is null when
   removed. The App can only write that null for columns listed in `CLEARABLE_COLUMNS` in `api/db.js`.
 - `products.is_archived = true` means never public.
@@ -34,7 +38,8 @@ Ownership: **App** means this repo writes or defines it. **Website** means the W
   - The Website uses the mirror only for a piece with no `product_collections` rows. `products.collection_name`
     is older still and counts only when no `collection_names` array is stored: beside an empty array it can name
     a collection the piece has left. The App's `getProductCollections()` applies the same rule.
-  - Archiving a collection in the App is App-only. It stays public until `show_on_website` is off.
+  - Archiving a collection in the App also turns its `show_on_website` off. Its pieces stay public and a sale on it
+    carries on. Restoring leaves it hidden. Collections archived before this change were left as they were.
   - Collections have no slug column. The Website derives the address from `collections.name`, so **renaming a
     collection changes its address and old links to it stop working.** Settings refer to it by id and survive.
 - `products.slug` is the canonical product URL segment.
