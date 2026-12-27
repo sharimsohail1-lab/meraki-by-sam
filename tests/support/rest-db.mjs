@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
 import { readFile, readdir } from 'node:fs/promises';
+import { ROLES } from './meraki.mjs';
 
 // The database as both the App's and the Website's server code see it: Supabase's REST
 // interface, answered from embedded PostgreSQL built by the real migrations. Nothing leaves
@@ -22,6 +23,7 @@ function columns(raw) {
 
 export async function restDatabase() {
   const pg = new PGlite({ extensions: { uuid_ossp } });
+  await pg.exec(ROLES);
   const dir = new URL('../../migrations/', import.meta.url);
   for (const file of (await readdir(dir)).filter(f => f.endsWith('.sql')).sort()) await pg.exec(await readFile(new URL(file, dir), 'utf8'));
 

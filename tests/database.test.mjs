@@ -20,6 +20,23 @@ test('every migration runs through the real runner, and running it again does no
   assert.deepEqual(await schema(), first);
 });
 
+test('only the server can run SQL through run_sql, and later migrations still run', async () => {
+  const as = role => app.pg.transaction(async tx => { await tx.exec(`SET LOCAL ROLE ${role}`); await tx.query("SELECT run_sql('SELECT 1')"); }).then(() => 'ran', e => e.message);
+  const all = async () => ({ anon: await as('anon'), authenticated: await as('authenticated'), service_role: await as('service_role') });
+  const refused = 'permission denied for function run_sql', limited = { anon: refused, authenticated: refused, service_role: 'ran' };
+  assert.deepEqual(await all(), limited);
+  // As it was before, then the file on its own.
+  await app.pg.exec("GRANT EXECUTE ON FUNCTION run_sql(text) TO PUBLIC, anon, authenticated; REVOKE EXECUTE ON FUNCTION run_sql(text) FROM service_role");
+  assert.deepEqual(await all(), { anon: 'ran', authenticated: 'ran', service_role: 'ran' });
+  await app.pg.query("DELETE FROM migrations WHERE name IN ('036_photoshoot_jobs.sql', '037_run_sql_access.sql')");
+  const run = async file => (await app.call('migrate', { file })).log.map(l => `${l.file} ${l.status}`);
+  assert.deepEqual(await run('037_run_sql_access.sql'), ['037_run_sql_access.sql applied', 'schema reload sent']);
+  assert.deepEqual(await all(), limited);
+  await app.pg.query('DROP TABLE photoshoot_jobs');
+  assert.deepEqual(await run('036_photoshoot_jobs.sql'), ['036_photoshoot_jobs.sql applied', 'schema reload sent']);
+  assert.deepEqual(await app.rows('SELECT count(*)::int AS n FROM photoshoot_jobs'), [{ n: 0 }]);
+});
+
 test('migrations need a credential, and without one nothing is run or read', async () => {
   const send = async (headers, method = 'POST', body = {}) => (await fetch(`${app.origin}/api/migrate`, { method, headers: { 'Content-Type': 'application/json', ...headers }, ...(method === 'GET' ? {} : { body: JSON.stringify(body) }) })).status;
   const pin = { 'x-meraki-pin': process.env.MERAKI_ADMIN_PIN }, secret = { 'x-migration-secret': 'test-only-secret' };

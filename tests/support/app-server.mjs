@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { readdir, readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
+import { ROLES } from './meraki.mjs';
 
 // The whole app on localhost: index.html and the real api/*.js handlers, talking to every real
 // migration in an embedded Postgres through a small stand-in for Supabase's REST and Storage APIs.
@@ -12,6 +13,7 @@ const ident = v => { if (!/^[a-z_][a-z0-9_]*$/.test(v)) throw new Error('bad ide
 
 export async function startApp() {
   const pg = new PGlite();
+  await pg.exec(ROLES);
   for (const file of (await readdir(new URL('migrations/', root))).filter(f => f.endsWith('.sql')).sort()) {
     let sql = await readFile(new URL('migrations/' + file, root), 'utf8');
     // PGlite has no uuid-ossp. gen_random_uuid() is built in and gives the same kind of id.
