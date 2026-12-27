@@ -10,6 +10,9 @@ export const root = fileURLToPath(new URL('../../', import.meta.url));
 export const PIN = 'test-only-pin';
 // These shipped before the splitting rules and cannot go through the runner. AGENTS.md says to leave them alone.
 export const LEGACY_MIGRATIONS = ['001_initial.sql', '009_size_inventory.sql', '011_share_blurb.sql'];
+// Supabase creates these roles in every project and gives them each new function.
+export const ROLES = `CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;`;
 const HANDLERS = ['db', 'migrate', 'leads', 'exhibition-sell-product', 'exhibition-log-sale'];
 
 const ident = name => { if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error(`Bad identifier ${name}`); return `"${name}"`; };
@@ -27,7 +30,11 @@ async function columnsOf(pg, table) {
 // The part of Supabase's REST interface that api/ uses, with its error codes.
 async function rest(pg, req, url, body) {
   const table = url.pathname.split('/').pop(), params = url.searchParams;
-  if (table === 'run_sql') { columns.delete(pg); await pg.exec(body.query); return { status: 204 }; }
+  if (table === 'run_sql') { // the real function, called as the server's key is
+    columns.delete(pg);
+    await pg.transaction(async tx => { await tx.exec('SET LOCAL ROLE service_role'); await tx.query('SELECT run_sql($1)', [body.query]); });
+    return { status: 204 };
+  }
   const known = await columnsOf(pg, table);
   if (!known.length) return { status: 404, json: { code: 'PGRST205', message: `Could not find the table 'public.${table}' in the schema cache` } };
   const filters = [...params].filter(([k]) => !['select', 'order', 'limit', 'offset', 'columns', 'on_conflict'].includes(k));
@@ -65,6 +72,7 @@ console.log = (...args) => { if (!String(args[0]).startsWith('[db]')) log(...arg
 export async function startApp() {
   process.chdir(root); // api/migrate.js reads migrations/ from the working folder
   const pg = new PGlite({ extensions: { uuid_ossp } });
+  await pg.exec(ROLES);
   for (const file of LEGACY_MIGRATIONS) {
     await pg.exec(await readFile(`${root}migrations/${file}`, 'utf8'));
     await pg.query('INSERT INTO migrations (name) VALUES ($1)', [file]);
