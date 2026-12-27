@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=2 \"tests/*.test.mjs\"",
+    "test:browser": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 tests/app-saves.browser.mjs tests/sale-editor.browser.mjs tests/photo-copies.browser.mjs",
     "test:sales": "node tests/sale-pricing.test.mjs && node tests/sale-editor.browser.mjs",
     "test:photoshoots": "node tests/photoshoots.test.mjs",
     "test:photoshoots:watch": "node tests/photoshoots.watch.test.mjs",

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -19,9 +19,8 @@ const root = await mkdtemp(path.join(os.tmpdir(), 'meraki-chatgpt-'));
 const server = createServer((req, res) => { res.setHeader('Content-Type', 'text/html'); res.end(PAGE); });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const port = 9300 + Math.floor(Math.random() * 500);
-const exe = process.env.CHROMIUM_PATH || chromium.executablePath();
-const proc = spawn(exe, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(root, 'profile')}`, '--no-first-run', `${origin}/c/old-chat`], { stdio: 'ignore' });
+const exe = process.env.CHROMIUM_PATH || '/usr/bin/chromium';
+const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${path.join(root, 'profile')}`, '--no-first-run', `${origin}/c/old-chat`], { stdio: 'ignore' });
 try {
   const dir = path.join(root, 'task');
   await mkdir(dir);
@@ -36,8 +35,10 @@ try {
   await assert.rejects(() => loadTask(path.join(dir, 'bad.json')), /unexpected/);
   await assert.rejects(() => stageInChatGPT(task, { cdpUrl: 'http://127.0.0.1:1', origin }), /Could not reach/);
 
+  // Chromium picks a free port and writes it here.
+  let port;
+  for (let i = 0; i < 50 && !port; i++) { port = (await readFile(path.join(root, 'profile/DevToolsActivePort'), 'utf8').catch(() => '')).split('\n')[0]; await new Promise(r => setTimeout(r, 200)); }
   const cdpUrl = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 50; i++) { try { await fetch(`${cdpUrl}/json/version`); break; } catch { await new Promise(r => setTimeout(r, 200)); } }
   const result = await stageInChatGPT(task, { cdpUrl, origin, timeout: 5000 });
   assert.equal(result.attached, 3); assert.equal(result.ready, true);
 
@@ -50,4 +51,4 @@ try {
   assert.equal(await page.evaluate(() => window.sent || 0), 0, 'never sends');
   await browser.close();
   console.log('PASS: ChatGPT staging attaches task files, fills the prompt in a fresh chat, never sends, and leaves the app running.');
-} finally { const exited = new Promise(r => proc.once('exit', r)); proc.kill(); await exited; server.close(); await rm(root, { recursive: true, force: true }); }
+} finally { const exited = new Promise(r => proc.once('exit', r)); proc.kill(); await exited; server.close(); await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
