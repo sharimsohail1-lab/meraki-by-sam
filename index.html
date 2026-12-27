@@ -11,9 +11,9 @@
 <title>Meraki Command Center</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<link rel="stylesheet" href="/assets/icons.css?v=a25c9ab9">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" defer fetchpriority="low"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer fetchpriority="low"></script>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 :root {
@@ -2711,12 +2711,22 @@ async function db(action, table, { id, data, filter, columns } = {}) {
   if (data) body.data = data;
   if (filter) body.filter = JSON.stringify(filter);
   if (columns) body.columns = columns;
+  if (action === 'select' && _sharedReads) {
+    return new Promise((resolve, reject) => _sharedReads.push({ body, resolve, reject }));
+  }
+  return _dbResult(await _dbPost(body));
+}
+
+async function _dbPost(body) {
   const r = await adminFetch('/api/db', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
   });
-  const json = await r.json();
+  return r.json();
+}
+
+function _dbResult(json) {
   if (json.error) {
     const err = new Error(json.error);
     // Postgres SQLSTATE, when the server was able to provide one (e.g. '23505'
@@ -2725,6 +2735,21 @@ async function db(action, table, { id, data, filter, columns } = {}) {
     throw err;
   }
   return json.data;
+}
+
+// Reads started directly inside fn() travel in one request, which is one wait on a phone
+// and one function call. Each still succeeds or fails on its own. Keep tables that can be
+// large out of it: a reply over 4.5 MB is refused.
+let _sharedReads = null;
+function dbTogether(fn) {
+  const reads = _sharedReads = [];
+  let out;
+  try { out = fn(); } finally { _sharedReads = null; }
+  _dbPost({ action: 'select', reads: reads.map(r => r.body) }).then(json => {
+    if (json.error) _dbResult(json);
+    reads.forEach((r, i) => { try { r.resolve(_dbResult(json.results[i])); } catch(e) { r.reject(e); } });
+  }).catch(e => reads.forEach(r => r.reject(e)));
+  return out;
 }
 
 // ─── CARD IMAGES ──────────────────────────────────────────────────────────────
@@ -4389,9 +4414,20 @@ function getPrimaryProductImage(p) {
   return list.find(i => i.is_primary) || list[0] || null;
 }
 
-// Hero src for cards, thumbnails and any other single-image surface.
+// The smallest copy that suits a card or thumbnail, and the one that suits a detail view.
+// A photo without that copy uses the next size up, and in the end the original.
+function smallImageSrc(img) {
+  const v = imageVariantUrls(img);
+  return v['560'] || v['960'] || v['1400'] || img?.src || null;
+}
+function largeImageSrc(img) {
+  const v = imageVariantUrls(img);
+  return v['960'] || v['1400'] || img?.src || null;
+}
+
+// Hero src for cards, thumbnails and any other small single-image surface.
 function productImageSrc(p) {
-  return getPrimaryProductImage(p)?.src || null;
+  return smallImageSrc(getPrimaryProductImage(p));
 }
 
 // Keep sort_order dense (0,1,2,…) so deletes do not leave widening gaps. Only
@@ -4528,35 +4564,7 @@ function _photosStatus(msg) {
   el.style.display = msg ? 'block' : 'none';
 }
 
-// Detail thumbnails request a transformed width so the grid never pulls a 2400 px
-// master. Supabase Storage honours ?width= on its public object URLs; a legacy
-// data URL or any non-Supabase src is returned untouched.
-// Supabase serves resized images from /storage/v1/render/image/public/, but that
-// endpoint is a paid add-on: on the free tier it errors instead of returning an
-// image, which renders as a broken thumbnail. So transformations are OFF by
-// default and the raw public object URL is used.
-//
-// Flip STORAGE_TRANSFORMS_ENABLED to true once the plan supports it and thumbnails
-// start being served at 400 px instead of full masters. Everything else — the
-// resolver, the grid, the abstraction — is unchanged either way.
-const STORAGE_TRANSFORMS_ENABLED = false;
-
-// Raw, always-valid public URL for an image. Never transformed.
-function rawImageUrl(src) {
-  return src || null;
-}
-
-function thumbUrl(src, width = 400) {
-  if (!src || src.startsWith('data:')) return src;
-  if (!STORAGE_TRANSFORMS_ENABLED) return src;
-  if (!/\/storage\/v1\/object\/public\//.test(src)) return src;
-  const rendered = src.replace('/object/public/', '/render/image/public/');
-  // width alone is enough; resize modes need both dimensions to be meaningful and
-  // can themselves be rejected when only one is supplied.
-  return `${rendered}${rendered.includes('?') ? '&' : '?'}width=${width}&quality=78`;
-}
-
-// One-step fallback: transformed URL -> raw public URL -> clean unavailable state.
+// One-step fallback: smaller copy -> original -> clean unavailable state.
 // dataset.imgFallback makes the progression one-way, so a permanently failing URL
 // cannot loop.
 function _photoImgFallback(el, rawSrc) {
@@ -4596,14 +4604,13 @@ async function renderProductPhotos(p, { force = false } = {}) {
   }
 
   grid.innerHTML = images.map((img, i) => {
-    const src = thumbUrl(img.src, 400);
-    const raw = rawImageUrl(img.src);
+    const src = smallImageSrc(img);
     const roleOpts = imageRoleOptions().map(o =>
       `<option value="${_esc(o.value)}"${o.value === img.role ? ' selected' : ''}>${_esc(o.label)}</option>`).join('');
     return `
     <div style="border:1px solid ${img.is_primary ? 'var(--burgundy)' : (isCustomerPhoto(img) ? '#1d5c3f' : 'var(--border)')};border-radius:10px;overflow:hidden;background:#fff">
       <div style="position:relative;aspect-ratio:3/4;background:var(--sand-light)">
-        ${src ? `<img src="${_esc(src)}" loading="lazy" alt="${_esc(img.alt || '')}" onerror="_photoImgFallback(this, ${_esc(JSON.stringify(raw || ''))})" style="width:100%;height:100%;object-fit:cover;display:block">`
+        ${src ? `<img src="${_esc(src)}" loading="lazy" alt="${_esc(img.alt || '')}" onerror="_photoImgFallback(this, ${_esc(JSON.stringify(img.src || ''))})" style="width:100%;height:100%;object-fit:cover;display:block">`
               : '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted)"><i class="ti ti-photo-off"></i></div>'}
         ${img.is_primary ? '<div style="position:absolute;top:6px;left:6px;background:var(--burgundy);color:#fff;font-size:9px;font-weight:700;padding:3px 7px;border-radius:10px;letter-spacing:.04em">HERO</div>' : ''}
         ${isCustomerPhoto(img) ? '<div style="position:absolute;top:6px;right:6px;background:#1d5c3f;color:#fff;font-size:9px;font-weight:700;padding:3px 7px;border-radius:10px;letter-spacing:.04em">CUSTOMER</div>' : ''}
@@ -5476,35 +5483,6 @@ async function setSaleCollections(saleId, collectionIds) {
     .concat(added);
 }
 
-// One row per piece, upserted. The unique index on (sale_id, product_id) makes
-// a second insert for the same pair a conflict rather than a duplicate, so an
-// existing row is updated instead.
-async function setSaleProductRule(saleId, productId, rule) {
-  const data = {
-    pricing_mode: SALE_MODES.includes(rule.pricing_mode) ? rule.pricing_mode : 'default',
-    discount_percent: Math.max(0, Math.trunc(Number(rule.discount_percent) || 0)),
-    sale_price: Math.max(0, Math.trunc(Number(rule.sale_price) || 0)),
-  };
-  const existing = saleProductRow(saleId, productId);
-  if (existing) {
-    // By row id, because /api/db updates on `id` alone.
-    //
-    // The snapshot moves with a deliberate save. A sale that is still draft,
-    // scheduled or running is a plan, and saving it restates the plan in full;
-    // only an ended sale is fixed, and an ended sale cannot be saved at all.
-    data.regular_price_snapshot = _saleLivePrice(productId);
-    await db('update', 'sale_products', {
-      id: existing.id, data: { ...data, updated_at: new Date().toISOString() } });
-    Object.assign(existing, data);
-  } else {
-    data.regular_price_snapshot = _saleLivePrice(productId);
-    const row = (await db('insert', 'sale_products',
-      { data: { sale_id: saleId, product_id: productId, ...data } }))?.[0];
-    saleProducts.push(row || { sale_id: saleId, product_id: productId, ...data });
-  }
-  return saleProductRow(saleId, productId);
-}
-
 function _saleLivePrice(productId) {
   return Math.trunc(Number((inventory || []).find(p => p.id === productId)?.price) || 0);
 }
@@ -5725,21 +5703,20 @@ async function syncSaleParticipants(sale, rulesById) {
     ? eligible.filter(p => rules[p.id])
     : saleProductsFor(sale);
   const coveredIds = new Set(covered.map(p => p.id));
-  let written = 0, removed = 0;
-
+  // One request for the new rows and one for the changed ones, however many pieces.
+  const added = [], changed = [];
   for (const p of covered) {
     const want = saleResolveParticipant(sale, p, rules[p.id]);
     const row = saleProductRow(sale.id, p.id);
-    if (row && !_saleRowDiffers(row, want)) continue;          // nothing moved
-    if (row) {
-      await db('update', 'sale_products', { id: row.id, data: { ...want, updated_at: new Date().toISOString() } });
-      Object.assign(row, want);
-    } else {
-      const created = (await db('insert', 'sale_products',
-        { data: { sale_id: sale.id, product_id: p.id, ...want } }))?.[0];
-      saleProducts.push(created || { sale_id: sale.id, product_id: p.id, ...want });
-    }
-    written++;
+    if (!row) added.push({ sale_id: sale.id, product_id: p.id, ...want });
+    else if (_saleRowDiffers(row, want)) changed.push({ row, want });
+  }
+  if (added.length) saleProducts.push(...(await db('insert', 'sale_products', { data: added }) || []));
+  if (changed.length) {
+    const updated_at = new Date().toISOString();
+    await db('upsert', 'sale_products', { data: changed.map(({ row, want }) =>
+      ({ id: row.id, sale_id: row.sale_id, product_id: row.product_id, ...want, updated_at })) });
+    changed.forEach(({ row, want }) => Object.assign(row, want));
   }
 
   // Rows for pieces the sale no longer covers.
@@ -5749,13 +5726,9 @@ async function syncSaleParticipants(sale, rulesById) {
   // operator chose, and it stays, dormant. Scope decides participation, so a
   // dormant row prices nothing; but if the piece comes back into the
   // collection, the choice made about it is still there.
-  for (const row of saleProducts.filter(r => r.sale_id === sale.id && !coveredIds.has(r.product_id))) {
-    if (row.pricing_mode !== 'default') continue;
-    await db('delete', 'sale_products', { id: row.id });
-    saleProducts = saleProducts.filter(r => r.id !== row.id);
-    removed++;
-  }
-  return { written, removed };
+  const gone = saleProducts.filter(r => r.sale_id === sale.id && !coveredIds.has(r.product_id) && r.pricing_mode === 'default');
+  await deleteSaleRows(gone);
+  return { written: added.length + changed.length, removed: gone.length };
 }
 
 // Collection membership is edited on other screens, and a scoped sale's record
@@ -5804,19 +5777,20 @@ async function duplicateSale(id) {
   });
   if (!copy) throw new Error('Could not create the copy.');
   await setSaleCollections(copy.id, saleCollectionIds(src.id));
-  for (const r of saleProducts.filter(r => r.sale_id === src.id)) {
-    await setSaleProductRule(copy.id, r.product_id, r);
-  }
+  const rows = saleProducts.filter(r => r.sale_id === src.id).map(r => ({
+    sale_id: copy.id, product_id: r.product_id, pricing_mode: r.pricing_mode,
+    discount_percent: r.discount_percent, sale_price: r.sale_price, regular_price_snapshot: _saleLivePrice(r.product_id) }));
+  if (rows.length) saleProducts.push(...(await db('insert', 'sale_products', { data: rows }) || []));
   return copy;
 }
 
 // Removing a row means "no override": the piece falls back to the campaign. In
 // a products-scoped campaign it also means the piece leaves the sale.
-async function clearSaleProductRule(saleId, productId) {
-  const row = saleProductRow(saleId, productId);
-  if (!row) return;
-  await db('delete', 'sale_products', { id: row.id });
-  saleProducts = saleProducts.filter(r => !(r.sale_id === saleId && r.product_id === productId));
+async function deleteSaleRows(rows) {
+  const ids = rows.map(r => r.id);
+  // The ids travel in the address, which has a length limit.
+  for (let i = 0; i < ids.length; i += 100) await db('delete', 'sale_products', { id: ids.slice(i, i + 100) });
+  if (ids.length) saleProducts = saleProducts.filter(r => !ids.includes(r.id));
 }
 
 // Editing the regular price from the Sales screen edits the PRODUCT. Said out
@@ -6453,25 +6427,8 @@ function saleDraftProblems(d = _saleDraft) {
   return out;
 }
 
-// ── Scanning a list of pieces ───────────────────────────────────────────────
-//
-// A thumbnail at 40–56px must never pull a master. product_images.variants
-// already holds pre-generated WebP renditions keyed by longest side, and 560 is
-// the smallest one the pipeline produces — the same rendition the inquiry list
-// uses for its thumbnails, so a Sales row reuses bytes the browser has usually
-// cached rather than fetching anything new. Nothing here generates or uploads.
-//
-// Falls back through 960 and only then to the master, which happens solely for
-// images that predate renditions.
-function saleThumbUrl(p) {
-  const hero = getPrimaryProductImage(p);
-  if (!hero) return null;
-  const v = imageVariantUrls(hero);
-  return v['560'] || v['960'] || v['1400'] || hero.src || null;
-}
-
 function _saleThumbHtml(p, px) {
-  const src = saleThumbUrl(p);
+  const src = productImageSrc(p);
   const box = `width:${px}px;height:${Math.round(px * 4 / 3)}px;border-radius:5px;flex-shrink:0;background:var(--gold-pale);overflow:hidden`;
   if (!src) return `<div style="${box};display:flex;align-items:center;justify-content:center"><i class="ti ti-hanger" style="font-size:${Math.round(px / 2.6)}px;color:var(--muted)"></i></div>`;
   return `<img src="${_esc(src)}" alt="" loading="lazy" decoding="async" style="${box};object-fit:cover">`;
@@ -6829,9 +6786,7 @@ async function saveSale(btn) {
     // because removing the piece was itself the deliberate act.
     if (d.scope_type === 'products') {
       const wanted = new Set(Object.keys(rules));
-      for (const row of saleProducts.filter(r => r.sale_id === saleId)) {
-        if (!wanted.has(row.product_id)) await clearSaleProductRule(saleId, row.product_id);
-      }
+      await deleteSaleRows(saleProducts.filter(r => r.sale_id === saleId && !wanted.has(r.product_id)));
     }
 
     // Everything the sale now covers, written in one pass, touching only the
@@ -7075,9 +7030,7 @@ function inquiryItemImage(item, width) {
   if (!p) return null;
   const hero = getPrimaryProductImage(p);
   if (!hero) return null;
-  const variants = imageVariantUrls(hero);
-  if (width <= 560) return variants['560'] || variants['960'] || hero.src;
-  return variants['960'] || variants['1400'] || hero.src;
+  return width <= 560 ? smallImageSrc(hero) : largeImageSrc(hero);
 }
 
 function _inqThumbHtml(item, width) {
@@ -10989,7 +10942,7 @@ function renderWebsiteSection(p) {
     prev.innerHTML =
       `<div style="display:flex;gap:10px;margin-bottom:10px">
         ${hero
-          ? `<img src="${_esc(hero.src)}" alt="" loading="lazy" style="width:56px;height:72px;object-fit:cover;border-radius:6px;flex-shrink:0;border:1px solid var(--border)">`
+          ? `<img src="${_esc(smallImageSrc(hero))}" alt="" loading="lazy" style="width:56px;height:72px;object-fit:cover;border-radius:6px;flex-shrink:0;border:1px solid var(--border)">`
           : `<div style="width:56px;height:72px;border-radius:6px;flex-shrink:0;background:var(--sand-light);display:flex;align-items:center;justify-content:center;color:var(--gold-light)"><i class="ti ti-hanger"></i></div>`}
         <div style="flex:1;min-width:0">
           <div style="font-size:13px;font-weight:600;color:var(--ink)">${_esc(payload.name || 'No name')}</div>
@@ -13672,9 +13625,15 @@ async function adminFetch(url, options = {}) {
   const resp = await fetch(url, { ...options, headers });
 
   if (resp.status === 401) {
-    console.warn('[admin] credential rejected by', url, '— locking device');
-    _clearAdminSession();
-    _showAdminGate('Your PIN has changed. Please enter it again.');
+    const now = _getStoredPin();
+    // A slow answer to an old PIN: ask again with the one entered since. Nothing was done
+    // for the first request, because the PIN is checked before anything else.
+    if (now && now !== pin) return adminFetch(url, options);
+    if (now === pin) {
+      console.warn('[admin] credential rejected by', url, '— locking device');
+      _clearAdminSession();
+      _showAdminGate('Your PIN has changed. Please enter it again.');
+    }
     const err = new Error('Your PIN is no longer valid. Please enter it again.');
     err.status = 401;
     throw err;
@@ -13711,7 +13670,7 @@ async function submitAdminPin() {
       console.warn('[admin] unlocked for this session only — storage unavailable');
     }
     document.getElementById('adminPinGate').style.display = 'none';
-    await _bootLoadData();
+    await retryAppBoot();
   } catch(e) {
     errEl.textContent = 'Could not reach server. Check connection.';
     btn.disabled = false; btn.textContent = 'Unlock';
@@ -13769,120 +13728,69 @@ function _listErrorHtml(name) {
     <button class="btn btn-secondary btn-sm" style="margin:10px auto 0" onclick="retryList('${name}', this)">Try again</button></div>`;
 }
 
-let _bootInFlight = false;
+let _bootInFlight = false, _bootRun = 0;
 async function _bootLoadData() {
   if (_bootInFlight) return; // prevent concurrent duplicate boot calls
   _bootInFlight = true;
+  const run = ++_bootRun; // a retry leaves the earlier run behind
   window._appBootState = { loading: true, loaded: false, error: null };
   renderHome();
 
-  let productsOk = false;
-  try {
-    console.log('[BOOT] loading products (summary only)');
-    const prods = await db('select', 'products', { columns: PRODUCT_SUMMARY_COLS });
-    inventory = (prods || []).map(p => ({ ...p, _hydrated: false }));
-    productsOk = true;
-    console.log('[BOOT] products loaded', inventory.length);
-  } catch(e) {
-    console.warn('[BOOT] products failed', e?.message || e);
-    inventory = [];
-    const isTimeout = /timeout|57014/i.test(e?.message || '');
-    window._appBootState = { loading: false, loaded: false, error: isTimeout ? 'Inventory is taking too long to load. Tap Retry.' : (e?.message || 'Failed to load inventory') };
-    renderHome();
-    _bootInFlight = false;
-    return; // stop — customers/exhibitions are useless without products context
-  }
+  // Each part reports its own failure, and only the products are essential.
+  const optional = (what, promise) => promise.catch(e => console.warn('[BOOT]', what, 'failed', e?.message || e));
+  await Promise.all([
+    ...dbTogether(() => [
+      db('select', 'products', { columns: PRODUCT_SUMMARY_COLS })
+        .then(rows => { inventory = (rows || []).map(p => ({ ...p, _hydrated: false })); })
+        .catch(e => {
+          console.warn('[BOOT] products failed', e?.message || e);
+          if (run !== _bootRun) return;
+          inventory = [];
+          const isTimeout = /timeout|57014/i.test(e?.message || '');
+          window._appBootState = { loading: false, loaded: false, error: isTimeout ? 'Inventory is taking too long to load. Tap Retry.' : (e?.message || 'Failed to load inventory') };
+          renderHome(); // now, whatever the other reads are still waiting for
+        }),
+      // Membership still works from collection_names without this. Only the website
+      // exposure controls are unavailable until it succeeds.
+      optional('collection publishing', loadCollectionPublishing()),
+      optional('website settings', loadWebsiteSettings()),
+      optional('curated edits', loadCuratedEdits()),
+      loadSales().catch(e => {
+        // Pricing falls back to the regular price everywhere, which is the correct
+        // answer when the sale tables cannot be read.
+        console.warn('[BOOT] sales failed', e?.message || e, '| code:', e?.code || 'none');
+        sales = []; saleCollections = []; saleProducts = [];
+        salesLoaded = false;
+        salesLoadError = { message: e?.message || String(e), code: e?.code || null };
+      }),
+      // Without the ledger, _takenSlugs still reads live product slugs. Only retired
+      // routes lose their protection.
+      optional('slug ledger', loadSlugLedger()),
+      loadList('customers'),
+      loadList('exhibitions'),
+      loadAppSettings(),
+    ]),
+    // The largest table, so on its own. Products show placeholders without it.
+    optional('product images', preloadAllProductImages()),
+    // Only so the navigation badge is right straight away. No polling and no
+    // subscription: the queue refreshes when Saima opens it.
+    optional('inquiries', loadInquiries()),
+    loadList('leads'),
+  ]);
 
-  try {
-    // Loaded at boot only so the navigation badge is correct straight away.
-    // No polling and no subscription — the queue refreshes when Saima opens it.
-    await loadInquiries();
-    console.log('[BOOT] inquiries loaded', inquiries.length);
-  } catch(e) {
-    console.warn('[BOOT] inquiries failed', e?.message || e);
-  }
+  if (run !== _bootRun) return;
+  if (window._appBootState.error) { _bootInFlight = false; return; }
 
-  try {
-    const n = await loadCollectionPublishing();
-    console.log('[BOOT] collection publishing loaded', n);
-  } catch(e) {
-    // Non-fatal: membership still works from collection_names, only the website
-    // exposure controls are unavailable until this succeeds.
-    console.warn('[BOOT] collection publishing failed', e?.message || e);
-  }
-
-  try {
-    await loadWebsiteSettings();
-    console.log('[BOOT] website settings loaded');
-  } catch(e) {
-    console.warn('[BOOT] website settings failed', e?.message || e);
-  }
-
-  try {
-    await loadCuratedEdits();
-    console.log('[BOOT] curated edits loaded', curatedEdits.length);
-  } catch(e) {
-    // Non-fatal: the Home screen shows no edits rather than refusing to open.
-    console.warn('[BOOT] curated edits failed', e?.message || e);
-  }
-
-  try {
-    const n = await loadSales();
-    console.log('[BOOT] sales loaded', n);
-  } catch(e) {
-    // Non-fatal: pricing falls back to the regular price everywhere, which is
-    // the correct answer when the sale tables cannot be read.
-    console.warn('[BOOT] sales failed', e?.message || e, '| code:', e?.code || 'none');
-    sales = []; saleCollections = []; saleProducts = [];
-    salesLoaded = false;
-    salesLoadError = { message: e?.message || String(e), code: e?.code || null };
-  }
-
-  try {
-    // Once, ever. seeded_at is what stops a later boot undoing a removal.
-    await seedNewArrivalsIfNeeded();
-  } catch(e) {
-    // Non-fatal: New Arrivals is simply empty until a boot manages it.
-    console.warn('[BOOT] New Arrivals seed failed', e?.message || e);
-  }
-
-  try {
-    // Before the backfill: allocation consults the ledger, so an empty ledger
-    // would let a backfill hand out a route another piece already owns.
-    const n = await loadSlugLedger();
-    console.log('[BOOT] slug routes loaded', n);
-  } catch(e) {
-    // Non-fatal, and it degrades to the old behaviour rather than a wrong one:
-    // _takenSlugs still reads live product slugs, so allocation stays correct
-    // for canonical collisions and only loses protection for retired routes.
-    console.warn('[BOOT] slug ledger failed', e?.message || e);
-  }
-
-  try {
-    const n = await backfillProductSlugs();
-    if (n) console.log('[BOOT] product slugs backfilled', n);
-  } catch(e) {
-    // Non-fatal: products without a slug simply cannot publish until one exists.
-    console.warn('[BOOT] slug backfill failed', e?.message || e);
-  }
-
-  try {
-    const n = await preloadAllProductImages();
-    console.log('[BOOT] product images loaded', n);
-  } catch(e) {
-    // Non-fatal: products render placeholders until a per-product fetch succeeds.
-    console.warn('[BOOT] product images failed', e?.message || e);
-  }
-
-  await loadList('customers');
-  await loadList('exhibitions');
-  await loadList('leads');
+  // Both may write, and both need what was read above. Once, ever: seeded_at is what
+  // stops a later boot undoing a removal.
+  await optional('New Arrivals seed', seedNewArrivalsIfNeeded());
+  await optional('slug backfill', backfillProductSlugs());
+  if (run !== _bootRun) return;
 
   window._appBootState = { loading: false, loaded: true, error: null };
   _bootInFlight = false;
   renderHome();
   renderProviderPills();
-  loadAppSettings();
 }
 
 async function init() {
@@ -14114,7 +14022,7 @@ function renderCollections() {
       window._collActions.push(name);
       const thumbs = items.slice(0, 3).map(p => {
         const src = productImageSrc(p);
-        return src ? `<img class="collection-thumb" src="${_esc(src)}" alt="">` : `<div class="collection-thumb-placeholder"><i class="ti ti-hanger"></i></div>`;
+        return src ? `<img class="collection-thumb" src="${_esc(src)}" alt="" loading="lazy">` : `<div class="collection-thumb-placeholder"><i class="ti ti-hanger"></i></div>`;
       }).join('');
       html += `<div class="collection-card" onclick="openCollectionDetail(window._collActions[${collIdx}])" style="opacity:0.75">
         <div class="collection-thumb-row">${thumbs || '<div class="collection-thumb-placeholder">📦</div>'}</div>
@@ -14157,7 +14065,7 @@ function renderCollections() {
   for (const [name, items] of collections) {
     const thumbs = items.slice(0, 3).map(p => {
       const src = productImageSrc(p);
-      return src ? `<img class="collection-thumb" src="${_esc(src)}" alt="">` : `<div class="collection-thumb-placeholder"><i class="ti ti-hanger"></i></div>`;
+      return src ? `<img class="collection-thumb" src="${_esc(src)}" alt="" loading="lazy">` : `<div class="collection-thumb-placeholder"><i class="ti ti-hanger"></i></div>`;
     }).join('');
     const hasPkg = items.some(p => p.caption_en);
     const available = items.filter(p => isProductAvailable(p)).length;
@@ -14265,7 +14173,7 @@ function _renderCollDetailItems(items) {
     window._collItemActions[i] = p.id;
     const _dPhoto = productImageSrc(p);
     const photoHTML = _dPhoto
-      ? `<div class="catalog-item-photo"><img src="${_esc(_dPhoto)}" alt="${_esc(p.name || '')}"></div>`
+      ? `<div class="catalog-item-photo"><img src="${_esc(_dPhoto)}" loading="lazy" alt="${_esc(p.name || '')}"></div>`
       : `<div class="catalog-item-photo" style="display:flex;align-items:center;justify-content:center;color:var(--gold-light)"><i class="ti ti-hanger" style="font-size:20px"></i></div>`;
     const meta = [p.garment_type, p.season].filter(Boolean).join(' · ');
     const sizeSummary = getAvailableSizeSummary(p);
@@ -14337,7 +14245,7 @@ function openCollAddPiecesSheet() {
       const collLabel = existingColls.length ? `<span style="font-size:10px;color:var(--muted)">In: ${existingColls.join(', ')}</span>` : '';
       const statusColor = p.status === 'sold' ? 'var(--error,#c0392b)' : p.status === 'reserved' ? '#C08000' : 'var(--emerald-mid)';
       return `<div id="collAddPiece_${p.id}" onclick="toggleCollAddPiece('${p.id}')" style="display:flex;gap:10px;align-items:center;padding:10px;background:white;border-radius:10px;border:2px solid var(--border);cursor:pointer">
-        ${photo ? `<img src="${_esc(photo)}" style="width:48px;height:60px;object-fit:cover;border-radius:6px;flex-shrink:0">` : `<div style="width:48px;height:60px;border-radius:6px;flex-shrink:0;background:var(--sand-light);display:flex;align-items:center;justify-content:center;color:var(--gold-light)"><i class="ti ti-hanger" style="font-size:18px"></i></div>`}
+        ${photo ? `<img src="${_esc(photo)}" loading="lazy" style="width:48px;height:60px;object-fit:cover;border-radius:6px;flex-shrink:0">` : `<div style="width:48px;height:60px;border-radius:6px;flex-shrink:0;background:var(--sand-light);display:flex;align-items:center;justify-content:center;color:var(--gold-light)"><i class="ti ti-hanger" style="font-size:18px"></i></div>`}
         <div style="flex:1;min-width:0">
           <div style="font-size:13px;font-weight:600;color:var(--ink)">${p.name}</div>
           <div style="font-size:11px;color:var(--muted)">${p.sku} · <span style="color:${statusColor}">${p.status}</span></div>
@@ -15356,7 +15264,7 @@ function renderInventory() {
     })();
     const thumbSrc = productImageSrc(p);
     const thumbHTML = thumbSrc
-      ? `<img src="${_esc(thumbSrc)}" alt="${_esc(p.name || '')}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`
+      ? `<img src="${_esc(thumbSrc)}" alt="${_esc(p.name || '')}" loading="lazy" onerror="_photoImgFallback(this, ${_esc(JSON.stringify(getPrimaryProductImage(p).src || ''))})" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`
       : '<i class="ti ti-hanger"></i>';
     return `<div class="product-card" onclick="openProductDetail(window._stockActions[${_si}])">
       <div class="product-thumb" style="position:relative">
@@ -15411,7 +15319,7 @@ function _applyPhotoView(view, p) {
 
   const heroEl = document.getElementById('detailPhoto');
   if (heroEl) {
-    heroEl.src = hero?.src || '';
+    heroEl.src = largeImageSrc(hero) || '';
     heroEl.style.display = hero ? 'block' : 'none';
   }
 
@@ -20233,7 +20141,7 @@ async function openExhibitionDetail(id) {
         : (summary ? `<div class="exh-item-sizes" style="font-size:11px;color:var(--muted)">${summary}</div>` : '');
       return `
       <div class="exh-item-row">
-        ${(() => { const _s = saleThumbUrl(p); return _s ? `<img src="${_esc(_s)}" class="exh-item-thumb" alt="" loading="lazy">` : '<div class="exh-item-thumb" style="display:flex;align-items:center;justify-content:center"><i class="ti ti-hanger" style="font-size:20px;color:var(--gold-light)"></i></div>'; })()}
+        ${(() => { const _s = productImageSrc(p); return _s ? `<img src="${_esc(_s)}" class="exh-item-thumb" alt="" loading="lazy">` : '<div class="exh-item-thumb" style="display:flex;align-items:center;justify-content:center"><i class="ti ti-hanger" style="font-size:20px;color:var(--gold-light)"></i></div>'; })()}
         <div class="exh-item-info">
           <div class="exh-item-name">${p.name}</div>
           <div class="exh-item-sku">${p.sku}</div>
@@ -20258,7 +20166,7 @@ async function openExhibitionDetail(id) {
   _exhAssignedProductIds = assignedIds;
   const available = inventory.filter(p => !isProductSoldOut(p));
   grid.innerHTML = available.map(p => {
-    const thumbSrc = saleThumbUrl(p);
+    const thumbSrc = productImageSrc(p);
     const added = assignedIds.has(p.id);
     const marked = added || pendingExhItems.has(p.id);
     return `<div class="product-card ${added ? 'selected' : ''}" id="exh-sel-${p.id}" onclick="toggleExhibitionItem('${p.id}',this)" style="${marked ? 'border-color:var(--burgundy);border-width:2px' : ''}">
@@ -20431,20 +20339,21 @@ function _mergeExhProductRows(rows) {
 // Everything the tracker shows for one exhibition: standalone items, sales, and
 // the products imported into it with their current stock.
 async function _fetchExhTrackerData(exhibitionId, itemCols) {
-  const [items, allSales, links] = await Promise.all([
-    db('select', 'exh_items', { filter: { exhibition_id: exhibitionId }, columns: itemCols }),
+  // On its own: these rows can carry their photo.
+  const items = db('select', 'exh_items', { filter: { exhibition_id: exhibitionId }, columns: itemCols });
+  items.catch(() => {}); // reported by the await below, unless the other reads fail first
+  const [allSales, links, prods] = await Promise.all(dbTogether(() => [
     db('select', 'exh_sales', { filter: { exhibition_id: exhibitionId } }),
     db('select', 'exhibition_items', { filter: { exhibition_id: exhibitionId } }),
-  ]);
+    // Every product, in seven short columns: waiting to learn which ones are linked
+    // takes longer than reading the rest.
+    db('select', 'products', { columns: EXH_PRODUCT_COLS }),
+  ]));
   const uniqueLinks = _uniqueExhLinks(links);
-  if (uniqueLinks.length) {
-    // /api/db can only filter by equality, so one narrow read of every product
-    // is cheaper than a request per imported product.
-    const ids = new Set(uniqueLinks.map(l => l.product_id));
-    const prods = await db('select', 'products', { columns: EXH_PRODUCT_COLS });
-    _mergeExhProductRows((prods || []).filter(p => ids.has(p.id)));
-  }
-  return { items: items || [], sales: (allSales || []).filter(s => !s.voided), links: uniqueLinks };
+  const ids = new Set(uniqueLinks.map(l => l.product_id));
+  // Straight away: by the time the photos are here, a price may have been changed.
+  _mergeExhProductRows((prods || []).filter(p => ids.has(p.id)));
+  return { items: await items || [], sales: (allSales || []).filter(s => !s.voided), links: uniqueLinks };
 }
 
 // Full load for an exhibition whose rows are not the ones currently held.
@@ -20623,14 +20532,6 @@ function _exhItemSold(item) {
   return exhSales.filter(mine).reduce((a, s) => a + (Number(s.quantity) || 1), 0);
 }
 
-// 960 rendition for the lightbox — never the master when a rendition exists.
-function _exhProductLargeImage(p) {
-  const hero = getPrimaryProductImage(p);
-  if (!hero) return null;
-  const v = imageVariantUrls(hero);
-  return v['960'] || v['1400'] || hero.src || null;
-}
-
 function _exhInventoryHTML() {
   const nonDeleted = exhItems.filter(i => i.status !== 'deleted');
   // Imported products have no archived state of their own — they are either in
@@ -20770,7 +20671,7 @@ function _exhProductCardHTML(row, pidx) {
     : '';
   const statusCls = !inv ? 'exh-status-low' : remaining === 0 ? 'exh-status-sold' : remaining <= 2 ? 'exh-status-low' : 'exh-status-avail';
   const statusLabel = !inv ? 'No sizes yet' : remaining === 0 ? 'Sold out' : remaining <= 2 ? 'Low' : 'Available';
-  const thumb = saleThumbUrl(p);
+  const thumb = productImageSrc(p);
   return `<div class="exh-item-card" data-exh-product-id="${pid}" style="position:relative">
       <button onclick="showExhProductMenu(window._exhInvProductIds[${pidx}])" style="position:absolute;top:10px;right:10px;background:none;border:none;padding:4px 6px;cursor:pointer;font-size:18px;color:var(--muted);touch-action:manipulation;z-index:1">⋯</button>
       <div style="display:flex;gap:12px;align-items:flex-start">
@@ -20949,7 +20850,7 @@ function _exhSalesHTML() {
     const soldProduct = (!item && s.product_id) ? inventory.find(p => p.id === s.product_id) : null;
     const itemName = item?.name || soldProduct?.name || 'Unknown item';
     const photo = item ? _getExhItemPhoto(item)
-                : soldProduct ? saleThumbUrl(soldProduct)
+                : soldProduct ? productImageSrc(soldProduct)
                 : null;
     const dt = new Date(s.created_at);
     const timeStr = dt.toLocaleString('en-US', { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
@@ -21169,7 +21070,7 @@ async function openEditExhProduct(productId) {
   document.getElementById('exhSuggestedNames').style.display = 'none';
   const btn = document.getElementById('saveExhItemBtn');
   btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Sizes';
-  const thumb = saleThumbUrl(p);
+  const thumb = productImageSrc(p);
   document.getElementById('exhItemPhotoPreview').innerHTML = thumb
     ? `<img src="${_esc(thumb)}" style="width:100%;height:100%;object-fit:cover">`
     : '<i class="ti ti-hanger" style="font-size:24px;color:var(--muted)"></i>';
@@ -21757,7 +21658,7 @@ function openExhPhotoLightbox(idx, source) {
   } else if (source === 'prod') {
     const p = inventory.find(x => x.id === (window._exhInvProductIds || [])[idx]);
     if (!p) return;
-    photo = _exhProductLargeImage(p);
+    photo = largeImageSrc(getPrimaryProductImage(p));
     caption = `${p.name} · ${_exhProductRemaining(p)} remaining`;
   } else if (source === 'sale') {
     const saleId = (window._exhSaleIds || [])[idx];
@@ -21767,7 +21668,7 @@ function openExhPhotoLightbox(idx, source) {
     if (!sale) return;
     const item = exhItems.find(i => i.id === sale.item_id);
     const soldProduct = (!item && sale.product_id) ? inventory.find(p => p.id === sale.product_id) : null;
-    photo = item ? _getExhItemPhoto(item) : soldProduct ? _exhProductLargeImage(soldProduct) : null;
+    photo = item ? _getExhItemPhoto(item) : soldProduct ? largeImageSrc(getPrimaryProductImage(soldProduct)) : null;
     caption = `${item?.name || soldProduct?.name || 'Unknown'} · Size ${sale.size} × ${sale.quantity || 1} · $${sale.sold_price_usd || 0}`;
   }
   if (!photo) return;
@@ -21918,9 +21819,10 @@ async function loadAppSettings() {
       localStorage.setItem('activeModelTemplateId', active.value);
       if (active.value !== 'cfs-auto' && !localStorage.getItem('fashnModelPhoto')) {
         // Fetch only the image for the active template — not the full template list.
-        const tmplRows = await db('select', 'model_templates', { filter: { def_id: active.value }, columns: 'id,def_id,image' }) || [];
-        const row = tmplRows[0];
-        if (row?.image) localStorage.setItem('fashnModelPhoto', row.image);
+        // Not awaited: the App can open without it.
+        db('select', 'model_templates', { filter: { def_id: active.value }, columns: 'id,def_id,image' })
+          .then(found => { if (found?.[0]?.image) localStorage.setItem('fashnModelPhoto', found[0].image); })
+          .catch(e => console.warn('[settings] model photo failed:', e.message));
       }
     }
   } catch(e) { console.warn('[settings] load failed:', e.message); }

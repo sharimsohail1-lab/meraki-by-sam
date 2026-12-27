@@ -672,3 +672,113 @@ test('a rewritten description that could not be saved is not reported as saved',
   assert.equal(await page.evaluate(() => currentProduct.description_en), 'Original');
   assert.match(await page.locator('#bioEditContent').textContent(), /connection lost/);
 });
+
+// What was asked of the API since the last look, as `insert sale_products`, `select ×10`, `inquiries`.
+const asked = () => app.calls.splice(0).map(c => c.name !== 'db' ? c.name : `${c.body.action} ${c.body.reads ? '×' + c.body.reads.length : c.body.table}`);
+
+test('the App opens with a few requests, and says so when they fail', async () => {
+  await piece('Piece A');
+  page = await openApp(browser, app); // the first time ever also fills in New Arrivals and web addresses
+  asked(); await page.reload(); await page.waitForFunction(() => window._appBootState?.loaded);
+  assert.deepEqual(asked().sort(), ['inquiries', 'leads', 'select product_images', 'select ×13']);
+  app.intercept = q => q.api === 'db' && q.body.reads ? 'connection lost' : undefined;
+  await page.evaluate(() => _bootLoadData());
+  assert.match(await page.locator('#screen-home').textContent(), /Could not load inventory/);
+  app.intercept = null; await page.locator('#screen-home').getByText('Retry').click();
+  await page.waitForFunction(() => window._appBootState.loaded && inventory.length === 1);
+
+  // One slow list does not keep the message, or a retry, from her.
+  let release; const slow = new Promise(r => { release = r; });
+  app.intercept = q => q.api === 'leads' ? slow : q.table === 'products' ? 'connection lost' : undefined;
+  await page.evaluate(() => { _bootLoadData(); });
+  await page.waitForFunction(() => window._appBootState.error);
+  app.intercept = null; await page.locator('#screen-home').getByText('Retry').click();
+  await page.waitForFunction(() => window._appBootState.loaded);
+  release(); await page.waitForLoadState('networkidle');
+  assert.deepEqual(await page.evaluate(() => [window._appBootState.loaded, inventory.length]), [true, 1]);
+});
+
+test('a late answer to an old PIN does not undo the new one', async () => {
+  await piece('Piece A'); await app.sql(`INSERT INTO sales (name, enabled, scope_type, default_discount_percent) VALUES ('Winter', true, 'sitewide', 10)`);
+  page = await openApp(browser, app);
+  for (const late of [q => q.api === 'leads', q => q.api === 'db' && q.body.reads]) {
+    await page.evaluate(() => localStorage.setItem('meraki_admin_pin', 'old-pin'));
+    const h = hold(late);
+    await page.evaluate(() => { _bootLoadData(); }); await h.seen;
+    await page.locator('#adminPinInput').evaluate((el, pin) => { el.value = pin; }, app.pin); // longer than a real one
+    await page.locator('#adminPinBtn').click();
+    await page.waitForFunction(() => window._appBootState.loaded && inventory.length === 1);
+    h.release(); await page.waitForLoadState('networkidle');
+    assert.equal(await page.locator('#adminPinGate').isVisible(), false);
+    assert.deepEqual(await page.evaluate(() => [_getStoredPin(), sales.length, salesLoaded, inventory.length, Object.values(_listError)]), [app.pin, 1, true, 1, [null, null, null]]);
+  }
+});
+
+test('a sale takes the same few requests however many pieces it has', async () => {
+  const ids = []; for (let i = 0; i < 12; i++) ids.push((await piece('Piece ' + i)).id);
+  page = await openApp(browser, app);
+  await page.evaluate(() => openSalesScreen());
+  const writes = () => asked().filter(c => !/^select/.test(c)), rows = () => app.sql('SELECT product_id AS id, discount_percent AS d, regular_price_snapshot AS was FROM sale_products ORDER BY product_id');
+  await newSale({ name: 'Picks', default_discount_percent: 10 }, ids);
+  asked(); await page.evaluate(() => saveSale()); await toast('Sale saved');
+  const made = writes(); assert.equal(made.filter(c => c === 'insert sale_products').length, 1); assert.ok(made.length <= 4, made.join(', '));
+  assert.deepEqual(await rows(), ids.toSorted().map(id => ({ id, d: 10, was: 100 })));
+
+  await page.evaluate(async () => { await openSaleEditor(sales[0].id); saleDraftSet('default_discount_percent', 25); });
+  asked(); await page.evaluate(() => saveSale());
+  assert.deepEqual(writes(), ['update sales', 'upsert sale_products']);
+  assert.deepEqual(await rows(), ids.toSorted().map(id => ({ id, d: 25, was: 100 })));
+
+  await page.evaluate(async list => { await openSaleEditor(sales[0].id); list.forEach(id => saleTogglePickProduct(id)); }, ids.slice(0, 5));
+  asked(); await page.evaluate(() => saveSale());
+  assert.deepEqual(writes(), ['update sales', 'delete sale_products']);
+  assert.deepEqual((await rows()).map(r => r.id), ids.slice(5).sort());
+
+  asked(); await page.evaluate(() => duplicateSale(sales[0].id));
+  assert.deepEqual(writes(), ['insert sales', 'insert sale_products']);
+  assert.deepEqual((await app.sql('SELECT count(*)::int AS c FROM sale_products GROUP BY sale_id')).map(r => r.c), [7, 7]);
+});
+
+test('lists show the small copy of a photo, and a photo without one shows the original', async () => {
+  const bytes = await picture('#7a2340'), url = k => `${app.origin}/storage/v1/object/public/product-images/${k}`;
+  const photo = async (p, copies) => {
+    for (const k of ['master', ...copies]) if (k !== 'lost') app.files.set(`${p.id}/${k}.png`, { type: 'image/png', bytes });
+    const variants = Object.fromEntries(copies.map(k => [k === 'lost' ? 560 : k, { storage_key: `${p.id}/${k}.png`, public_url: url(`${p.id}/${k}.png`) }]));
+    await app.db({ action: 'insert', table: 'product_images', data: { product_id: p.id, storage_provider: 'supabase', storage_key: `${p.id}/master.png`, public_url: url(`${p.id}/master.png`), image_role: 'front', is_primary: true, variants } });
+  };
+  const copies = await piece('With copies'), none = await piece('Without copies'), lost = await piece('Copy is gone');
+  await photo(copies, ['560', '960', '1400']); await photo(none, []); await photo(lost, ['lost']);
+  page = await openApp(browser, app);
+  await page.evaluate(() => showScreen('stock'));
+  await page.waitForFunction(() => { const all = [...document.querySelectorAll('#inventoryGrid img')]; return all.length === 3 && all.every(i => i.naturalWidth); });
+  const shown = sel => page.evaluate(s => [...document.querySelectorAll(s)].map(i => i.src.split('/').slice(-2).join('/')).sort(), sel);
+  assert.deepEqual(await shown('#inventoryGrid img'), [`${copies.id}/560.png`, `${none.id}/master.png`, `${lost.id}/master.png`].sort());
+  for (const [p, large, small] of [[copies, '960', '560'], [none, 'master', 'master']]) {
+    await openDetail(p.id); await page.waitForFunction(() => document.querySelector('#photosGrid img')?.naturalWidth);
+    assert.deepEqual([await shown('#detailPhoto'), await shown('#photosGrid img')], [[`${p.id}/${large}.png`], [`${p.id}/${small}.png`]]);
+    await page.evaluate(() => closeProductDetail());
+  }
+  await openDetail(lost.id); await page.locator('#photosGrid').scrollIntoViewIfNeeded();
+  await page.waitForFunction(id => { const i = document.querySelector('#photosGrid img'); return i?.src.includes(id + '/master') && i.naturalWidth; }, lost.id);
+});
+
+test('opening an exhibition reads it in two requests and shows stock as it is now', async () => {
+  const a = await piece('Piece A'), b = await piece('Piece B'), [{ id }] = await app.sql(`INSERT INTO exhibitions (name, status) VALUES ('Edison Mela', 'active') RETURNING id`);
+  await app.sql('INSERT INTO exhibition_items (exhibition_id, product_id) VALUES ($1, $2)', [id, a.id]);
+  page = await openApp(browser, app);
+  await app.sql(`UPDATE products SET size_inventory = '{"38":1}' WHERE id = $1`, [a.id]); // sold on another phone
+  asked(); await page.evaluate(i => openExhTracker(i), id); await page.waitForFunction(() => exhLinks.length === 1);
+  assert.deepEqual(asked().sort(), ['select exh_items', 'select ×3']);
+  assert.equal(await page.evaluate(i => _exhProductRemaining(inventory.find(p => p.id === i)), a.id), 1);
+  assert.equal(await page.evaluate(i => _exhProductRemaining(inventory.find(p => p.id === i)), b.id), 5);
+
+  // Photos can take a while. A price changed in the meantime must stay changed.
+  await page.reload(); await page.waitForFunction(() => window._appBootState?.loaded);
+  await app.sql(`UPDATE products SET size_inventory = '{"38":4}' WHERE id = $1`, [a.id]);
+  const h = hold(onDb('select', 'exh_items'));
+  await page.evaluate(i => { window.opening = openExhTracker(i); }, id); await h.seen;
+  await page.waitForFunction(i => _exhProductRemaining(inventory.find(p => p.id === i)) === 4, a.id);
+  await page.evaluate(i => { inventory.find(p => p.id === i).price = 250; }, a.id);
+  h.release(); await page.evaluate(() => window.opening);
+  assert.equal(await page.evaluate(i => inventory.find(p => p.id === i).price, a.id), 250);
+});

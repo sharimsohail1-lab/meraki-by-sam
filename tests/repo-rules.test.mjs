@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { iconVersion, usedIcons } from '../scripts/icon-font.mjs';
 
 // Rules about the files themselves. Nothing is started.
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -40,6 +41,14 @@ test('api/ fits the Vercel plan and every file in it answers requests', async ()
   for (const file of functions) assert.equal(typeof (await import(root + file)).default, 'function', `${file} must export a default handler`);
   // Vercel refuses the whole deployment when vercel.json names a function that is gone.
   for (const file of Object.keys(JSON.parse(read('vercel.json')).functions)) assert.ok(functions.includes(file), `vercel.json names ${file}, which does not exist`);
+});
+
+test('every icon in the App is in its icon file', () => {
+  const html = read('index.html'), css = read('assets/icons.css');
+  const missing = usedIcons(html).filter(i => !css.includes(`.ti-${i}:before{`));
+  assert.deepEqual(missing, [], 'these icons would be blank: run `npm run icons`');
+  // Phones keep the file for good, so a changed file needs a new address.
+  assert.ok(html.includes(`"/assets/icons.css?v=${iconVersion(css)}"`), 'assets/icons.css changed: run `npm run icons`');
 });
 
 // ── Migrations ──────────────────────────────────────────────────────────────

@@ -39,6 +39,7 @@ async function rest(pg, req, url, body) {
   if (!known.length) return { status: 404, json: { code: 'PGRST205', message: `Could not find the table 'public.${table}' in the schema cache` } };
   const filters = [...params].filter(([k]) => !['select', 'order', 'limit', 'offset', 'columns', 'on_conflict'].includes(k));
   const where = filters.map(([k, v]) => {
+    if (v.startsWith('in.(')) return `${ident(k)}::text IN (${v.slice(4, -1).split(',').map(x => literal(x.replace(/^"|"$/g, ''))).join(',')})`;
     if (!v.startsWith('eq.')) throw new Error(`The test database does not support the filter ${k}=${v}`);
     return `${ident(k)} = ${literal(v.slice(3))}`;
   });
