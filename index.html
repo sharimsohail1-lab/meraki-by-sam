@@ -20098,10 +20098,10 @@ async function openLogExhSaleProduct(productId, btnEl) {
 // productPricing() on rows read a moment ago, since a sale may have been changed on another
 // device. The lists in memory are put back: a sale may be in the middle of being saved.
 function _pricingFromRows(product, rules) {
-  const kept = [sales, saleCollections, saleProducts, collections, productCollections];
-  [sales, saleCollections, saleProducts, collections, productCollections] = rules;
+  const kept = [sales, saleCollections, saleProducts, collections, productCollections, collectionsLoaded];
+  [sales, saleCollections, saleProducts, collections, productCollections, collectionsLoaded] = [...rules, true];
   try { return productPricing(product); }
-  finally { [sales, saleCollections, saleProducts, collections, productCollections] = kept; }
+  finally { [sales, saleCollections, saleProducts, collections, productCollections, collectionsLoaded] = kept; }
 }
 
 // The price the sheet opens with. She can type any other.
