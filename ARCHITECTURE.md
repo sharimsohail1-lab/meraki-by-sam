@@ -64,7 +64,7 @@ GET ?url=...: proxies image to bypass CDN CORS (for Canvas watermarking)
 Uses `IDEOGRAM_API_KEY` from env. v4-specific: prompt goes as direct `text_prompt` field (not `image_request.prompt`).
 
 ### `api/migrate.js`
-Migration runner. Reads `migrations/*.sql` in sort order, runs each statement, tracks in `migrations` table. Protected by `x-migration-secret` header matching `MIGRATION_SECRET` env var.
+Migration runner. Reads `migrations/*.sql` in sort order, runs each statement, tracks in `migrations` table. Needs an admin credential; see the Migrations section of `AGENTS.md`.
 
 ---
 

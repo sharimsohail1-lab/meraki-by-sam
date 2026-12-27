@@ -361,7 +361,7 @@ Four Vercel serverless functions (Node.js ES modules):
 | `api/claude.js` | Proxy to Anthropic Messages API. Forwards POST body, injects API key from env. |
 | `api/ideogram.js` | Proxy to Ideogram v4 API. Constructs multipart/form-data manually. Also handles GET for image proxying (CORS workaround). |
 | `api/db.js` | Unified CRUD proxy to Supabase. Accepts action/table/id/data/filter. Uses service role key server-side only. |
-| `api/migrate.js` | Reads SQL files from `migrations/` folder, runs them against Supabase via `run_sql()` RPC, tracks completed migrations. Protected by `MIGRATION_SECRET` header. |
+| `api/migrate.js` | Reads SQL files from `migrations/` folder, runs them against Supabase via `run_sql()` RPC, tracks completed migrations. Needs an admin credential; see `AGENTS.md`. |
 
 All functions use ES module syntax (`export default`). CORS headers are set on all responses. No authentication layer on any endpoint (this is intentional for a single-user personal app).
 
