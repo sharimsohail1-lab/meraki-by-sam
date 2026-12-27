@@ -75,7 +75,7 @@ test('a failed archive says so and does not claim success', async () => {
   page.on('dialog', d => d.accept());
   app.intercept = q => onDb('upsert', 'settings')(q) ? 'connection lost' : undefined;
   await page.evaluate(() => { openCollectionDetail('Summer'); archiveCollection(document.getElementById('archiveCollBtn')); });
-  await toast('Could not archive');
+  await toast('could not be archived: connection lost');
   assert.deepEqual(await page.evaluate(() => [...archivedCollectionNames]), []);
 });
 
