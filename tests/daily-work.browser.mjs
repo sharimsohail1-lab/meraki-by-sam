@@ -816,10 +816,21 @@ test('the suggested exhibition price follows a sale that is running, and says wh
   // A price she set herself on an exhibition item, and one whose sale could not be read again.
   const own = await open('[data-exh-item-id]'); assert.deepEqual([Number(own[0]), own[1]], [80, '']); await close();
   await app.sql('DELETE FROM sales');
+  assert.deepEqual(await open(cardB), ['90', '', 1]); await close();
+
+  // A sale on a collection the piece was put in on another phone.
+  const [{ id: eid }] = await app.sql(`INSERT INTO collections (name) VALUES ('Eid edit') RETURNING id`);
+  await app.sql(`UPDATE products SET collection_name = 'Eid edit', collection_names = '["Eid edit"]' WHERE id = $1`, [b.id]);
+  await app.sql('INSERT INTO product_collections (product_id, collection_id) VALUES ($1, $2)', [b.id, eid]);
+  const [{ id: edit }] = await app.sql(`INSERT INTO sales (name, enabled, scope_type, default_discount_percent) VALUES ('Edit sale', true, 'collections', 10) RETURNING id`);
+  await app.sql('INSERT INTO sale_collections (sale_id, collection_id) VALUES ($1, $2)', [edit, eid]);
+  assert.deepEqual(await open(cardB), ['81', 'On sale in Edit sale: 10% off the regular $90', 1]); await close();
+  assert.deepEqual((await open(cardA)).slice(0, 2), ['150', '']); await close();
+  // Asking never changes the lists the Sales screen saves from, and without an answer those are used.
+  assert.deepEqual(await page.evaluate(() => [sales.map(s => s.name).sort(), saleProducts.length, saleCollections.length, collections.length]), [['Draft', 'Ended', 'Later'], 0, 0, 0]);
   app.intercept = q => q.table === 'sales' ? 'connection lost' : undefined;
-  assert.equal((await open(cardB))[0], '76'); await close();
-  app.intercept = null;
   assert.deepEqual((await open(cardB)).slice(0, 2), ['90', '']); await close();
+  app.intercept = null; await app.sql('DELETE FROM sales');
   await app.sql(`INSERT INTO sales (name, enabled, scope_type, default_discount_percent) VALUES ('Eid', true, 'sitewide', 15)`);
   await page.evaluate(() => { lang = 'ur'; applyTranslations(); });
   assert.deepEqual((await open(cardB)).slice(0, 2), ['76', 'سیل: Eid۔ اصل قیمت $90 سے 15% کم']);

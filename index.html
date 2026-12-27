@@ -20034,15 +20034,25 @@ async function openLogExhSaleProduct(productId, btnEl) {
   if (btn) { btn.disabled = true; btn.innerHTML = 'Checking…'; }
 
   // Re-read the product so the size buttons reflect current stock, not a stale card.
-  let product = null;
+  let product = null, pricing = null;
   try {
-    const loadError = salesLoadError;
-    const [rows] = await Promise.all(dbTogether(() => [
-      db('select', 'products', { filter: { id: productId }, columns: EXH_PRODUCT_COLS }),
-      // A sale may have been started or stopped on another device since the App was opened.
-      _saleSaving ? null : loadSales().catch(() => { salesLoadError = loadError; }),
+    const ofProduct = { product_id: productId };
+    const [rows, ...rules] = await Promise.all(dbTogether(() => [
+      db('select', 'products', { filter: { id: productId }, columns: EXH_PRODUCT_COLS + ',is_archived,collection_name,collection_names' }),
+      ...[
+        db('select', 'sales', { columns: SALE_COLS }),
+        db('select', 'sale_collections', { columns: SALE_COLL_COLS }),
+        db('select', 'sale_products', { filter: ofProduct, columns: SALE_PROD_COLS }),
+        db('select', 'collections', { columns: COLLECTION_COLS }),
+        db('select', 'product_collections', { filter: ofProduct, columns: PRODUCT_COLLECTION_COLS }),
+      ].map(read => read.catch(() => null)),
     ]));
-    product = Array.isArray(rows) ? rows[0] : null;
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (row) {
+      if (rules.every(Array.isArray)) pricing = _pricingFromRows(row, rules);
+      const { is_archived, collection_name, collection_names, ...stock } = row;
+      product = stock;
+    }
   } catch (e) {
     console.warn('[EXH PRODUCT SALE] inventory check failed', e);
   } finally {
@@ -20062,7 +20072,7 @@ async function openLogExhSaleProduct(productId, btnEl) {
   _exhSelectedPayment = '';
 
   document.getElementById('logExhSaleTitle').textContent = 'Log Sale — ' + product.name;
-  const pricing = productPricing(product);
+  if (!pricing) pricing = productPricing(product);
   _suggestExhPrice(pricing.isOnSale ? pricing.salePrice : product.price, pricing);
   document.getElementById('exhSaleNotesInput').value = '';
   document.querySelectorAll('.exh-pay-btn').forEach(b => {
@@ -20083,6 +20093,15 @@ async function openLogExhSaleProduct(productId, btnEl) {
     if (available.length === 1) selectExhSaleSize(available[0]);
   }
   openSheet('logExhSaleSheet');
+}
+
+// productPricing() on rows read a moment ago, since a sale may have been changed on another
+// device. The lists in memory are put back: a sale may be in the middle of being saved.
+function _pricingFromRows(product, rules) {
+  const kept = [sales, saleCollections, saleProducts, collections, productCollections];
+  [sales, saleCollections, saleProducts, collections, productCollections] = rules;
+  try { return productPricing(product); }
+  finally { [sales, saleCollections, saleProducts, collections, productCollections] = kept; }
 }
 
 // The price the sheet opens with. She can type any other.
