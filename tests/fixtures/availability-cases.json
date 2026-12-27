@@ -1,0 +1,25 @@
+{
+ "about": "Shared by the App and the Website. The same file is in both repositories (tests/fixtures and test/fixtures). Change both copies together.",
+ "cases": [
+  {"name": "every size gone", "chosen": "ready_now", "sizes": {"38": 0, "40": 0}, "status": "available", "expect": "sold_out"},
+  {"name": "every size gone, stored as text", "chosen": "ready_now", "sizes": "{\"38\": 0, \"40\": 0}", "status": "sold", "expect": "sold_out"},
+  {"name": "a size left", "chosen": "ready_now", "sizes": {"38": 0, "40": 2}, "status": "available", "expect": "ready_now"},
+  {"name": "a size left decides over a piece marked sold", "chosen": "ready_now", "sizes": {"38": 0, "40": 2}, "status": "sold", "expect": "ready_now"},
+  {"name": "no sizes recorded, marked sold", "chosen": "ready_now", "sizes": null, "status": "sold", "expect": "sold_out"},
+  {"name": "an empty list of sizes, marked sold", "chosen": "ready_now", "sizes": {}, "status": "sold", "expect": "sold_out"},
+  {"name": "an empty list stored as text, marked sold", "chosen": "ready_now", "sizes": "{}", "status": "sold", "expect": "sold_out"},
+  {"name": "sizes that cannot be read, marked sold", "chosen": "ready_now", "sizes": "not json", "status": "sold", "expect": "sold_out"},
+  {"name": "no sizes recorded, available", "chosen": "ready_now", "sizes": null, "status": "available", "expect": "ready_now"},
+  {"name": "an empty list of sizes, available", "chosen": "ready_now", "sizes": {}, "status": "available", "expect": "ready_now"},
+  {"name": "no sizes recorded, reserved", "chosen": "ready_now", "sizes": null, "status": "reserved", "expect": "ready_now"},
+  {"name": "no sizes recorded, no status", "chosen": "ready_now", "sizes": null, "status": null, "expect": "ready_now"},
+  {"name": "a size whose count is missing is not known to be gone", "chosen": "ready_now", "sizes": {"38": null}, "status": "sold", "expect": "ready_now"},
+  {"name": "both, a size left", "chosen": "both", "sizes": {"38": 0, "40": 2}, "status": "available", "expect": "both"},
+  {"name": "both, every size gone, can still be made", "chosen": "both", "sizes": {"38": 0, "40": 0}, "status": "sold", "expect": "made_to_order"},
+  {"name": "both, no sizes recorded, marked sold, can still be made", "chosen": "both", "sizes": null, "status": "sold", "expect": "made_to_order"},
+  {"name": "both, no sizes recorded, available", "chosen": "both", "sizes": null, "status": "available", "expect": "made_to_order"},
+  {"name": "made to order, every size gone", "chosen": "made_to_order", "sizes": {"38": 0, "40": 0}, "status": "sold", "expect": "made_to_order"},
+  {"name": "made to order, no sizes recorded, marked sold", "chosen": "made_to_order", "sizes": null, "status": "sold", "expect": "made_to_order"},
+  {"name": "nothing chosen, marked sold", "chosen": null, "sizes": null, "status": "sold", "expect": null}
+ ]
+}

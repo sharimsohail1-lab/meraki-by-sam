@@ -866,3 +866,15 @@ test('a reserved piece with no stock left stays reserved', async () => {
   assert.deepEqual(await one('SELECT status, reserved_for FROM products WHERE id = $1', [a.id]), { status: 'reserved', reserved_for: 'Ayesha' });
   assert.equal(await page.evaluate(i => isProductSoldOut(inventory.find(p => p.id === i)), a.id), false);
 });
+
+test('marking a piece with no sizes sold says at once that the website shows it as sold out', async () => {
+  const a = await piece('Piece A', { size_inventory: null, website_status: 'published', website_availability: 'ready_now' });
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  const help = () => page.locator('#websiteAvailHelp').textContent();
+  assert.doesNotMatch(await help(), /Sold out/);
+  await page.evaluate(() => updateProductStatus('sold')); await toast('Status updated');
+  assert.match(await help(), /the website says Sold out\. Customers can still ask/);
+  await page.evaluate(() => updateProductStatus('available')); await page.waitForFunction(() => currentProduct.status === 'available');
+  assert.doesNotMatch(await help(), /Sold out/);
+});

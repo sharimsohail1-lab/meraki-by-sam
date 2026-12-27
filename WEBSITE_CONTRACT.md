@@ -13,10 +13,12 @@ Ownership: **App** means this repo writes or defines it. **Website** means the W
   `products.website_published_at` sit alongside it.
 - `products.website_availability`: `ready_now` | `made_to_order` | `both`. The Website shows `both` as
   `made_to_order` while no size is in stock, which is what the App tells Saima when she publishes it.
-  - `ready_now` is published as `sold_out` when sizes are recorded and every one is 0. It is worked out, never
-    stored. A piece with no sizes recorded is not known to be sold out and stays `ready_now`.
+  - `ready_now` is published as `sold_out` when sizes are recorded and every one is 0, or when no sizes are
+    recorded and `products.status` is `sold`. It is worked out, never stored. Recorded sizes always decide over
+    the status. The Website reads `status` for this only and never publishes it.
   - A sold-out piece stays public, can still be asked about, is left out of the Ready now list and shows no
     delivery note. App: `websiteShownAvailability()`. Website: `publicAvailability()`.
+    Both test against the same `availability-cases.json`. Change both copies together.
 - Optional text such as `products.fulfillment_note` and the contact fields on `website_settings` is null when
   removed. The App can only write that null for columns listed in `CLEARABLE_COLUMNS` in `api/db.js`.
 - `products.is_archived = true` means never public.
