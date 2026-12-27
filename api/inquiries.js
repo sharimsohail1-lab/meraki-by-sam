@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { denyAdmin } from '../lib/require-admin.js';
 
 // Admin-only access to website inquiries.
 //
@@ -14,7 +15,7 @@ import { createClient } from '@supabase/supabase-js';
 // values, and the only reads are the two shapes the inbox actually needs.
 //
 // Routes (all require the admin PIN; the route refuses everything if the PIN is
-// not configured server-side — see denyReason):
+// not configured server-side — see lib/require-admin.js):
 //   GET  /api/inquiries            -> list, newest first, with item counts
 //   GET  /api/inquiries?id=<uuid>  -> one inquiry with its items
 //   POST /api/inquiries            -> { id, status } status change only
@@ -55,33 +56,9 @@ function getSupabase() {
   return createClient(url, key);
 }
 
-// The PIN travels in a header and is compared server-side, as in /api/leads.
-//
-// This route FAILS CLOSED. Elsewhere in the app a missing MERAKI_ADMIN_PIN
-// disables the gate so a fresh deployment still works, but that default is wrong
-// here: these rows carry customers' names, phone numbers and email addresses, and
-// a forgotten environment variable would publish them to anyone who found the
-// URL. A misconfigured deployment must be visibly broken, not quietly open.
-//
-// Returns null when the request may proceed, or { code, error } to refuse it.
-function denyReason(req) {
-  const adminPin = process.env.MERAKI_ADMIN_PIN;
-  if (!adminPin) {
-    console.error('[inquiries] MERAKI_ADMIN_PIN is not set — refusing all requests');
-    return { code: 500, error: 'Inquiries are not configured on the server.' };
-  }
-  const supplied = req.headers['x-meraki-pin'];
-  if (!supplied || supplied !== adminPin) return { code: 401, error: 'Unauthorized' };
-  return null;
-}
-
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-meraki-pin');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
-  const denied = denyReason(req);
+  // The agent key is for development tools, which have no business with customers' details.
+  const denied = await denyAdmin(req, { agent: false });
   if (denied) return res.status(denied.code).json({ error: denied.error });
 
   let supabase;

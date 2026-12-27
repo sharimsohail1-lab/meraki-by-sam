@@ -1,33 +1,25 @@
-import { denyAdmin, ADMIN_ALLOW_HEADERS } from '../lib/require-admin.js';
+import { denyAdmin } from '../lib/require-admin.js';
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', ADMIN_ALLOW_HEADERS);
-  if (req.method === 'OPTIONS') return res.status(200).end();
+  const denied = await denyAdmin(req);
+  if (denied) return res.status(denied.code).json({ error: denied.error });
 
-  // GET: a picture through this origin, so a canvas can read it. Our own stored photos
-  // are public and load through <img src>, which cannot send the admin header. Anything
-  // else needs the PIN.
+  // GET: a picture through this origin, so a canvas can read it.
   if (req.method === 'GET') {
     let target;
     try { target = new URL(req.query.url); }
     catch { return res.status(400).json({ error: 'Missing or invalid url param' }); }
     const storage = process.env.SUPABASE_URL && process.env.SUPABASE_URL.replace(/\/+$/, '') + '/storage/v1/object/public/';
     const ownPhoto = !!storage && target.href.startsWith(storage);
-    if (!ownPhoto) {
-      const denied = denyAdmin(req);
-      if (denied) return res.status(denied.code).json({ error: denied.error });
-      if (target.protocol !== 'https:') return res.status(400).json({ error: 'Only https pictures can be loaded' });
-    }
+    if (!ownPhoto && target.protocol !== 'https:') return res.status(400).json({ error: 'Only https pictures can be loaded' });
     try {
       const imgResp = await fetch(target, { redirect: ownPhoto ? 'error' : 'follow' });
       const type = imgResp.headers.get('content-type') || '';
       const contentType = !type || /^(application|binary)\/octet-stream/.test(type) ? 'image/png' : type;
-      if (!imgResp.ok || !contentType.startsWith('image/')) return res.status(502).json({ error: 'The picture could not be loaded.' });
+      if (!imgResp.ok || !/^image\/(?!svg)/.test(contentType)) return res.status(502).json({ error: 'The picture could not be loaded.' });
       const buffer = await imgResp.arrayBuffer();
       res.setHeader('Content-Type', contentType);
-      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.setHeader('Cache-Control', 'private, max-age=3600');
       return res.status(200).send(Buffer.from(buffer));
     } catch (err) {
       return res.status(500).json({ error: err.message });
@@ -35,9 +27,6 @@ export default async function handler(req, res) {
   }
 
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-
-  const denied = denyAdmin(req);
-  if (denied) return res.status(denied.code).json({ error: denied.error });
 
   const apiKey = process.env.IDEOGRAM_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'Ideogram API key not configured' });

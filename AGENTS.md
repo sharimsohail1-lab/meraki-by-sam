@@ -22,15 +22,21 @@ project's Supabase database.
 ## Stack
 - `index.html` — the whole app. Vanilla JS, no build step, no framework, direct DOM manipulation.
 - `signup.html` — the public lead-capture form (posts to `/api/leads`).
-- `api/*.js` — Vercel serverless functions (ESM, `export default`, CORS headers on every response).
+- `api/*.js` — Vercel serverless functions (ESM, `export default`). No CORS headers: only the App's own
+  pages call them, and another website must not be able to.
   - **The Vercel Hobby plan allows 12 functions and 11 exist. Don't add one without explicit approval.**
-- Supabase Postgres with RLS disabled.
+- Supabase Postgres. Only the server's key may read or write: a migration that adds a table must also
+  `ENABLE ROW LEVEL SECURITY` on it (a test fails until it does).
   - The service key is used server-side only; the browser never talks to Supabase directly.
   - Generic data goes through `/api/db`. Inquiries go through `/api/inquiries`, and AI calls
     through `/api/claude`, `/api/ideogram` and `/api/fashn`.
-- Access control: an admin PIN (`MERAKI_ADMIN_PIN`) gates `admin-auth`, `leads`, `inquiries` and everything using
-  `denyAdmin()` (`lib/require-admin.js`), including `/api/db`. `inquiries` and `denyAdmin()` **fail closed** when
-  the PIN isn't configured. The public signup (`POST /api/leads`) needs no PIN.
+- Access control: `await denyAdmin(req)` (`lib/require-admin.js`) comes first in every function, and **fails closed**
+  when the PIN (`MERAKI_ADMIN_PIN`) isn't configured. The public signup (`POST /api/leads`) needs no PIN.
+  - `/api/admin-auth` swaps the PIN for a device token, which the phone keeps and sends as `x-meraki-pin`. Changing
+    the PIN and redeploying signs every device out.
+  - The PIN itself also works in that header, for scripts. Tries are counted in `settings` (`pin_try:` rows) and
+    run out. Tokens are never counted, so nobody else's tries can lock Saima out.
+- `.vercelignore` keeps documents, scripts and tests off the public site. Never add `lib/` or `migrations/` to it.
 - Vercel auto-deploys `main`, and every branch gets a preview deployment.
   **Preview deployments use the production database.**
 - Env var names: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ANTHROPIC_API_KEY`, `IDEOGRAM_API_KEY`,
@@ -74,6 +80,7 @@ project's Supabase database.
   - Join tables need a surrogate `id UUID PRIMARY KEY` plus a `UNIQUE INDEX` on the pair
     (see `product_collections`, `sale_products`).
   - Never use a composite primary key.
+- It reaches only the tables in `TABLES`. Add a new table there. Never add `inquiries` or `migrations`.
 - `ALLOWED_COLUMNS_BY_TABLE` validates **select** columns only. Register every new table/column there,
   or selects naming it are rejected. Inserts aren't checked there; Postgres rejects bad columns instead.
 - Errors carry the Postgres SQLSTATE in `e.code` (e.g. `23505`). Branch on the code, not the message text.
