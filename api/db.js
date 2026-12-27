@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { denyAdmin, ADMIN_ALLOW_HEADERS } from '../lib/require-admin.js';
+import { denyAdmin, PIN_TRIES } from '../lib/require-admin.js';
 
 // Columns added in later migrations that may not exist if schema cache is stale
 const OPTIONAL_COLS = ['size_inventory', 'detail_photos', 'share_blurb', 'is_archived', 'collection_names', 'description_source',
@@ -85,6 +85,12 @@ const ALLOWED_COLUMNS_BY_TABLE = {
   photoshoot_jobs: new Set(['id','name','product_id','status','state','revision','created_at','updated_at']),
 };
 
+// The only tables this route reaches. A name from the request becomes part of the database's
+// address, where anything else could also name a function or a table with its own rules.
+const TABLES = new Set([...Object.keys(ALLOWED_COLUMNS_BY_TABLE), 'customers', 'settings', 'benchmark_garments', 'benchmark_results']);
+// Leads are read and saved through /api/leads. The App only deletes them here.
+const allowed = (table, action) => TABLES.has(table) || (table === 'customer_leads' && action === 'delete');
+
 // Backwards-compat alias — used by products boot
 const KNOWN_PRODUCT_COLS = ALLOWED_COLUMNS_BY_TABLE.products;
 
@@ -135,6 +141,7 @@ function safeColumns(raw, table) {
 
 // One read, answered as [status, body].
 async function select(supabase, { table, columns, filter, id }) {
+  if (!allowed(table, 'select')) return [400, { error: 'Unknown table' }];
   let cols;
   try { cols = safeColumns(columns, table); }
   catch(colErr) {
@@ -144,6 +151,7 @@ async function select(supabase, { table, columns, filter, id }) {
   // settings (migration 006) is the one table without created_at.
   let query = supabase.from(table).select(cols)
     .order(table === 'settings' ? 'key' : 'created_at', { ascending: false });
+  if (table === 'settings') query = query.not('key', 'like', `${PIN_TRIES}%`);
   if (filter) {
     Object.entries(JSON.parse(filter)).forEach(([k, v]) => { query = query.eq(k, v); });
   }
@@ -165,12 +173,7 @@ function finish(action, table, { data, error }) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', ADMIN_ALLOW_HEADERS);
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
-  const denied = denyAdmin(req);
+  const denied = await denyAdmin(req);
   if (denied) return res.status(denied.code).json({ error: denied.error });
 
   try {
@@ -192,6 +195,8 @@ export default async function handler(req, res) {
       const { handlePhotoshoot } = await import('../lib/photoshoot-service.mjs');
       return await handlePhotoshoot(req, res, supabase);
     }
+
+    if (!(action === 'select' && Array.isArray(reads)) && !allowed(table, action)) return res.status(400).json({ error: 'Unknown table' });
 
     // Several reads in one request, each with its own answer.
     if (action === 'select' && Array.isArray(reads)) {

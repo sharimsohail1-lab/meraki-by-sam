@@ -1,0 +1,7 @@
+# Not part of the App. Without this every file in the repository is served at its own address.
+# Never add lib/ or migrations/: the functions in api/ need them.
+*.md
+.github
+scripts
+tests
+video-prompts

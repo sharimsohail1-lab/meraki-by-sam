@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { testDatabase } from './photoshoot-db.mjs';
 import { handlePhotoshoot } from '../../lib/photoshoot-service.mjs';
-import { denyAdmin } from '../../lib/require-admin.js';
+import { denyAdmin, deviceToken } from '../../lib/require-admin.js';
 import { finalizePhotoshoot } from '../../lib/photoshoot-images.mjs';
 import { runShoot } from '../../scripts/photoshoot-runner.mjs';
 
@@ -22,8 +22,8 @@ export async function startTestServer() {
       if(url.pathname.startsWith('/api/')) {
         const chunks=[];for await(const chunk of req)chunks.push(chunk);
         const body=JSON.parse(Buffer.concat(chunks).toString()||'{}');
-        if(url.pathname==='/api/admin-auth')return json(body.pin==='test-only-pin'?{ok:true}:{error:'Incorrect PIN'},body.pin==='test-only-pin'?200:401);
-        const denied=denyAdmin(req);if(denied)return json({error:denied.error},denied.code);
+        if(url.pathname==='/api/admin-auth')return json(body.pin==='test-only-pin'?{ok:true,token:deviceToken()}:{error:'Incorrect PIN'},body.pin==='test-only-pin'?200:401);
+        const denied=await denyAdmin(req);if(denied)return json({error:denied.error},denied.code);
         if(url.pathname==='/api/storage' && body.action==='finalizePhotoshoot') {
           const storage={
             download:async key=>files.has(key)?{data:new Blob([files.get(key)]),error:null}:{error:{message:'Source missing'}},
@@ -46,7 +46,7 @@ export async function startTestServer() {
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const origin=`http://127.0.0.1:${server.address().port}`;
-  process.env.SUPABASE_URL=origin;process.env.MERAKI_ADMIN_PIN='test-only-pin';
+  process.env.SUPABASE_URL=origin;process.env.SUPABASE_SERVICE_KEY='test-only';process.env.MERAKI_ADMIN_PIN='test-only-pin';
   async function tick() {
     let claimed;
     const response={status(){return this;},json(result){claimed=result.data;return this;}};

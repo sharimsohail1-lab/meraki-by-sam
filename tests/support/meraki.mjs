@@ -5,15 +5,23 @@ import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
+import { deviceToken } from '../../lib/require-admin.js';
 
 export const root = fileURLToPath(new URL('../../', import.meta.url));
 export const PIN = 'test-only-pin';
 // These shipped before the splitting rules and cannot go through the runner. AGENTS.md says to leave them alone.
 export const LEGACY_MIGRATIONS = ['001_initial.sql', '009_size_inventory.sql', '011_share_blurb.sql'];
-// Supabase creates these roles in every project and gives them each new function.
-export const ROLES = `CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
-  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;`;
-const HANDLERS = ['db', 'migrate', 'leads', 'exhibition-sell-product', 'exhibition-log-sale'];
+// Supabase creates these roles in every project and gives them each new function and table.
+export const ROLES = `CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;`;
+// Owned by the Website (WEBSITE_CONTRACT.md section 6); only the columns the App reads.
+export const WEBSITE_TABLES = `CREATE TABLE inquiries (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now(), source text, customer_name text, phone text, email text, state text, preferred_size text, note text, status text DEFAULT 'new');
+  CREATE TABLE inquiry_items (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), inquiry_id uuid REFERENCES inquiries(id), product_id uuid, product_slug text,
+    product_sku text, product_name text, requested_size text, price_snapshot integer, regular_price_snapshot integer, discount_percent_snapshot integer,
+    sale_id_snapshot uuid, sale_name_snapshot text, sort_order integer, created_at timestamptz DEFAULT now());`;
+const HANDLERS = ['admin-auth', 'claude', 'inquiries', 'storage', 'db', 'migrate', 'leads', 'exhibition-sell-product', 'exhibition-log-sale'];
 
 const ident = name => { if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error(`Bad identifier ${name}`); return `"${name}"`; };
 const literal = value => `'${String(value).replaceAll("'", "''")}'`;
@@ -40,8 +48,9 @@ async function rest(pg, req, url, body) {
   const filters = [...params].filter(([k]) => !['select', 'order', 'limit', 'offset', 'columns', 'on_conflict'].includes(k));
   const where = filters.map(([k, v]) => {
     if (v.startsWith('in.(')) return `${ident(k)}::text IN (${v.slice(4, -1).split(',').map(x => literal(x.replace(/^"|"$/g, ''))).join(',')})`;
-    if (!v.startsWith('eq.')) throw new Error(`The test database does not support the filter ${k}=${v}`);
-    return `${ident(k)} = ${literal(v.slice(3))}`;
+    const [, op, value] = v.match(/^(eq|gte|lte|like|not\.like)\.(.*)$/s) || [];
+    if (!op) throw new Error(`The test database does not support the filter ${k}=${v}`);
+    return `${ident(k)} ${{ eq: '=', gte: '>=', lte: '<=', like: 'LIKE', 'not.like': 'NOT LIKE' }[op]} ${literal(value)}`;
   });
   const clause = where.length ? ` WHERE ${where.join(' AND ')}` : '';
   const cols = params.get('select') && params.get('select') !== '*' ? params.get('select').split(',').map(ident).join(',') : '*';
@@ -73,7 +82,7 @@ console.log = (...args) => { if (!String(args[0]).startsWith('[db]')) log(...arg
 export async function startApp() {
   process.chdir(root); // api/migrate.js reads migrations/ from the working folder
   const pg = new PGlite({ extensions: { uuid_ossp } });
-  await pg.exec(ROLES);
+  await pg.exec(ROLES + WEBSITE_TABLES);
   for (const file of LEGACY_MIGRATIONS) {
     await pg.exec(await readFile(`${root}migrations/${file}`, 'utf8'));
     await pg.query('INSERT INTO migrations (name) VALUES ($1)', [file]);
@@ -110,7 +119,7 @@ export async function startApp() {
   Object.assign(process.env, { SUPABASE_URL: origin, SUPABASE_SERVICE_KEY: 'test-only', MERAKI_ADMIN_PIN: PIN });
   delete process.env.MIGRATION_SECRET;
 
-  const call = async (name, payload, headers = { 'x-meraki-pin': PIN }) => {
+  const call = async (name, payload, headers = { 'x-meraki-pin': deviceToken() }) => {
     const r = await fetch(`${origin}/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(payload) });
     return { status: r.status, ...await r.json() };
   };

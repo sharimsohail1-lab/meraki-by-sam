@@ -6,7 +6,7 @@
 //
 // Auth: FASHN_API_KEY environment variable (never exposed to frontend).
 
-import { denyAdmin, ADMIN_ALLOW_HEADERS } from '../lib/require-admin.js';
+import { denyAdmin } from '../lib/require-admin.js';
 
 const FASHN_BASE  = 'https://api.fashn.ai/v1';
 const FASHN_BUILD = '86b95af-size-guard-v2';        // bump on every deploy; proves which code ran
@@ -63,12 +63,8 @@ export default async function handler(req, res) {
   // Log build marker and method at the absolute start of every invocation.
   console.log('[fashn] BUILD', FASHN_BUILD, { method: req.method, urlLength: req.url?.length });
 
-  res.setHeader('Access-Control-Allow-Origin',  '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', ADMIN_ALLOW_HEADERS);
-  if (req.method === 'OPTIONS') return res.status(200).end();
 
-  const denied = denyAdmin(req);
+  const denied = await denyAdmin(req);
   if (denied) return res.status(denied.code).json({ error: denied.error });
 
   const apiKey = process.env.FASHN_API_KEY;
@@ -98,7 +94,7 @@ export default async function handler(req, res) {
     try {
       console.log('[fashn poll] fetching upstream', { build: FASHN_BUILD, rid: _rid || 'none', id });
 
-      const r = await fetch(`${FASHN_BASE}/status/${id}`, {
+      const r = await fetch(`${FASHN_BASE}/status/${encodeURIComponent(id)}`, {
         headers: { 'Authorization': `Bearer ${apiKey}` }
       });
 

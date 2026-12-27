@@ -136,8 +136,8 @@ $('loginForm').addEventListener('submit', async event => {
   try {
     const pin = new FormData(event.target).get('pin').trim();
     const result = await api('/api/admin-auth', { pin });
-    if (!result.ok || result.gateDisabled) throw new Error('Photoshoots require the admin PIN to be configured.');
-    localStorage.setItem('meraki_admin_pin', pin); localStorage.setItem('meraki_admin_unlocked', 'true');
+    if (!result.token) throw new Error('Photoshoots require the admin PIN to be configured.');
+    localStorage.setItem('meraki_admin_pin', result.token); localStorage.setItem('meraki_admin_unlocked', 'true');
     $('login').hidden = true; showError(''); await boot();
   } catch (error) { showError(error); }
 });

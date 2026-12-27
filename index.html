@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/icons.css?v=a25c9ab9">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" defer fetchpriority="low"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer fetchpriority="low"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" defer fetchpriority="low"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous" defer fetchpriority="low"></script>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 :root {
@@ -4136,14 +4136,12 @@ function _assetSnapshot(img) {
 }
 
 // An address for a picture that a canvas can read back: a cross-origin one taints it, so
-// remote pictures come through the app's own origin. A data URL is already same-origin.
-// Only our own stored photos can be read there without the PIN, which an <img> cannot
-// send, so anything else is fetched first and handed over as a blob.
+// remote pictures come through the app's own origin, as a blob because an <img> cannot send
+// the PIN. A data URL is already same-origin.
 async function _canvasSafeImageSrc(url) {
   const u = String(url || '');
   if (!/^https?:\/\//i.test(u)) return u;
   const proxied = '/api/ideogram?url=' + encodeURIComponent(u);
-  if (u.includes('/storage/v1/object/public/')) return proxied;
   const r = await adminFetch(proxied, { signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'The picture could not be loaded.');
   return URL.createObjectURL(await r.blob());
@@ -6930,7 +6928,7 @@ function _renderInquiryDetail() {
       acts.push(`<a class="inq-act" id="inqCallBtn" href="tel:${_esc(inq.phone.trim())}"><i class="ti ti-phone"></i> Call</a>`);
     }
     if ((inq.email || '').trim()) {
-      acts.push(`<a class="inq-act" id="inqEmailBtn" href="mailto:${_esc(inq.email.trim())}"><i class="ti ti-mail"></i> Email</a>`);
+      acts.push(`<a class="inq-act" id="inqEmailBtn" href="mailto:${_esc(encodeURIComponent(inq.email.trim()).replace(/%40/g, '@'))}"><i class="ti ti-mail"></i> Email</a>`);
     }
     contact.innerHTML = acts.join('') || '<div style="font-size:12px;color:var(--muted)">No contact details were provided.</div>';
   }
@@ -12468,12 +12466,10 @@ const _MERAKI_BUILD = '2026-06-29-pin-permanent';
 // exists to make impossible — the app would open normally while Inquiries and
 // Leads quietly failed, with no PIN prompt to fix it.
 //
-// SECURITY TRADEOFF: the PIN is kept in localStorage in plain text. This is a
-// private single-operator admin app with no public URL, and the alternative —
-// prompting on every launch — is the thing the remembered-device requirement
-// exists to avoid. It means anyone with the unlocked phone can read the PIN from
-// devtools; on that device they already have the whole app. Clearing site data
-// or using a private window removes it, as expected.
+// SECURITY TRADEOFF: a remembered device stays remembered, because prompting on
+// every launch is what that requirement exists to avoid. It keeps a token the
+// server gives for the PIN, not the PIN itself. Anyone holding the unlocked phone
+// has the whole app until the PIN is changed, which makes every token useless.
 const ADMIN_UNLOCK_KEY = 'meraki_admin_unlocked';
 const ADMIN_PIN_KEY    = 'meraki_admin_pin';
 
@@ -12484,6 +12480,24 @@ function _isAdminUnlocked() {
 // The credential sent as x-meraki-pin on every protected request.
 function _getStoredPin() {
   try { return localStorage.getItem(ADMIN_PIN_KEY) || ''; } catch(e) { return ''; }
+}
+
+// Devices remembered before tokens hold the PIN itself. It is swapped once, unasked.
+// False only when that PIN is no longer the right one.
+async function _swapStoredPin() {
+  const pin = _getStoredPin();
+  if (pin.startsWith('device.')) return true;
+  try {
+    const resp = await fetch('/api/admin-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin }),
+    });
+    if (resp.status === 401) return false;
+    const { token } = await resp.json();
+    if (token) _storeAdminSession(token);
+  } catch(e) { console.warn('[admin] could not swap the stored PIN:', e.message); }
+  return true;
 }
 
 function _hasAdminCredential() {
@@ -12595,7 +12609,7 @@ async function submitAdminPin() {
     }
     // Success. If the credential could not be stored the device is NOT
     // remembered — better to ask again next launch than to open uncredentialed.
-    const remembered = _storeAdminSession(pin);
+    const remembered = _storeAdminSession(json.token);
     if (!remembered) {
       console.warn('[admin] unlocked for this session only — storage unavailable');
     }
@@ -12730,41 +12744,20 @@ async function init() {
   }
   applyTranslations();
 
-  // Check if PIN gate is needed.
-  //
   // The unlock flag alone is not enough: a device remembered before the
   // credential was stored, or one where the credential write failed, would boot
   // normally and then fail every protected request with no way to recover. Such
-  // a session is dropped here and the normal gate path runs instead — which also
-  // handles the case where the server has no PIN configured at all.
+  // a session is dropped here and the normal gate path runs instead.
   if (_isAdminUnlocked() && !_hasAdminCredential()) {
     console.warn('[admin] remembered device has no stored PIN — asking again');
     _clearAdminSession();
   }
 
   if (_hasAdminSession()) {
-    // Remembered and credentialed — boot normally.
-    await _bootLoadData();
+    if (await _swapStoredPin()) { await _bootLoadData(); return; }
+    _clearAdminSession();
+    _showAdminGate('Your PIN has changed. Please enter it again.');
     return;
-  }
-
-  // Check if MERAKI_ADMIN_PIN is configured on the server
-  try {
-    const resp = await fetch('/api/admin-auth', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: '__probe__' }),
-    });
-    const json = await resp.json();
-    if (json.gateDisabled) {
-      // Env var not set — skip gate, boot normally
-      console.log('[BOOT] PIN gate disabled (MERAKI_ADMIN_PIN not set)');
-      await _bootLoadData();
-      return;
-    }
-  } catch(e) {
-    // Can't reach server — still show gate to be safe
-    console.warn('[BOOT] Could not probe admin-auth:', e.message);
   }
 
   // Show PIN gate — do NOT boot until unlocked
@@ -18057,10 +18050,10 @@ function renderCustomers() {
   }
   list.innerHTML = failed + customers.map(c => `
     <div class="customer-row" onclick="openCustomerDetail('${c.id}')">
-      <div class="customer-avatar">${c.name[0].toUpperCase()}</div>
+      <div class="customer-avatar">${_esc(c.name[0].toUpperCase())}</div>
       <div>
-        <div class="customer-name">${c.name}</div>
-        <div class="customer-meta">${[c.size ? 'Size ' + c.size : '', c.budget_max ? 'Budget $' + c.budget_max : '', c.preferred_occasions].filter(Boolean).join(' · ')}</div>
+        <div class="customer-name">${_esc(c.name)}</div>
+        <div class="customer-meta">${_esc([c.size ? 'Size ' + c.size : '', c.budget_max ? 'Budget $' + c.budget_max : '', c.preferred_occasions].filter(Boolean).join(' · '))}</div>
       </div>
     </div>`).join('');
 }
@@ -18135,7 +18128,7 @@ function renderLeads() {
       ${phone ? `<div style="display:flex;gap:8px">
         <button onclick="navigator.clipboard.writeText(leads.find(l => l.id === window._leadIds[${idx}]).phone);showToast('Phone copied')" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;cursor:pointer;touch-action:manipulation"><i class="ti ti-copy"></i> Copy</button>
         <a href="https://wa.me/${waPhone}" target="_blank" style="flex:1;padding:8px;border:1px solid #25D366;border-radius:8px;background:#fff;font-size:12px;cursor:pointer;text-decoration:none;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:4px;touch-action:manipulation"><i class="ti ti-brand-whatsapp" style="color:#25D366"></i> WhatsApp</a>
-        <a href="sms:${_esc(phone)}" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;cursor:pointer;text-decoration:none;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:4px;touch-action:manipulation"><i class="ti ti-message"></i> Text</a>
+        <a href="sms:${phone.replace(/[^\d+]/g, '')}" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;cursor:pointer;text-decoration:none;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:4px;touch-action:manipulation"><i class="ti ti-message"></i> Text</a>
       </div>` : ''}
     </div>`;
   }).join('');
@@ -18545,7 +18538,7 @@ function renderImportResult(d) {
     if (!val) return '';
     return `<div class="import-field">
       <div class="import-field-label">${f.label}</div>
-      <input class="import-field-input" data-key="${f.key}" value="${String(val).replace(/"/g, '&quot;')}" oninput="importedCustomerData['${f.key}']=this.value">
+      <input class="import-field-input" data-key="${f.key}" value="${_esc(val)}" oninput="importedCustomerData['${f.key}']=this.value">
     </div>`;
   }).filter(Boolean).join('') ||
     '<div style="font-size:12px;color:var(--muted);padding:10px 0">Could not extract much from these screenshots — you can still save and fill in details manually.</div>';
