@@ -48,6 +48,7 @@ async function rest(pg, req, url, body) {
   const filters = [...params].filter(([k]) => !['select', 'order', 'limit', 'offset', 'columns', 'on_conflict'].includes(k));
   const where = filters.map(([k, v]) => {
     if (v.startsWith('in.(')) return `${ident(k)}::text IN (${v.slice(4, -1).split(',').map(x => literal(x.replace(/^"|"$/g, ''))).join(',')})`;
+    if (v === 'is.null') return `${ident(k)} IS NULL`;
     const [, op, value] = v.match(/^(eq|gte|lte|like|not\.like)\.(.*)$/s) || [];
     if (!op) throw new Error(`The test database does not support the filter ${k}=${v}`);
     return `${ident(k)} ${{ eq: '=', gte: '>=', lte: '<=', like: 'LIKE', 'not.like': 'NOT LIKE' }[op]} ${literal(value)}`;

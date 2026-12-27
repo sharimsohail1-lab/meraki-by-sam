@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { denyAdmin, PIN_TRIES } from '../lib/require-admin.js';
+import { ifStill, STOCK_BUSY } from '../lib/stock.js';
 
 // Columns added in later migrations that may not exist if schema cache is stale
 const OPTIONAL_COLS = ['size_inventory', 'detail_photos', 'share_blurb', 'is_archived', 'collection_names', 'description_source',
@@ -115,6 +116,25 @@ const CLEARABLE_COLUMNS = {
   exh_items: ['price_usd', 'cost_pkr', 'notes'],
 };
 
+// Amounts that can never be below zero, and the counts inside size_inventory.
+const MONEY_COLUMNS = {
+  products: ['price', 'cost'], exh_items: ['price_usd', 'cost_pkr'], exh_sales: ['sold_price_usd'],
+  sale_products: ['sale_price', 'regular_price_snapshot'],
+};
+
+// What an update may be made conditional on (`expect`), as sorted column lists.
+const EXPECTABLE = { products: ['size_inventory', 'size_inventory,status'], exh_items: ['size_inventory'], exh_sales: ['voided'] };
+
+function belowZero(table, data) {
+  for (const row of [].concat(data || [])) {
+    if (MONEY_COLUMNS[table]?.some(c => Number(row?.[c]) < 0)) return 'A price or cost cannot be less than 0. Nothing was saved.';
+    let stock = row?.size_inventory;
+    if (typeof stock === 'string') { try { stock = JSON.parse(stock); } catch { stock = null; } }
+    if (stock && Object.values(stock).some(n => Number(n) < 0)) return 'Stock cannot be less than 0. Nothing was saved.';
+  }
+  return null;
+}
+
 function stripNulls(data, clearable = []) {
   return Object.fromEntries(Object.entries(data).filter(([k, v]) => v !== undefined && (v !== null || clearable.includes(k))));
 }
@@ -182,7 +202,7 @@ export default async function handler(req, res) {
     console.log('[db] method:', req.method, '| body type:', typeof raw, '| body null?:', raw == null,
       '| keys:', raw ? Object.keys(raw).join(',') : 'n/a');
 
-    const { table, action, id, data, filter, columns, reads } = raw || {};
+    const { table, action, id, data, filter, columns, reads, expect } = raw || {};
     console.log('[db] action:', action, '| table:', table, '| id:', id ?? 'none',
       '| has data:', !!data, '| has filter:', !!filter, '| columns:', columns ? columns.slice(0, 80) : 'none');
 
@@ -207,6 +227,11 @@ export default async function handler(req, res) {
       return res.status(200).json({ results: results.map(([, body]) => body) });
     }
 
+    if (['insert', 'update', 'upsert'].includes(action)) {
+      const problem = belowZero(table, data);
+      if (problem) return res.status(400).json({ error: problem });
+    }
+
     if (action === 'insert') {
       const payload = Array.isArray(data) ? data.map(row => stripNulls(row)) : stripNulls(data);
       const { data: result, error } = await supabase.from(table).insert(payload).select();
@@ -225,6 +250,16 @@ export default async function handler(req, res) {
 
     if (action === 'update') {
       const payload = stripNulls(data, CLEARABLE_COLUMNS[table]);
+      // Only if the row is still what the App read. Any other condition is refused, never ignored.
+      if (expect !== undefined) {
+        if (!EXPECTABLE[table]?.includes(Object.keys(expect || {}).sort().join())) {
+          return res.status(400).json({ error: 'Invalid condition' });
+        }
+        const { data: rows, error } = await ifStill(supabase.from(table).update(payload).eq('id', id), expect).select();
+        if (!error && !rows.length) return res.status(409).json({ error: STOCK_BUSY, code: 'STOCK_CHANGED' });
+        const [status, body] = finish(action, table, { data: rows, error });
+        return res.status(status).json(body);
+      }
       const { data: result, error } = await supabase.from(table).update(payload).eq('id', id).select();
       if (error && isSchemaError(error.message)) {
         console.warn('[db] Schema cache error on update, retrying without optional cols:', error.message);
