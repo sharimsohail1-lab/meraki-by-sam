@@ -1,5 +1,7 @@
 # PRODUCT.md — Meraki by Sam
 
+> **History, kept for reference.** Much of this no longer matches the App. Follow `AGENTS.md` and the code.
+
 ## Core Workflow
 
 Every feature must serve this chain. If it doesn't, it shouldn't exist.

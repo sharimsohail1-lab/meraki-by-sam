@@ -1,5 +1,7 @@
 # MODEL_PIPELINE_CHANGELOG.md
 
+> **History, kept for reference.** Much of this no longer matches the App. Follow `AGENTS.md` and the code.
+
 Changes to the garment-to-model image pipeline.
 Dates are approximate (UTC).
 

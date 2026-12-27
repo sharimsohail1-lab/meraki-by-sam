@@ -1,5 +1,7 @@
 # Image Generation Provider Research
 
+> **History, kept for reference.** Photos are made as described in `PHOTO_WORKFLOW.md`. Don't propose an image API from this page.
+
 Research compiled 2026-06-27. Do not migrate until objective benchmark scores demonstrate
 a significant improvement over the current Ideogram pipeline.
 
