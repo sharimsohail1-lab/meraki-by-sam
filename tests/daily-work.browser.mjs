@@ -1,0 +1,573 @@
+import assert from 'node:assert/strict';
+import { after, afterEach, before, beforeEach, test } from 'node:test';
+import { chromium } from 'playwright';
+import sharp from 'sharp';
+import { openApp, startApp } from './support/app-server.mjs';
+
+// Saima's daily tasks on a phone-sized page, with the real api/ code and database schema behind it.
+// Run: node --test tests/daily-work.browser.mjs
+let app, browser, page;
+before(async () => {
+  app = await startApp();
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox'] });
+});
+after(async () => { await browser?.close(); await app?.stop(); });
+beforeEach(async () => {
+  app.intercept = null; app.calls.length = 0; app.files.clear();
+  await app.sql(`TRUNCATE products, product_images, product_slug_aliases, collections, product_collections, sales, sale_collections, sale_products,
+    website_settings, settings, customers, customer_leads, exhibitions, exhibition_items, exh_items, exh_sales, inquiries, inquiry_items CASCADE`);
+});
+afterEach(async () => { const errors = page?.errors || []; await page?.context().close(); page = null; assert.deepEqual(errors, []); });
+
+const one = async (q, p) => (await app.sql(q, p))[0];
+let n = 0;
+const piece = (name, more = {}) => {
+  const row = { sku: `MRK-FS-26-${String(++n).padStart(3, '0')}`, name, price: 100, size_inventory: { 38: 2, 40: 3 }, status: 'available', ...more };
+  return app.db({ action: 'insert', table: 'products', data: row }).then(r => r.data[0]);
+};
+const sizes = async id => { const v = (await one('SELECT size_inventory AS s FROM products WHERE id = $1', [id])).s; return typeof v === 'string' ? JSON.parse(v) : v; };
+const picture = color => sharp({ create: { width: 700, height: 900, channels: 3, background: color } }).png().toBuffer();
+const file = async (color = '#7a2340') => ({ name: 'photo.png', mimeType: 'image/png', buffer: await picture(color) });
+const toast = text => page.waitForFunction(t => document.querySelector('.toast')?.textContent.includes(t) || document.getElementById('toast')?.textContent.includes(t), text, { timeout: 15000 });
+// Holds the next request that matches until the returned function is called.
+function hold(match) {
+  let release, reached; const gate = new Promise(r => { release = r; }), seen = new Promise(r => { reached = r; }); let used = false;
+  app.intercept = q => { if (!used && match(q)) { used = true; reached(); return gate; } };
+  return { release, seen };
+}
+const onDb = (action, table) => q => q.api === 'db' && q.body.action === action && q.body.table === table;
+const detail = id => page.evaluate(i => { openProductDetail(i); }, id);
+const hydrated = id => page.waitForFunction(i => inventory.find(p => p.id === i)?._hydrated, id);
+const openDetail = async id => { await detail(id); await hydrated(id); };
+
+test('after adding a piece, the next one can be saved', async () => {
+  page = await openApp(browser, app);
+  for (const name of ['First piece', 'Second piece']) {
+    await page.evaluate(async v => {
+      showScreen('add'); goToStep(3);
+      currentAnalysis = { name: v, sku: null, description: 'A suit', colors: 'red', occasion: 'Eid', category: 'Formal' };
+      document.getElementById('analysisResult').style.display = 'block';
+      document.getElementById('itemNameInput').value = v; document.getElementById('priceInput').value = '120';
+    }, name);
+    await page.locator('#saveProductBtn').click({ timeout: 4000 });
+    await page.waitForFunction(v => inventory.some(p => p.name === v) && !_intakeSaveInProgress, name);
+    await page.evaluate(() => closeProductDetail());
+  }
+  assert.equal((await one('SELECT count(*)::int AS c FROM products')).c, 2);
+  assert.match(await page.locator('#saveProductBtn').textContent(), /Save to Inventory/);
+});
+
+test('archived collections stay archived, and archiving a second keeps the first', async () => {
+  for (const c of ['Old one', 'Old two']) await piece(c + ' suit', { collection_name: c, collection_names: JSON.stringify([c]) });
+  page = await openApp(browser, app);
+  page.on('dialog', d => d.accept());
+  const archive = async name => { await page.evaluate(v => { openCollectionDetail(v); archiveCollection(document.getElementById('archiveCollBtn')); }, name); await toast(`"${name}" archived`); };
+  const reload = async () => { await page.reload(); await page.waitForFunction(() => window._appBootState?.loaded); await page.waitForLoadState('networkidle'); };
+  await archive('Old one'); await reload();
+  assert.deepEqual(await page.evaluate(() => [...archivedCollectionNames]), ['Old one']);
+  await archive('Old two'); await reload();
+  assert.deepEqual(await page.evaluate(() => [...archivedCollectionNames].sort()), ['Old one', 'Old two']);
+});
+
+test('a failed archive says so and does not claim success', async () => {
+  await piece('Suit', { collection_name: 'Summer', collection_names: '["Summer"]' });
+  page = await openApp(browser, app);
+  page.on('dialog', d => d.accept());
+  app.intercept = q => onDb('upsert', 'settings')(q) ? 'connection lost' : undefined;
+  await page.evaluate(() => { openCollectionDetail('Summer'); archiveCollection(document.getElementById('archiveCollBtn')); });
+  await toast('could not be archived: connection lost');
+  assert.deepEqual(await page.evaluate(() => [...archivedCollectionNames]), []);
+});
+
+test('a photo goes on the piece it was added to, even if another piece is opened meanwhile', async () => {
+  const a = await piece('Piece A'), b = await piece('Piece B');
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  const h = hold(q => q.api === 'storage');
+  await page.setInputFiles('#galleryFileInput', await file());
+  await h.seen;
+  await page.evaluate(() => closeProductDetail()); await openDetail(b.id);
+  h.release(); await toast('Photo added');
+  assert.deepEqual((await app.sql('SELECT product_id, is_primary FROM product_images')), [{ product_id: a.id, is_primary: true }]);
+  assert.deepEqual(await page.evaluate(([x, y]) => [x, y].map(id => getProductImagesSync({ id }).length), [a.id, b.id]), [1, 0]);
+});
+
+test('an AI model photo is saved on the piece it was made for', async () => {
+  const a = await piece('Piece A', { ideogram_prompt: 'a suit' }), b = await piece('Piece B');
+  await app.sql(`INSERT INTO product_images (product_id, storage_provider, storage_key, public_url, image_role, sort_order, is_primary) VALUES ($1,'supabase','products/${b.id}/old.webp','${app.origin}/b.webp','model',0,true)`, [b.id]);
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  const src = 'data:image/png;base64,' + (await picture('#224466')).toString('base64');
+  await page.evaluate(s => {
+    productTryOnProvider = 'test'; IMAGE_GEN_PROVIDERS.test = { id: 'test', label: 'Test', generate: () => new Promise(r => { window.finishPhoto = () => r(s); }) };
+    window.photoRun = _runGenerateModelPhoto('detailModelImg', 'detailModelOutput', 'detailModelBtn');
+  }, src);
+  await page.waitForFunction(() => window.finishPhoto);
+  await page.evaluate(() => closeProductDetail()); await openDetail(b.id);
+  await page.evaluate(async () => { window.finishPhoto(); await window.photoRun; });
+  const rows = await app.sql('SELECT product_id, storage_key FROM product_images ORDER BY created_at');
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows[0], { product_id: b.id, storage_key: `products/${b.id}/old.webp` });
+  assert.equal(rows[1].product_id, a.id);
+  // Piece A's picture must not be on screen with a "Save to product" button under piece B.
+  assert.equal(await page.locator('#detailModelOutput').isVisible(), false);
+});
+
+test('Save Changes finishes on its own piece when another one is opened', async () => {
+  const a = await piece('Piece A'), b = await piece('Piece B', { price: 40 });
+  await app.sql(`INSERT INTO collections (name) VALUES ('Eid')`);
+  page = await openApp(browser, app);
+  await openDetail(b.id); await page.evaluate(() => closeProductDetail());
+  await openDetail(a.id);
+  await page.evaluate(() => { document.getElementById('detailPriceInput').value = '150'; document.getElementById('detailCollectionInput').value = 'Eid'; });
+  const h = hold(onDb('update', 'products'));
+  await page.evaluate(() => { saveProductEdits(); }); await h.seen;
+  await page.evaluate(() => closeProductDetail()); await detail(b.id);
+  h.release(); await toast('Changes saved');
+  assert.deepEqual(await app.sql('SELECT product_id FROM product_collections'), [{ product_id: a.id }]);
+  assert.deepEqual(await page.evaluate(() => [currentProduct.name, currentProduct.price, _detailOrigSnapshot.price]), ['Piece B', 40, '40']);
+  assert.equal((await one('SELECT price FROM products WHERE id = $1', [a.id])).price, 150);
+});
+
+test('a slow save on one piece never makes the next edit land on it', async () => {
+  const a = await piece('Piece A'), b = await piece('Piece B');
+  page = await openApp(browser, app);
+  await openDetail(b.id); await page.evaluate(() => closeProductDetail());
+  await openDetail(a.id);
+  const h = hold(onDb('update', 'products'));
+  await page.evaluate(() => { openChangeNameSheet('detail'); document.getElementById('changeNameInput').value = 'Piece A renamed'; document.querySelector('#changeNameSheet .btn-primary').click(); });
+  await h.seen;
+  await page.evaluate(() => closeProductDetail()); await detail(b.id);
+  h.release(); await toast('Name updated');
+  assert.equal(await page.evaluate(() => currentProduct.name), 'Piece B');
+  assert.equal(await page.locator('#detailName').textContent(), 'Piece B');
+});
+
+test('typing in a piece that is still loading is kept', async () => {
+  const a = await piece('Piece A', { notes: 'old note' });
+  page = await openApp(browser, app);
+  const h = hold(q => onDb('select', 'products')(q) && !!q.body.filter);
+  await detail(a.id); await h.seen;
+  await page.fill('#detailNotesInput', 'typed early'); await page.fill('#detailPriceInput', '135');
+  await page.evaluate(() => _sizeStep('detailSizeGrid', '38', 1));
+  h.release(); await hydrated(a.id);
+  assert.equal(await page.inputValue('#detailNotesInput'), 'typed early');
+  await page.evaluate(() => saveProductEdits()); await toast('Changes saved');
+  assert.deepEqual(await one('SELECT notes, price FROM products WHERE id = $1', [a.id]), { notes: 'typed early', price: 135 });
+  assert.equal((await sizes(a.id))['38'], 3);
+});
+
+test('a piece closed while it is still loading stays closed', async () => {
+  const a = await piece('Piece A');
+  page = await openApp(browser, app);
+  const h = hold(q => onDb('select', 'products')(q) && !!q.body.filter);
+  await detail(a.id); await h.seen;
+  await page.evaluate(() => closeProductDetail());
+  h.release(); await hydrated(a.id);
+  assert.equal(await page.evaluate(() => document.getElementById('productDetailSheet').classList.contains('open')), false);
+});
+
+test('the Reserved For name is saved', async () => {
+  const a = await piece('Piece A');
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  await page.click('#statusBtnRes'); await toast('Status updated');
+  await page.fill('#reservedForInput', 'Ayesha'); await page.click('#saveProductEditsBtn'); await toast('Changes saved');
+  assert.deepEqual(await one('SELECT reserved_for, status FROM products WHERE id = $1', [a.id]), { reserved_for: 'Ayesha', status: 'reserved' });
+});
+
+test('an empty price is refused instead of silently kept', async () => {
+  const a = await piece('Piece A');
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  await page.fill('#detailPriceInput', ''); await page.click('#saveProductEditsBtn');
+  await toast('price');
+  assert.equal(app.calls.filter(c => onDb('update', 'products')({ api: c.name, body: c.body }) && 'notes' in c.body.data).length, 0);
+  assert.equal(await page.locator('#saveProductEditsBtn').isEnabled(), true);
+});
+
+test('a note-only edit leaves stock sold on another device alone', async () => {
+  const a = await piece('Piece A', { size_inventory: { 38: 5 } });
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  await app.sql(`UPDATE products SET size_inventory = '{"38":2}' WHERE id = $1`, [a.id]);
+  await page.fill('#detailNotesInput', 'hem fixed'); await page.click('#saveProductEditsBtn'); await toast('Changes saved');
+  assert.equal((await sizes(a.id))['38'], 2);
+});
+
+test('changing one size keeps what another device sold from the others, and refuses a clash', async () => {
+  const a = await piece('Piece A', { size_inventory: { 38: 5, 40: 3 } });
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  await app.sql(`UPDATE products SET size_inventory = '{"38":1,"40":3}' WHERE id = $1`, [a.id]);
+  await page.evaluate(() => { _sizeStep('detailSizeGrid', '40', 1); return saveProductEdits(); }); await toast('Changes saved');
+  assert.deepEqual([(await sizes(a.id))['38'], (await sizes(a.id))['40']], [1, 4]);
+  await app.sql(`UPDATE products SET size_inventory = '{"38":0,"40":4}' WHERE id = $1`, [a.id]);
+  await page.evaluate(() => { _sizeStep('detailSizeGrid', '38', 1); return saveProductEdits().catch(() => {}); });
+  await toast('38 is now 0');
+  assert.equal((await sizes(a.id))['38'], 0);
+  // The real count is on screen now, so the same tap goes through.
+  await page.evaluate(() => { _sizeStep('detailSizeGrid', '38', 1); return saveProductEdits(); });
+  assert.equal((await sizes(a.id))['38'], 1);
+});
+
+test('a piece that did not load fully keeps its note, reserved name and collections', async () => {
+  page = await openApp(browser, app);
+  const a = await piece('New elsewhere', { notes: 'hem 2in', status: 'reserved', reserved_for: 'Ayesha', collection_name: 'Eid', collection_names: '["Eid"]' });
+  const c = await one(`INSERT INTO collections (name) VALUES ('Eid') RETURNING id`);
+  await app.sql('INSERT INTO product_collections (product_id, collection_id) VALUES ($1, $2)', [a.id, c.id]);
+  await page.evaluate(async () => { _mergeExhProductRows(await db('select', 'products', { columns: EXH_PRODUCT_COLS })); await loadCollectionPublishing(); });
+  app.intercept = q => onDb('select', 'products')(q) && q.body.filter ? 'connection lost' : undefined;
+  await detail(a.id);
+  await page.fill('#detailPriceInput', '180'); await page.evaluate(() => saveProductEdits()); await toast('Changes saved');
+  assert.deepEqual(await one('SELECT price, notes, reserved_for, collection_names FROM products WHERE id = $1', [a.id]),
+    { price: 180, notes: 'hem 2in', reserved_for: 'Ayesha', collection_names: (await one('SELECT collection_names AS c FROM products WHERE id = $1', [a.id])).c });
+  assert.match(JSON.stringify((await one('SELECT collection_names AS c FROM products')).c), /Eid/);
+  assert.equal((await one('SELECT count(*)::int AS c FROM product_collections')).c, 1);
+});
+
+test('a save whose reply was lost can be corrected, and reopening shows what is stored', async () => {
+  const a = await piece('Piece A', { size_inventory: { 38: 2, 40: 3 } });
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  const lost = () => { app.intercept = q => onDb('update', 'products')(q) ? { lost: 'connection lost' } : undefined; };
+  const save = () => page.evaluate(() => saveProductEdits().catch(() => {}));
+  const tap = by => page.evaluate(n => _sizeStep('detailSizeGrid', '38', n), by);
+  lost(); await page.fill('#detailPriceInput', '10'); await tap(3); await save();
+  app.intercept = null; await page.fill('#detailPriceInput', '100'); await tap(-3); await save();
+  assert.deepEqual(await one('SELECT price FROM products'), { price: 100 });
+  assert.equal((await sizes(a.id))['38'], 2);
+  lost(); await tap(1); await save();
+  app.intercept = null; await tap(1); await save();
+  assert.equal((await sizes(a.id))['38'], 4);
+  lost(); await page.fill('#detailPriceInput', '10'); await save(); app.intercept = null;
+  await page.evaluate(() => closeProductDetail()); await openDetail(a.id);
+  await page.waitForFunction(() => document.getElementById('detailPriceInput').value === '10');
+});
+
+test('taps and typing during a save, or after reopening the piece, are not lost or undone', async () => {
+  const a = await piece('Piece A', { size_inventory: { 38: 2 } });
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  let h = hold(onDb('update', 'products'));
+  await page.evaluate(() => { _sizeStep('detailSizeGrid', '38', 1); window.run = saveProductEdits(); }); await h.seen;
+  await page.evaluate(() => _sizeStep('detailSizeGrid', '42', 1));
+  h.release(); await page.evaluate(() => window.run);
+  assert.equal(await page.textContent('#sz-detailSizeGrid-42'), '1');
+  await page.evaluate(() => saveProductEdits());
+  assert.deepEqual([(await sizes(a.id))['38'], (await sizes(a.id))['42']], [3, 1]);
+
+  h = hold(onDb('update', 'products'));
+  await page.fill('#detailPriceInput', '150');
+  await page.evaluate(() => { _sizeStep('detailSizeGrid', '38', 2); window.run = saveProductEdits(); }); await h.seen;
+  await page.evaluate(() => closeProductDetail()); await detail(a.id);
+  await page.fill('#detailNotesInput', 'typed after reopening');
+  h.release(); await page.evaluate(() => window.run);
+  assert.equal(await page.inputValue('#detailPriceInput'), '150');
+  await page.evaluate(() => saveProductEdits());
+  assert.deepEqual(await one('SELECT price, notes FROM products'), { price: 150, notes: 'typed after reopening' });
+  assert.equal((await sizes(a.id))['38'], 5);
+});
+
+test('a size put back after a mistaken sale is kept when another size is sold', async () => {
+  const a = await piece('Piece A', { size_inventory: { 38: 2, 40: 3 } });
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  await page.evaluate(async () => {
+    await _markSizeAsSold('38', 1); _sizeStep('detailSizeGrid', '38', 1);
+    await markSoldWithSizePicker(); await _markSizeAsSold('40', 1);
+  });
+  assert.deepEqual([(await sizes(a.id))['38'], (await sizes(a.id))['40']], [2, 2]);
+});
+
+test('a note-only edit keeps a collection whose name has a comma', async () => {
+  const a = await piece('Piece A', { collection_name: 'Eid, 2026', collection_names: '["Eid, 2026"]' });
+  const c = await one(`INSERT INTO collections (name) VALUES ('Eid, 2026') RETURNING id`);
+  await app.sql('INSERT INTO product_collections (product_id, collection_id) VALUES ($1, $2)', [a.id, c.id]);
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  await page.fill('#detailNotesInput', 'x'); await page.evaluate(() => saveProductEdits());
+  assert.deepEqual(await app.sql('SELECT name FROM collections'), [{ name: 'Eid, 2026' }]);
+  assert.deepEqual(await page.evaluate(() => getProductCollections(currentProduct)), ['Eid, 2026']);
+});
+
+test('an exhibition item can be saved again after a clash or a lost reply', async () => {
+  const e = await one(`INSERT INTO exhibitions (name) VALUES ('B') RETURNING id`);
+  const it = await one(`INSERT INTO exh_items (exhibition_id, name, size_inventory) VALUES ($1, 'Lawn', '{"M":4,"L":2}') RETURNING id`, [e.id]);
+  const stock = async () => (await one('SELECT size_inventory AS s FROM exh_items')).s;
+  page = await openApp(browser, app);
+  await page.evaluate(id => openExhTracker(id), e.id); await page.waitForFunction(() => exhItems.length === 1);
+  await app.sql(`UPDATE exh_items SET size_inventory = '{"M":3,"L":2}'`);
+  await page.evaluate(id => { openEditExhItem(id); exhAddSizeChange('M', 1); exhAddSizeChange('L', 1); return saveExhItem(); }, it.id);
+  await toast('M is now 3');
+  assert.deepEqual([(await stock()).M, (await stock()).L], [3, 2]);
+  await page.evaluate(() => { exhAddSizeChange('M', 1); return saveExhItem(); });
+  assert.deepEqual([(await stock()).M, (await stock()).L], [4, 3]);
+
+  app.intercept = q => onDb('update', 'exh_items')(q) ? { lost: 'connection lost' } : undefined;
+  await page.evaluate(id => { openEditExhItem(id); exhAddSizeChange('M', 2); return saveExhItem(); }, it.id);
+  assert.equal((await stock()).M, 6);
+  app.intercept = null;
+  await page.evaluate(() => { exhAddSizeChange('M', -2); return saveExhItem(); });
+  assert.equal((await stock()).M, 4);
+});
+
+test('a failed save shows the reason the server gave', async () => {
+  const a = await piece('Piece A');
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  app.intercept = q => onDb('update', 'products')(q) ? 'disk is full' : undefined;
+  await page.fill('#detailNotesInput', 'x'); await page.evaluate(() => saveProductEdits().catch(() => {})); await toast('disk is full');
+});
+
+test('Mark All Sold and status changes act on the piece they were tapped on', async () => {
+  const a = await piece('Piece A'), b = await piece('Piece B');
+  page = await openApp(browser, app);
+  await openDetail(b.id); await page.evaluate(() => closeProductDetail());
+  await openDetail(a.id);
+  await page.fill('#detailNotesInput', 'unsaved');
+  let h = hold(onDb('update', 'products'));
+  await page.evaluate(() => { window.run = openMarkAllSoldConfirm(); }); await h.seen;
+  await page.evaluate(() => closeProductDetail()); await detail(b.id);
+  h.release(); await page.evaluate(() => window.run);
+  assert.equal(await page.evaluate(() => document.getElementById('markAllSoldSheet').classList.contains('open')), false);
+  for (const [action, check] of [["updateProductStatus('sold')", "status = 'sold'"], ['archiveProduct(null)', 'is_archived']]) {
+    await page.evaluate(() => closeProductDetail()); await detail(a.id);
+    h = hold(onDb('update', 'products'));
+    await page.evaluate(code => { window.confirm = () => true; window.run = eval(code); }, action); await h.seen;
+    await page.evaluate(() => closeProductDetail()); await detail(b.id);
+    h.release(); await page.evaluate(() => window.run);
+    assert.deepEqual(await app.sql(`SELECT name FROM products WHERE ${check}`), [{ name: 'Piece A' }]);
+    assert.deepEqual(await page.evaluate(() => [currentProduct.name, currentProduct.status, !!currentProduct.is_archived]), ['Piece B', 'available', false]);
+  }
+});
+
+test("another piece's photos never appear in the open piece", async () => {
+  const a = await piece('Piece A'), b = await piece('Piece B');
+  await app.sql(`INSERT INTO product_images (product_id, storage_provider, storage_key, public_url, image_role, sort_order, is_primary) VALUES ($1,'supabase','products/${a.id}/a.webp','${app.origin}/a.webp','front',0,true)`, [a.id]);
+  page = await openApp(browser, app);
+  await openDetail(b.id); await page.evaluate(() => closeProductDetail()); await openDetail(a.id);
+  const h = hold(onDb('select', 'product_images'));
+  await page.evaluate(() => { window.run = _refreshPhotos(); }); await h.seen;
+  await page.evaluate(() => closeProductDetail()); await detail(b.id);
+  h.release(); await page.evaluate(() => window.run);
+  assert.deepEqual(await page.evaluate(() => window._detailPhotos), []);
+});
+
+test('an AI photo for a piece in Stock is not made from the unfinished new piece', async () => {
+  const a = await piece('Piece A', { ideogram_prompt: 'a suit' });
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  const seen = await page.evaluate(async () => {
+    uploadedPhotos = { front: { dataUrl: 'data:image/png;base64,NEW' } };
+    const unfinished = currentAnalysis = { name: 'Unfinished', ideogramPrompt: 'new piece' };
+    productTryOnProvider = 'test';
+    let got; IMAGE_GEN_PROVIDERS.test = { id: 'test', generate: async (prompt, ref, w, photos) => { got = [prompt, ref, Object.keys(photos), currentAnalysis === unfinished]; throw new Error('stop'); } };
+    await generateDetailModelPhoto();
+    return got.concat(currentAnalysis === unfinished);
+  });
+  assert.deepEqual(seen.slice(0, 3), ['a suit', null, []]);
+  assert.equal(seen[4], true);
+});
+
+test('selling a size counts down from the stock in the database', async () => {
+  const a = await piece('Piece A', { size_inventory: { 38: 5 } });
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  await app.sql(`UPDATE products SET size_inventory = '{"38":2}' WHERE id = $1`, [a.id]);
+  await page.evaluate(() => _markSizeAsSold('38', 1));
+  assert.equal((await sizes(a.id))['38'], 1);
+  await app.sql(`UPDATE products SET size_inventory = '{"38":0}', status = 'sold' WHERE id = $1`, [a.id]);
+  await page.evaluate(() => _markSizeAsSold('38', 1));
+  await toast('Only 0 left');
+  assert.equal((await sizes(a.id))['38'], 0);
+});
+
+test('replacing a blurred customer photo clears the blurred mark and the parked original', async () => {
+  const a = await piece('Piece A');
+  const key = `products/${a.id}/${crypto.randomUUID()}/master.webp`, original = `products/${a.id}/${crypto.randomUUID()}/master.webp`;
+  app.files.set(key, { type: 'image/webp', bytes: Buffer.from('x') }); app.files.set(original, { type: 'image/webp', bytes: Buffer.from('x') });
+  const id = (await app.db({ action: 'insert', table: 'product_images', data: { product_id: a.id, storage_provider: 'supabase', storage_key: key, public_url: `${app.origin}/x.webp`, image_role: 'customer', sort_order: 0, is_primary: false,
+    blur_meta: { blurred: true, original: { storage_provider: 'supabase', storage_key: original, public_url: `${app.origin}/o.webp`, variants: {} } } } })).data[0].id;
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  await page.evaluate(i => { _replaceTargetId = i; }, id);
+  await page.setInputFiles('#galleryReplaceInput', await file()); await toast('Replaced');
+  assert.deepEqual((await one('SELECT blur_meta FROM product_images')).blur_meta, {});
+  assert.equal(await page.getByText('FACE BLURRED').count(), 0);
+  assert.equal(app.files.has(original), false);
+});
+
+test('a campaign cannot be saved while its picture is uploading, and the picture stays with it', async () => {
+  page = await openApp(browser, app);
+  await page.evaluate(async () => { await openStorefrontHome(); openCampaignEditor(null); campaignSet('heading', 'Royal'); });
+  const h = hold(q => q.api === 'storage');
+  await page.setInputFiles('#homeCampaignImageInput', await file()); await h.seen;
+  await page.evaluate(() => saveCampaign()); await toast('still uploading');
+  // Switching to the Sale Edit must not hand it the campaign's picture.
+  await page.evaluate(() => { closeSheet('homeCampaignSheet'); openSaleCampaignEditor(); });
+  h.release(); await page.waitForFunction(() => !_homeUploads.length);
+  assert.equal(await page.evaluate(() => _homeDraft.media_url), null);
+  await page.evaluate(() => { closeSheet('homeCampaignSheet'); openCampaignEditor(null); campaignSet('heading', 'Royal'); });
+  await page.setInputFiles('#homeCampaignImageInput', await file());
+  await page.waitForFunction(() => _homeDraft.media_url);
+  await page.evaluate(() => saveCampaign()); await toast('Campaign saved');
+  const cfg = (await one('SELECT homepage_config AS c FROM website_settings')).c;
+  assert.match(cfg.campaigns[0].media_url, /homepage\//);
+});
+
+const newSale = (fields, ids = [], mode = 'default') => page.evaluate(([f, list, m]) => {
+  openSaleEditor(null); Object.entries(f).forEach(([k, v]) => saleDraftSet(k, v)); list.forEach(id => { saleTogglePickProduct(id); if (m !== 'default') saleSetMode(id, m); });
+}, [fields, ids, mode]);
+
+test('a new sale that fails halfway is not live, and trying again finishes the same sale', async () => {
+  const a = await piece('Piece A'); await piece('Piece B');
+  page = await openApp(browser, app);
+  await newSale({ name: 'Eid', scope_type: 'sitewide', default_discount_percent: 20 }, [a.id], 'exclude');
+  app.intercept = q => onDb('insert', 'sale_products')(q) ? 'connection lost' : undefined;
+  await page.evaluate(() => saveSale());
+  assert.deepEqual(await app.sql('SELECT enabled FROM sales'), [{ enabled: false }]);
+  app.intercept = null;
+  await page.evaluate(() => saveSale()); await toast('Sale saved');
+  assert.deepEqual(await app.sql('SELECT name, enabled FROM sales'), [{ name: 'Eid', enabled: true }]);
+  assert.equal((await one(`SELECT pricing_mode AS m FROM sale_products WHERE product_id = $1`, [a.id])).m, 'exclude');
+});
+
+test('leaving the Sales screen while a sale is saving does not empty it', async () => {
+  const a = await piece('Piece A'), b = await piece('Piece B');
+  page = await openApp(browser, app);
+  await page.evaluate(() => openSalesScreen());
+  await newSale({ name: 'Picks', default_discount_percent: 10 }, [a.id, b.id]);
+  await page.evaluate(() => saveSale()); await toast('Sale saved');
+  await page.evaluate(() => { openSaleEditor(sales[0].id); saleDraftSet('default_discount_percent', 15); });
+  const h = hold(onDb('update', 'sales'));
+  await page.evaluate(() => { window.saving = saveSale(); }); await h.seen;
+  await page.evaluate(() => closeSalesScreen()); h.release(); await page.evaluate(() => window.saving);
+  assert.deepEqual(await app.sql('SELECT discount_percent AS d FROM sale_products'), [{ d: 15 }, { d: 15 }]);
+});
+
+test('a sale whose rows were stored but never confirmed can still be finished', async () => {
+  const a = await piece('Piece A'), b = await piece('Piece B');
+  await app.sql(`INSERT INTO collections (name) VALUES ('Eid'), ('Summer')`);
+  page = await openApp(browser, app);
+  await newSale({ name: 'Lost reply', scope_type: 'sitewide', default_discount_percent: 20 });
+  app.intercept = q => onDb('insert', 'sale_products')(q) ? { lost: 'connection lost' } : undefined;
+  await page.evaluate(() => saveSale());
+  app.intercept = null;
+  await page.evaluate(() => saveSale()); await toast('Sale saved');
+  assert.deepEqual((await app.sql('SELECT product_id AS id FROM sale_products')).map(r => r.id).sort(), [a.id, b.id].sort());
+
+  await newSale({ name: 'Two collections', scope_type: 'collections', default_discount_percent: 10 });
+  await page.evaluate(() => { _saleDraft._collectionIds = collections.map(c => c.id); });
+  let seen = 0;
+  app.intercept = q => onDb('insert', 'sale_collections')(q) && ++seen === 2 ? 'connection lost' : undefined;
+  await page.evaluate(() => saveSale());
+  app.intercept = null;
+  await page.evaluate(() => saveSale());
+  assert.equal((await one('SELECT count(*)::int AS c FROM sale_collections')).c, 2);
+  assert.deepEqual(await app.sql('SELECT name, enabled FROM sales ORDER BY name'), [{ name: 'Lost reply', enabled: true }, { name: 'Two collections', enabled: true }]);
+});
+
+test('reopening a sale while it is still saving does not leave a half-saved copy to save again', async () => {
+  const a = await piece('Piece A'), b = await piece('Piece B');
+  page = await openApp(browser, app);
+  await page.evaluate(() => openSalesScreen());
+  await newSale({ name: 'Picks', default_discount_percent: 10 }, [a.id, b.id]);
+  const h = hold(onDb('insert', 'sale_products'));
+  await page.evaluate(() => { window.saving = saveSale(); }); await h.seen;
+  await page.evaluate(() => { backToSalesList(); openSaleEditor(sales[0].id); });
+  h.release(); await page.evaluate(() => window.saving);
+  assert.equal(await page.evaluate(() => _saleDraft), null);
+  await page.evaluate(() => { openSaleEditor(sales[0].id); return saveSale(); });
+  assert.deepEqual(await app.sql('SELECT enabled, (SELECT count(*)::int FROM sale_products) AS pieces FROM sales'), [{ enabled: true, pieces: 2 }]);
+});
+
+test('a sale opened again after a lost reply shows every piece it really holds', async () => {
+  const a = await piece('Piece A'), b = await piece('Piece B');
+  page = await openApp(browser, app);
+  await page.evaluate(() => openSalesScreen());
+  await newSale({ name: 'Picks', default_discount_percent: 10 }, [a.id]);
+  await page.evaluate(() => saveSale());
+  app.intercept = q => onDb('insert', 'sale_products')(q) ? { lost: 'connection lost' } : undefined;
+  await page.evaluate(async id => { await openSaleEditor(sales[0].id); saleTogglePickProduct(id); await saveSale(); }, b.id);
+  app.intercept = null;
+  await page.evaluate(async () => { backToSalesList(); await openSaleEditor(sales[0].id); });
+  assert.deepEqual(await page.evaluate(() => Object.keys(_saleRules).sort()), [a.id, b.id].sort());
+  await page.evaluate(() => { saleDraftSet('default_discount_percent', 50); return saveSale(); });
+  assert.deepEqual(await app.sql('SELECT discount_percent AS d FROM sale_products'), [{ d: 50 }, { d: 50 }]);
+});
+
+test('double taps make one exhibition and one customer', async () => {
+  page = await openApp(browser, app);
+  await page.evaluate(async () => {
+    document.getElementById('exhNameInput').value = 'Eid Bazaar'; document.getElementById('custNameInput').value = 'Ayesha';
+    await Promise.all([saveExhibition(), saveExhibition()]); await Promise.all([saveCustomer(), saveCustomer()]);
+  });
+  assert.equal((await one('SELECT count(*)::int AS c FROM exhibitions')).c, 1);
+  assert.equal((await one('SELECT count(*)::int AS c FROM customers')).c, 1);
+});
+
+const exhibition = async () => {
+  const e = await one(`INSERT INTO exhibitions (name) VALUES ('Bazaar') RETURNING id`);
+  const item = await one(`INSERT INTO exh_items (exhibition_id, name, price_usd, size_inventory) VALUES ($1, 'Lawn suit', 80, '{"M":4}') RETURNING id`, [e.id]);
+  return { e: e.id, item: item.id };
+};
+const stock = async id => (await one('SELECT size_inventory AS s FROM exh_items WHERE id = $1', [id])).s.M;
+
+test('a failed void changes nothing, and voiding again returns the stock once', async () => {
+  const { e, item } = await exhibition();
+  await app.sql(`INSERT INTO exh_sales (exhibition_id, item_id, size, quantity, sold_price_usd) VALUES ($1, $2, 'M', 1, 80)`, [e, item]);
+  page = await openApp(browser, app);
+  await page.evaluate(id => openExhTracker(id), e); await page.waitForFunction(() => exhSales.length === 1);
+  const id = await page.evaluate(() => exhSales[0].id);
+  for (const table of ['exh_items', 'exh_sales']) {
+    app.intercept = q => onDb('update', table)(q) && !(q.body.data.size_inventory && table === 'exh_sales') ? 'connection lost' : undefined;
+    await page.evaluate(i => _confirmVoidExhSale(i), id); await toast('Could not void');
+    app.intercept = null;
+    assert.deepEqual([await stock(item), (await one('SELECT voided FROM exh_sales')).voided], [4, false], `after ${table} failed`);
+  }
+  await page.evaluate(i => _confirmVoidExhSale(i), id); await toast('Sale voided');
+  assert.deepEqual([await stock(item), (await one('SELECT voided FROM exh_sales')).voided], [5, true]);
+});
+
+test('editing an exhibition item without touching sizes keeps sales made on another device', async () => {
+  const { e, item } = await exhibition();
+  page = await openApp(browser, app);
+  await page.evaluate(id => openExhTracker(id), e); await page.waitForFunction(() => exhItems.length === 1);
+  await page.evaluate(id => openEditExhItem(id), item);
+  await app.sql(`UPDATE exh_items SET size_inventory = '{"M":1}' WHERE id = $1`, [item]);
+  await page.fill('#exhItemNotesInput', 'front rack'); await page.evaluate(() => saveExhItem()); await toast('Item updated');
+  assert.equal(await stock(item), 1);
+});
+
+test('WhatsApp links to US customers carry the country code, and lead text shows as typed', async () => {
+  await app.sql(`INSERT INTO customer_leads (name, phone, notes) VALUES ('Sana <3 Eid', '(732) 555-0134', 'size <M>'), ('Mina', '+92 300 5550134', null)`);
+  page = await openApp(browser, app);
+  await page.evaluate(() => renderLeads());
+  assert.deepEqual((await page.locator('#leadsList a[href*="wa.me"]').evaluateAll(l => l.map(a => a.getAttribute('href')))).sort(), ['https://wa.me/17325550134', 'https://wa.me/923005550134']);
+  const text = await page.locator('#leadsList').textContent();
+  assert.ok(text.includes('Sana <3 Eid') && text.includes('size <M>'));
+  assert.deepEqual(await page.evaluate(() => ['(732) 555-0134', '+65 8123 4567'].map(normalizeWhatsapp)), ['17325550134', '6581234567']);
+});
+
+test('a second signup does not erase what the first one said', async () => {
+  const send = body => fetch(app.origin + '/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+  await send({ name: 'Sana', phone: '7325550134', state: 'NJ', email: 's@example.com', preferred_sizes: ['40'], interests: ['Eid'], has_purchased: true });
+  const again = await send({ name: 'Sana K', phone: '7325550134', preferred_sizes: ['42'] });
+  assert.equal(again.updated, true);
+  assert.deepEqual(await app.sql('SELECT name, state, email, preferred_sizes, interests, has_purchased FROM customer_leads'),
+    [{ name: 'Sana K', state: 'NJ', email: 's@example.com', preferred_sizes: ['42'], interests: ['Eid'], has_purchased: true }]);
+});
+
+test('a rewritten description that could not be saved is not reported as saved', async () => {
+  const a = await piece('Piece A', { description_en: 'Original' });
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  app.intercept = q => onDb('update', 'products')(q) ? 'connection lost' : undefined;
+  await page.evaluate(async () => {
+    callClaude = async () => JSON.stringify({ description_en: 'New words', catalog_blurb: 'x', share_blurb: 'y' });
+    openBioEditor('detail'); await _openBioRegenerate('simple', true);
+  });
+  assert.equal(await page.evaluate(() => currentProduct.description_en), 'Original');
+  assert.match(await page.locator('#bioEditContent').textContent(), /connection lost/);
+});
