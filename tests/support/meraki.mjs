@@ -70,7 +70,7 @@ export async function startApp() {
     await pg.query('INSERT INTO migrations (name) VALUES ($1)', [file]);
   }
 
-  const handlers = {}, broken = [], failures = [];
+  const handlers = {}, broken = [], failures = [], dbRequests = [];
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const send = (status, json) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(json === undefined ? '' : JSON.stringify(json)); };
@@ -78,6 +78,7 @@ export async function startApp() {
     const body = chunks.length ? JSON.parse(Buffer.concat(chunks)) : undefined;
     if (url.pathname.startsWith('/rest/v1/')) {
       const table = url.pathname.split('/').pop();
+      dbRequests.push(`${req.method} ${table}`);
       const forced = broken.find(b => b.table === table && b.method === req.method);
       if (forced) return send(500, { code: 'XX000', message: forced.message });
       try { const out = await rest(pg, req, url, body); return send(out.status, out.json); }
@@ -109,7 +110,7 @@ export async function startApp() {
   const add = async (table, row) => (await rest(pg, { method: 'POST', headers: {} }, new URL(`http://x/${table}`), row)).json[0];
   const migrated = await call('migrate', {});
   return {
-    origin, pg, call, rows, add, migrated, failures,
+    origin, pg, call, rows, add, migrated, failures, dbRequests,
     db: (action, table, rest = {}) => call('db', { action, table, ...rest }),
     // Make the database refuse one kind of write until the returned function is called.
     breakWrites(table, method, message) { const b = { table, method, message }; broken.push(b); return () => broken.splice(broken.indexOf(b), 1); },

@@ -1,24 +1,28 @@
 // Runs all pending SQL migrations in migrations/ in alphabetical order.
-// Accepts any HTTP method (GET or POST both work).
-// If MIGRATION_SECRET env var is set, the request must include header:
-//   x-migration-secret: <value>   (do not expose the value in URLs or logs)
-// If MIGRATION_SECRET is not set, the endpoint is open — fine for a private app.
+// POST only, dry runs included, with one of these headers (never in a URL or a log):
+//   x-meraki-pin or x-meraki-agent-key   as for the rest of the App (lib/require-admin.js)
+//   x-migration-secret                   accepted only when MIGRATION_SECRET is set
 // Always sends NOTIFY pgrst, 'reload schema' at the end to refresh PostgREST.
-// After adding DB columns, run this endpoint once via Hoppscotch or browser fetch.
+// After adding DB columns, run this endpoint once.
 // POST { dryRun: true } lists pending files without writing anything.
 // POST { file: '036_photoshoot_jobs.sql' } runs only that bundled file.
 // If Product Detail detail photos show a schema cache error, this is the fix.
 import { createClient } from '@supabase/supabase-js';
 import { readdir, readFile } from 'fs/promises';
 import { join } from 'path';
+import { denyAdmin, ADMIN_ALLOW_HEADERS } from '../lib/require-admin.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', ADMIN_ALLOW_HEADERS + ', x-migration-secret');
   if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const secret = process.env.MIGRATION_SECRET;
-  if (secret && req.headers['x-migration-secret'] !== secret) {
-    return res.status(401).json({ error: 'Unauthorized' });
+  if (!secret || req.headers['x-migration-secret'] !== secret) {
+    const denied = denyAdmin(req);
+    if (denied) return res.status(denied.code).json({ error: denied.error });
   }
 
   const supabaseUrl = process.env.SUPABASE_URL;

@@ -84,7 +84,8 @@ project's Supabase database.
 - The runner reads SQL from the **deployed bundle**. Rollout order:
   1. merge
   2. wait for the production deploy
-  3. `POST /api/migrate` with header `x-migration-secret`
+  3. `POST /api/migrate` with header `x-meraki-agent-key` or `x-meraki-pin` (or `x-migration-secret`, when
+     `MIGRATION_SECRET` is set). Every other request is refused, dry runs included
   4. read the log
   5. hard-refresh the app
 - Write idempotent migrations (`IF NOT EXISTS`, guarded `UPDATE`s, `DROP INDEX IF EXISTS` before
@@ -97,8 +98,8 @@ project's Supabase database.
   Ask: "Run these production migrations now?" Treat an explicit "OK" or the one-time
   approval button for that request as authorization to run `/api/migrate` once. Do not
   treat earlier approval to edit, merge, or deploy as migration approval.
-- If the migration secret or a trusted approval channel is unavailable, stop and ask the
-  owner to run the migration. Never expose the secret in chat, logs, URLs, or code. After
+- If a credential for the endpoint or a trusted approval channel is unavailable, stop and ask the
+  owner to run the migration. Never expose the credential in chat, logs, URLs, or code. After
   running, report the endpoint's per-file log and verify the live schema. Any retry
   requires a new approval. Never run production migrations from cron or unattended tasks.
 

@@ -20,6 +20,29 @@ test('every migration runs through the real runner, and running it again does no
   assert.deepEqual(await schema(), first);
 });
 
+test('migrations need a credential, and without one nothing is run or read', async () => {
+  const send = async (headers, method = 'POST', body = {}) => (await fetch(`${app.origin}/api/migrate`, { method, headers: { 'Content-Type': 'application/json', ...headers }, ...(method === 'GET' ? {} : { body: JSON.stringify(body) }) })).status;
+  const pin = { 'x-meraki-pin': process.env.MERAKI_ADMIN_PIN }, secret = { 'x-migration-secret': 'test-only-secret' };
+  await app.pg.query("DELETE FROM migrations WHERE name = '034_sales.sql'");   // something is waiting to run
+  app.dbRequests.length = 0;
+  assert.deepEqual([await send({}), await send({}, 'POST', { dryRun: true }), await send({}, 'GET'), await send(pin, 'GET'), await send({ 'x-meraki-pin': 'wrong' }),
+    await send(secret), await send({ 'x-migration-secret': 'undefined' }), await send({ 'x-migration-secret': '' })], [401, 401, 405, 405, 401, 401, 401, 401]);
+  const { MERAKI_ADMIN_PIN, MERAKI_AGENT_KEY } = process.env;
+  try {
+    delete process.env.MERAKI_ADMIN_PIN; delete process.env.MERAKI_AGENT_KEY;
+    assert.equal(await send(pin), 500);
+    process.env.MIGRATION_SECRET = 'test-only-secret'; process.env.MERAKI_AGENT_KEY = 'test-only-key';
+    assert.equal(await send({ 'x-migration-secret': 'wrong' }), 401);
+    assert.deepEqual(app.dbRequests, []);
+    assert.deepEqual([await send(secret, 'POST', { dryRun: true }), await send({ 'x-meraki-agent-key': 'test-only-key' }, 'POST', { dryRun: true })], [200, 200]);
+  } finally {
+    delete process.env.MIGRATION_SECRET; delete process.env.MERAKI_AGENT_KEY; process.env.MERAKI_ADMIN_PIN = MERAKI_ADMIN_PIN;
+    if (MERAKI_AGENT_KEY) process.env.MERAKI_AGENT_KEY = MERAKI_AGENT_KEY;
+  }
+  assert.deepEqual((await app.call('migrate', { dryRun: true })).pending, ['034_sales.sql']);
+  assert.deepEqual((await app.call('migrate', {})).log.filter(l => l.status === 'applied').map(l => l.file), ['034_sales.sql']);
+});
+
 test('the App can read every column it has, and only those', async () => {
   // Not read by column name today. Do not add to this list: register the column in api/db.js.
   const unregistered = { benchmark_garments: '*', benchmark_results: '*', customer_leads: '*', customers: '*', settings: '*', migrations: '*', photoshoot_jobs: '*', exh_sales: ['product_id'] };
