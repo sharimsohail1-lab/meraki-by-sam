@@ -217,8 +217,13 @@ Stored in `website_settings.homepage_config` (JSONB).
 ## Environment
 - Cloud sessions may be unable to reach Vercel, Supabase or the live site.
   If production can't be verified, say so and give the user exact steps to check.
-- There is no committed test suite. Verify UI changes in a real browser.
-  A local mock of `/api/db` plus headless Chromium has worked well for focused checks.
+- **Run `npm test` and `npm run test:browser` before every push** (about 25 seconds each). GitHub runs both on
+  every PR and on `main` (`.github/workflows/checks.yml`). They need no account, secret or live service.
+  - `tests/support/meraki.mjs` starts the real page, `api/` handlers and migrations on an in-memory Postgres.
+    Use it to check a change in a browser instead of a preview.
+  - Every test takes a free port and its own temporary folder and database, so several agents can run them at once.
+  - When a rule changes on purpose, change its test in the same PR. Never weaken one just to get a green check.
+  - Not run on GitHub: `test:photoshoots:browser` (the unused Photo Studio page) and `test:photoshoots:chatgpt`.
 - `npm run test:website-data` runs the real page and `api/db.js` over embedded Postgres. Set `WEBSITE_REPO` to a
   Website checkout to have that repo's own code read the result back.
 

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-process.env.MERAKI_ASSIST_OUTPUT = await mkdtemp(path.join(os.tmpdir(), 'wa-test-'));
+process.env.MERAKI_ASSIST_OUTPUT = process.env.HOME = await mkdtemp(path.join(os.tmpdir(), 'wa-test-'));
 const { reviewBatch, captionFor, companionIntro, intakeId, intakeDone, readLog, lookQuestion, LOOK_CHOICES, activeLogs, logStates, nextWhatsAppCheck } = await import('../scripts/whatsapp-review.mjs');
 const { nextModelLook, MODEL_ROTATION, stuckChecks, STUCK_RETRY_AFTER, STUCK_ALERT_AFTER } = await import('../scripts/photoshoot-assist.mjs');
 const { LOOK_OPTIONS, shotPrompt, newState } = await import('../lib/photoshoot-core.mjs');
@@ -111,3 +111,4 @@ for (const style of Object.keys(STYLES)) {
 assert.throws(() => buildPrompt('{{GARMENT}}', 'X', 'short'));
 assert.equal(videoName('Golden Rose', 'editorial-cuts', []), 'golden-rose-editorial-cuts.mp4');
 assert.equal(videoName('Golden Rose', 'editorial-cuts', ['golden-rose-editorial-cuts.mp4']), 'golden-rose-editorial-cuts-v2.mp4');
+await rm(root, { recursive:true, force:true });

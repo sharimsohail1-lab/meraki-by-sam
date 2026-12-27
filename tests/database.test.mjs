@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { LEGACY_MIGRATIONS, migrationFiles, startApp } from './support/meraki.mjs';
+
+// The real api/ handlers against the real schema, in an in-memory Postgres.
+let app, count = 0;
+before(async () => { app = await startApp(); });
+after(async () => { await app?.close(); });
+const product = (fields = {}) => app.add('products', { sku: `MRK-FS-26-${String(++count).padStart(3, '0')}`, name: `Piece ${count}`, price: 200, status: 'available', ...fields });
+const products = () => app.rows('SELECT * FROM products ORDER BY sku');
+
+test('every migration runs through the real runner, and running it again does no harm', async () => {
+  const files = (await migrationFiles()).filter(f => !LEGACY_MIGRATIONS.includes(f));
+  const applied = ({ log }) => { assert.deepEqual(log.filter(l => l.status.startsWith('error')), []); return log.filter(l => l.status === 'applied').map(l => l.file); };
+  assert.deepEqual(applied(app.migrated), files);
+  const schema = () => app.rows("SELECT table_name, column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_schema = 'public' ORDER BY 1, 2");
+  const first = await schema();
+  await app.pg.query('DELETE FROM migrations WHERE name <> ALL($1)', [LEGACY_MIGRATIONS]);
+  assert.deepEqual(applied(await app.call('migrate', {})), files);
+  assert.deepEqual(await schema(), first);
+});
+
+test('the App can read every column it has, and only those', async () => {
+  // Not read by column name today. Do not add to this list: register the column in api/db.js.
+  const unregistered = { benchmark_garments: '*', benchmark_results: '*', customer_leads: '*', customers: '*', settings: '*', migrations: '*', photoshoot_jobs: '*', exh_sales: ['product_id'] };
+  for (const { t, names } of await app.rows("SELECT table_name AS t, array_agg(column_name::text) AS names FROM information_schema.columns WHERE table_schema = 'public' GROUP BY 1")) {
+    if (unregistered[t] === '*') continue;
+    const columns = names.filter(n => !unregistered[t]?.includes(n));
+    const { error } = await app.db('select', t, { columns: columns.join(',') });
+    assert.equal(error, undefined, `${t}: add new columns to ALLOWED_COLUMNS_BY_TABLE in api/db.js`);
+  }
+  // A column that exists but was never registered is refused, and so is anything that is not a column.
+  await product();
+  await app.pg.exec("ALTER TABLE products ADD COLUMN unlisted TEXT DEFAULT 'private'");
+  for (const columns of ['id,unlisted', 'id,(select 1)', 'sales(*)']) {
+    const r = await app.db('select', 'products', { columns });
+    assert.deepEqual([r.status, r.data], [400, undefined], columns);
+  }
+  await app.pg.exec('ALTER TABLE products DROP COLUMN unlisted');
+});
+
+test('null never erases a description, and a blank or sentinel does clear a field', async () => {
+  const p = await product({ description_en: 'Keep', colors: 'Rose' });
+  const r = await app.db('update', 'products', { id: p.id, data: { description_en: null, colors: '', price: 250 } });
+  assert.equal(r.status, 200);
+  assert.deepEqual((await products()).find(x => x.id === p.id), { ...p, colors: '', price: 250 });
+  // A null must fall back to the column's default instead of failing the insert.
+  const { data: [sale] } = await app.db('insert', 'sales', { data: { name: 'Autumn', ends_on: '2026-09-30', starts_on: null } });
+  assert.deepEqual([sale.starts_on, sale.ends_on], ['-infinity', '2026-09-30']);
+  assert.equal((await app.db('update', 'sales', { id: sale.id, data: { ends_on: 'infinity' } })).data[0].ends_on, 'infinity');
+});
+
+test('a change or a delete reaches one row, whatever filter is sent', async () => {
+  const p = await product({ status: 'reserved' }), before = await products();
+  const wide = { filter: JSON.stringify({ status: 'available' }) };
+  await app.db('update', 'products', { id: p.id, data: { price: 1 }, ...wide });
+  assert.deepEqual(await products(), before.map(x => x.id === p.id ? { ...x, price: 1 } : x));
+  await app.db('delete', 'products', { id: p.id, ...wide });
+  const left = before.filter(x => x.id !== p.id);
+  assert.deepEqual(await products(), left);
+  assert.ok(left.length);
+  // Without an id nothing may change at all.
+  for (const action of ['update', 'delete']) {
+    assert.equal((await app.db(action, 'products', { data: { price: 1 }, ...wide })).status, 400);
+    assert.deepEqual(await products(), left, `${action} without an id`);
+  }
+});
+
+test('a duplicate is refused with the code the App looks for', async () => {
+  const p = await product(), before = await products();
+  const r = await app.db('insert', 'products', { data: { sku: p.sku, name: 'Copy' } });
+  assert.deepEqual([r.status, r.code], [400, '23505']);
+  assert.deepEqual(await products(), before);
+});
+
+test('selling at an exhibition never oversells or loses stock', async () => {
+  const p = await product({ size_inventory: { 8: 2, 10: 1 } }), show = await app.add('exhibitions', { name: 'NJ' });
+  const sell = (size, quantity) => app.call('exhibition-sell-product', { exhibitionId: show.id, productId: p.id, size, quantity, soldPriceUsd: 150 });
+  const now = async () => {
+    const x = (await products()).find(r => r.id === p.id), inv = x.size_inventory;
+    return [typeof inv === 'string' ? JSON.parse(inv) : inv, x.status, (await app.rows('SELECT * FROM exh_sales')).length];
+  };
+  assert.equal((await sell('8', 3)).status, 409);
+  assert.deepEqual(await now(), [{ 8: 2, 10: 1 }, 'available', 0]);
+  const repair = app.breakWrites('exh_sales', 'POST', 'The database is resting');
+  assert.equal((await sell('8', 1)).status, 500);
+  assert.deepEqual(await now(), [{ 8: 2, 10: 1 }, 'available', 0], 'no sale was recorded, so the stock is put back');
+  repair();
+  assert.equal((await sell('8', 2)).status, 200);
+  assert.deepEqual(await now(), [{ 8: 0, 10: 1 }, 'available', 1]);
+  assert.equal((await sell('10', 1)).status, 200);
+  assert.deepEqual(await now(), [{ 8: 0, 10: 0 }, 'sold', 2]);
+});

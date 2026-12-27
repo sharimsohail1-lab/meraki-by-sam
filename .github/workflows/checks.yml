@@ -1,0 +1,40 @@
+name: Checks
+
+# Runs on GitHub's machines against a database in memory. It needs no secrets and never calls the live
+# App or a preview, because both use the production database.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Safety checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      # The checkout's first parent is main as it was, for spotting new and edited migrations.
+      CHECK_BASE: HEAD^1
+      CHROMIUM_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Files, database and prices
+        run: npm test
+      - name: Saving in a real browser
+        if: ${{ !cancelled() }}
+        run: npm run test:browser

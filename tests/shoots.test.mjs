@@ -9,6 +9,7 @@ import { testDatabase } from './support/photoshoot-db.mjs';
 // Everything here is local: a temp folder, embedded PostgreSQL and stubbed uploads. No App, WhatsApp,
 // webhook or image generation is reached.
 const tmp = await mkdtemp(path.join(os.tmpdir(), 'meraki-shoots-'));
+process.env.HOME = tmp; // the owner's real webhooks live in the home folder
 process.env.MERAKI_ASSIST_OUTPUT = path.join(tmp, 'work');
 process.env.MERAKI_IMAGES_DIR = path.join(tmp, 'Meraki/images');
 process.env.MERAKI_GENERATE_HOOK = path.join(tmp, 'no-webhook');
