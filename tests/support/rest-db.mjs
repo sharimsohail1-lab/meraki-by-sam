@@ -32,8 +32,10 @@ export async function restDatabase() {
     const args = [], where = [];
     for (const [key, value] of searchParams) {
       if (['select', 'order', 'limit', 'columns', 'on_conflict'].includes(key)) continue;
-      const [, op, operand] = value.match(/^(eq|neq|is|not\.is|in)\.(.*)$/s) || [];
+      const [, op, operand] = value.match(/^(eq|neq|is|not\.is|in|gte|lte|like|not\.like)\.(.*)$/s) || [];
       if (!op) throw new Error('Unexpected filter: ' + key + '=' + value);
+      const compare = { gte: '>=', lte: '<=', like: 'LIKE', 'not.like': 'NOT LIKE' }[op];
+      if (compare) { args.push(operand); where.push(`${ident(key)} ${compare} $${args.length}`); continue; }
       if (op.endsWith('is')) { where.push(`${ident(key)} IS ${op === 'is' ? '' : 'NOT '}${ident(operand).slice(1, -1)}`); continue; }
       args.push(op === 'in' ? operand.slice(1, -1).split(',') : operand);
       where.push(op === 'in' ? `${ident(key)}::text = ANY($${args.length})` : `${ident(key)}::text ${op === 'eq' ? '=' : '<>'} $${args.length}`);

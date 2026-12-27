@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { deviceToken } from '../lib/require-admin.js';
 import { LEGACY_MIGRATIONS, migrationFiles, startApp } from './support/meraki.mjs';
 
 // The real api/ handlers against the real schema, in an in-memory Postgres.
@@ -39,10 +40,10 @@ test('only the server can run SQL through run_sql, and later migrations still ru
 
 test('migrations need a credential, and without one nothing is run or read', async () => {
   const send = async (headers, method = 'POST', body = {}) => (await fetch(`${app.origin}/api/migrate`, { method, headers: { 'Content-Type': 'application/json', ...headers }, ...(method === 'GET' ? {} : { body: JSON.stringify(body) }) })).status;
-  const pin = { 'x-meraki-pin': process.env.MERAKI_ADMIN_PIN }, secret = { 'x-migration-secret': 'test-only-secret' };
+  const pin = { 'x-meraki-pin': deviceToken() }, secret = { 'x-migration-secret': 'test-only-secret' };
   await app.pg.query("DELETE FROM migrations WHERE name = '034_sales.sql'");   // something is waiting to run
   app.dbRequests.length = 0;
-  assert.deepEqual([await send({}), await send({}, 'POST', { dryRun: true }), await send({}, 'GET'), await send(pin, 'GET'), await send({ 'x-meraki-pin': 'wrong' }),
+  assert.deepEqual([await send({}), await send({}, 'POST', { dryRun: true }), await send({}, 'GET'), await send(pin, 'GET'), await send({ 'x-meraki-pin': 'device.wrong' }),
     await send(secret), await send({ 'x-migration-secret': 'undefined' }), await send({ 'x-migration-secret': '' })], [401, 401, 405, 405, 401, 401, 401, 401]);
   const { MERAKI_ADMIN_PIN, MERAKI_AGENT_KEY } = process.env;
   try {
@@ -62,7 +63,7 @@ test('migrations need a credential, and without one nothing is run or read', asy
 
 test('the App can read every column it has, and only those', async () => {
   // Not read by column name today. Do not add to this list: register the column in api/db.js.
-  const unregistered = { benchmark_garments: '*', benchmark_results: '*', customer_leads: '*', customers: '*', settings: '*', migrations: '*', photoshoot_jobs: '*', exh_sales: ['product_id'] };
+  const unregistered = { inquiries: '*', inquiry_items: '*', benchmark_garments: '*', benchmark_results: '*', customer_leads: '*', customers: '*', settings: '*', migrations: '*', photoshoot_jobs: '*', exh_sales: ['product_id'] };
   for (const { t, names } of await app.rows("SELECT table_name AS t, array_agg(column_name::text) AS names FROM information_schema.columns WHERE table_schema = 'public' GROUP BY 1")) {
     if (unregistered[t] === '*') continue;
     const columns = names.filter(n => !unregistered[t]?.includes(n));

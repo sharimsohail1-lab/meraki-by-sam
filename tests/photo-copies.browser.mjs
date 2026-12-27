@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
 import storageHandler from '../api/storage.js';
+import { deviceToken } from '../lib/require-admin.js';
 import { plan, write } from '../scripts/backfill-image-copies.mjs';
 
 // index.html and the real /api/storage handler, against a bucket and a table held in memory.
@@ -68,7 +69,7 @@ try {
       }
     });
     await page.goto(origin);
-    await page.evaluate(() => { window._getStoredPin = () => 'test-only-pin'; });
+    await page.evaluate(token => { window._getStoredPin = () => token; }, deviceToken());
 
     const upload = async (w, h) => page.evaluate(async ([id, b64]) => {
       const blob = await (await fetch('data:image/png;base64,' + b64)).blob();
@@ -117,13 +118,13 @@ try {
 
   for (const [key, ok] of [[`homepage/${product}/560.jpg`, true], [`products/${product}/${product}/1400.jpg`, true],
     [`products/${product}/${product}/master.jpg`, false], [`homepage/${product}/700.jpg`, false], [`homepage/../${product}/560.jpg`, false]]) {
-    const r = await fetch(origin + '/api/storage', { method: 'POST', headers: { 'x-meraki-pin': 'test-only-pin' }, body: JSON.stringify({ action: 'publicUrl', key }) });
+    const r = await fetch(origin + '/api/storage', { method: 'POST', headers: { 'x-meraki-pin': deviceToken() }, body: JSON.stringify({ action: 'publicUrl', key }) });
     assert.equal(r.ok, ok, key);
   }
 
   // Backfill: the plan writes nothing, the write fills only what was planned, a repeat does nothing.
   const api = async (route, payload) => {
-    const r = await (await fetch(origin + route, { method: 'POST', headers: { 'x-meraki-pin': 'test-only-pin' }, body: JSON.stringify(payload) })).json();
+    const r = await (await fetch(origin + route, { method: 'POST', headers: { 'x-meraki-pin': deviceToken() }, body: JSON.stringify(payload) })).json();
     if (r.error) throw new Error(r.error);
     return r;
   };

@@ -3,6 +3,7 @@ import http from 'node:http';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
+import { deviceToken } from '../lib/require-admin.js';
 import { openApp, startApp } from './support/app-server.mjs';
 
 // Saima's daily tasks on a phone-sized page, with the real api/ code and database schema behind it.
@@ -561,21 +562,22 @@ test('a second signup does not erase what the first one said', async () => {
 
 test('the same number typed differently is one person, and only the App gets their record back', async () => {
   const send = (body, headers = {}) => fetch(app.origin + '/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) }).then(r => r.json());
-  await send({ name: 'Sana', phone: '(732) 555-0134', notes: 'private note' });
+  const inApp = { 'x-meraki-pin': deviceToken() };
+  await send({ name: 'Sana', phone: '(732) 555-0134', notes: 'private note' }, inApp);
   const again = await send({ name: 'Sana', phone: '+1 732.555.0134', state: 'NJ' });
   assert.equal(again.data.notes, null); assert.equal('updated' in again, false);
   await send({ name: 'Sana', phone: '17325550134', source_event: 'Diwali 2026' });       // another event is another signup
   await send({ name: 'Mina', phone: '+92 300 5550134' }); await send({ name: 'Mina', phone: '0092 3005550134', state: 'NY' });
   await send({ name: 'Zoya', phone: '9732555013' });
-  await send({ name: 'Sana', phone: '7325550134', source: 'manual', source_event: 'Salon Rack 2026', notes: 'x' });   // no PIN: its own event only
+  await send({ name: 'Sana', phone: '7325550134', source: 'manual', source_event: 'Salon Rack 2026', notes: 'x' });   // no PIN: its own event only, and no notes
   assert.deepEqual(await app.sql('SELECT name, phone, state, notes, source_event AS at FROM customer_leads ORDER BY created_at'), [
     { name: 'Sana', phone: '(732) 555-0134', state: 'NJ', notes: 'private note', at: "APPNA'26" },
     { name: 'Sana', phone: '17325550134', state: null, notes: null, at: 'Diwali 2026' },
     { name: 'Mina', phone: '+92 300 5550134', state: 'NY', notes: null, at: "APPNA'26" },
     { name: 'Zoya', phone: '9732555013', state: null, notes: null, at: "APPNA'26" },
-    { name: 'Sana', phone: '7325550134', state: null, notes: 'x', at: 'Salon Rack 2026' }]);
+    { name: 'Sana', phone: '7325550134', state: null, notes: null, at: 'Salon Rack 2026' }]);
   const list = headers => fetch(app.origin + '/api/leads', { headers }).then(r => r.status);
-  assert.deepEqual([await list({}), await list({ 'x-meraki-pin': app.pin })], [401, 200]);
+  assert.deepEqual([await list({}), await list(inApp)], [401, 200]);
   delete process.env.MERAKI_ADMIN_PIN;
   try { assert.equal(await list({}), 500); assert.ok((await send({ name: 'Hina', phone: '7325550199' })).data.id); }
   finally { process.env.MERAKI_ADMIN_PIN = app.pin; }
@@ -634,19 +636,22 @@ test('a collection name with a comma is refused', async () => {
   assert.equal((await one('SELECT collection_names AS c FROM products')).c, '["Eid"]');
 });
 
-test('pictures for canvas work load for the App, and no other address does without the PIN', async () => {
+test('pictures for canvas work load for the App only', async () => {
   const outside = http.createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'text/plain' }); r.end('private'); });
   await new Promise(r => outside.listen(0, '127.0.0.1', r));
   const get = (url, headers) => fetch(`${app.origin}/api/ideogram?url=${encodeURIComponent(url)}`, { headers });
   const key = 'products/a/b/master.webp', photo = `${app.origin}/storage/v1/object/public/product-images/${key}`;
   app.files.set(key, { type: 'image/png', bytes: await picture('#123456') });
   try {
-    for (const url of [`http://127.0.0.1:${outside.address().port}/`, `${app.origin}/rest/v1/customers`, `${app.origin}/storage/v1/object/public/../../../../rest/v1/customers`, 'https://example.com/a.png'])
+    for (const url of [`http://127.0.0.1:${outside.address().port}/`, `${app.origin}/rest/v1/customers`, `${app.origin}/storage/v1/object/public/../../../../rest/v1/customers`, 'https://example.com/a.png', photo, 'nonsense'])
       assert.equal((await get(url)).status, 401, url);
-    assert.equal((await get('nonsense')).status, 400);
-    assert.equal((await get(`http://127.0.0.1:${outside.address().port}/`, { 'x-meraki-pin': app.pin })).status, 400);
-    assert.equal((await get(photo)).headers.get('content-type'), 'image/png');
-    assert.equal((await get(photo + 'x')).status, 502);
+    const inApp = { 'x-meraki-pin': deviceToken() };
+    assert.equal((await get('nonsense', inApp)).status, 400);
+    assert.equal((await get(`http://127.0.0.1:${outside.address().port}/`, inApp)).status, 400);
+    assert.equal((await get(photo, inApp)).headers.get('content-type'), 'image/png');
+    assert.equal((await get(photo + 'x', inApp)).status, 502);
+    app.files.set('drawing.svg', { type: 'image/svg+xml', bytes: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>') });
+    assert.equal((await get(photo.replace(key, 'drawing.svg'), inApp)).status, 502, 'a drawing can carry a script');
   } finally { outside.close(); }
   // This process is the server, so the outside picture host is answered here.
   const real = globalThis.fetch, made = await picture('#654321');
@@ -710,7 +715,28 @@ test('a late answer to an old PIN does not undo the new one', async () => {
     await page.waitForFunction(() => window._appBootState.loaded && inventory.length === 1);
     h.release(); await page.waitForLoadState('networkidle');
     assert.equal(await page.locator('#adminPinGate').isVisible(), false);
-    assert.deepEqual(await page.evaluate(() => [_getStoredPin(), sales.length, salesLoaded, inventory.length, Object.values(_listError)]), [app.pin, 1, true, 1, [null, null, null]]);
+    assert.deepEqual(await page.evaluate(() => [_getStoredPin(), sales.length, salesLoaded, inventory.length, Object.values(_listError)]), [deviceToken(), 1, true, 1, [null, null, null]]);
+  }
+});
+
+test('a phone remembered earlier opens unasked, and only a changed PIN asks again', async () => {
+  await piece('Piece A'); asked();
+  page = await openApp(browser, app, '/', app.pin);
+  assert.equal(await page.locator('#adminPinGate').isVisible(), false);
+  assert.equal(await page.evaluate(() => _getStoredPin()), deviceToken());
+  assert.equal(asked().filter(c => c === 'admin-auth').length, 1);
+  await page.context().close();
+
+  const typed = async pin => { await page.locator('#adminPinInput').fill(pin); await page.locator('#adminPinBtn').click(); };
+  for (const remembered of ['1111', 'device.of-the-pin-before']) { // the old PIN itself, and a token for it
+    page = await openApp(browser, app, '/signup.html', remembered); // the App itself would not finish loading
+    await page.goto(app.origin); await page.locator('#adminPinGate').waitFor();
+    await typed('2222'); await page.getByText('Incorrect PIN').waitFor();
+    await typed(app.pin.slice(0, 8)); await page.getByText('Incorrect PIN').waitFor();
+    await page.locator('#adminPinInput').evaluate((el, pin) => { el.value = pin; }, app.pin); // longer than a real one
+    await page.locator('#adminPinBtn').click();
+    await page.waitForFunction(() => window._appBootState?.loaded && inventory.length === 1);
+    if (remembered === '1111') await page.context().close();
   }
 });
 

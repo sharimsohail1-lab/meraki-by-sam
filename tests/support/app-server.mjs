@@ -1,7 +1,8 @@
 import http from 'node:http';
 import { readdir, readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import { ROLES } from './meraki.mjs';
+import { ROLES, WEBSITE_TABLES } from './meraki.mjs';
+import { deviceToken } from '../../lib/require-admin.js';
 
 // The whole app on localhost: index.html and the real api/*.js handlers, talking to every real
 // migration in an embedded Postgres through a small stand-in for Supabase's REST and Storage APIs.
@@ -20,12 +21,7 @@ export async function startApp() {
     sql = sql.replace(/CREATE EXTENSION[^;]*;/i, '').replaceAll('uuid_generate_v4()', 'gen_random_uuid()');
     try { await pg.exec(sql); } catch (e) { throw new Error(`${file}: ${e.message}`); }
   }
-  // Owned by the Website (WEBSITE_CONTRACT.md section 6); only the columns the App reads.
-  await pg.exec(`CREATE TABLE IF NOT EXISTS inquiries (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), created_at timestamptz DEFAULT now(),
-      updated_at timestamptz DEFAULT now(), source text, customer_name text, phone text, email text, state text, preferred_size text, note text, status text DEFAULT 'new');
-    CREATE TABLE IF NOT EXISTS inquiry_items (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), inquiry_id uuid REFERENCES inquiries(id), product_id uuid, product_slug text,
-      product_sku text, product_name text, requested_size text, price_snapshot integer, regular_price_snapshot integer, discount_percent_snapshot integer,
-      sale_id_snapshot uuid, sale_name_snapshot text, sort_order integer, created_at timestamptz DEFAULT now());`);
+  await pg.exec(WEBSITE_TABLES);
 
   const files = new Map(), calls = [];
   // intercept: ({ api, method, table, body }) => message to fail that request with, { lost: message } to do the work
@@ -43,10 +39,10 @@ export async function startApp() {
       if (['select', 'columns', 'on_conflict'].includes(k)) continue;
       if (k === 'limit') { limit = ' LIMIT ' + Number(v); continue; }
       if (k === 'order') { order = ' ORDER BY ' + v.split(',').map(o => { const [c, d] = o.split('.'); return ident(c) + (d === 'desc' ? ' DESC' : ' ASC'); }).join(','); continue; }
-      const [, op, value] = v.match(/^(eq|neq|in|is|gte|lte|like)\.(.*)$/s) || [];
+      const [, op, value] = v.match(/^(eq|neq|in|is|gte|lte|like|not\.like)\.(.*)$/s) || [];
       if (op === 'in') where.push(`${ident(k)}::text = ANY(${bind(value.slice(1, -1).split(',').map(s => s.replace(/^"|"$/g, '')))})`);
       else if (op === 'is') where.push(`${ident(k)} IS ${value === 'null' ? 'NULL' : value === 'true' ? 'TRUE' : 'FALSE'}`);
-      else if (op) where.push(`${ident(k)} ${{ eq: '=', neq: '<>', gte: '>=', lte: '<=', like: 'LIKE' }[op]} ${bind(value)}`);
+      else if (op) where.push(`${ident(k)} ${{ eq: '=', neq: '<>', gte: '>=', lte: '<=', like: 'LIKE', 'not.like': 'NOT LIKE' }[op]} ${bind(value)}`);
       else throw new Error(`Unsupported filter ${k}=${v}`);
     }
     const cond = where.length ? ' WHERE ' + where.join(' AND ') : '';
@@ -113,15 +109,15 @@ export async function startApp() {
   app.origin = `http://127.0.0.1:${server.address().port}`;
   Object.assign(process.env, { SUPABASE_URL: app.origin, SUPABASE_SERVICE_KEY: 'test-only', MERAKI_ADMIN_PIN: PIN });
   app.sql = async (q, p) => (await pg.query(q, p)).rows;
-  app.db = async body => { const r = await fetch(app.origin + '/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-meraki-pin': PIN }, body: JSON.stringify(body) }); return r.json(); };
+  app.db = async body => { const r = await fetch(app.origin + '/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-meraki-pin': deviceToken() }, body: JSON.stringify(body) }); return r.json(); };
   app.stop = async () => { server.closeAllConnections(); server.close(); await pg.close(); };
   return app;
 }
 
 // A phone-sized page, already unlocked. Fonts and other outside requests are refused.
-export async function openApp(browser, app, path = '/') {
+export async function openApp(browser, app, path = '/', remembered = deviceToken()) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await context.addInitScript(pin => { localStorage.setItem('meraki_admin_pin', pin); localStorage.setItem('meraki_admin_unlocked', 'true'); }, app.pin);
+  await context.addInitScript(pin => { localStorage.setItem('meraki_admin_pin', pin); localStorage.setItem('meraki_admin_unlocked', 'true'); }, remembered);
   await context.route(u => u.origin !== app.origin && u.protocol.startsWith('http'), r => r.abort());
   const page = await context.newPage();
   page.errors = []; page.on('pageerror', e => page.errors.push(e.message));

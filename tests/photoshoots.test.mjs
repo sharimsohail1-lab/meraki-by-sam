@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm';
 import sharp from 'sharp';
 import { newState, nextTask, shotPrompt, FORMAT } from '../lib/photoshoot-core.mjs';
 import { handlePhotoshoot } from '../lib/photoshoot-service.mjs';
-import { denyAdmin } from '../lib/require-admin.js';
+import { denyAdmin, deviceToken } from '../lib/require-admin.js';
 import { runShoot } from '../scripts/photoshoot-runner.mjs';
 import { imageSet } from '../scripts/photoshoot-provider.mjs';
 import { finalizePhotoshoot } from '../lib/photoshoot-images.mjs';
@@ -14,6 +14,7 @@ import { testDatabase } from './support/photoshoot-db.mjs';
 
 process.env.SUPABASE_URL = 'https://meraki-test.invalid';
 process.env.MERAKI_ADMIN_PIN = 'test-only-pin';
+process.env.SUPABASE_SERVICE_KEY = 'test-only';
 const base = `${process.env.SUPABASE_URL}/storage/v1/object/public/product-images/`;
 let db;
 test.before(async () => { db = await testDatabase(); });
@@ -34,11 +35,12 @@ async function create() {
   const result = await request('create', { id, data:{ references:[reference(id),reference(id,'back')], notes:'Full sleeve kurta beneath a separate overlay.' } });
   assert.equal(result.status,200); return result.data;
 }
-test('admin gate fails closed and accepts a separately revocable agent key', () => {
-  assert.equal(denyAdmin({ headers:{} }).code,401);
-  assert.equal(denyAdmin({ headers:{'x-meraki-pin':'test-only-pin'} }),null);
+test('admin gate fails closed and accepts a separately revocable agent key', async () => {
+  assert.equal((await denyAdmin({ headers:{} })).code,401);
+  assert.equal(await denyAdmin({ headers:{'x-meraki-pin':deviceToken()} }),null);
   process.env.MERAKI_AGENT_KEY='test-agent';
-  assert.equal(denyAdmin({ headers:{'x-meraki-agent-key':'test-agent'} }),null);
+  assert.equal(await denyAdmin({ headers:{'x-meraki-agent-key':'test-agent'} }),null);
+  assert.equal((await denyAdmin({ headers:{'x-meraki-agent-key':'test-agent'} },{ agent:false })).code,401);
   delete process.env.MERAKI_AGENT_KEY;
 });
 test('Safari staging converts references to WebP and rejects wrong-ratio returns before writing', async () => {

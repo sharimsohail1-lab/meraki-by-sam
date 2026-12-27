@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright';
-import { PIN, startApp } from './support/meraki.mjs';
+import { startApp } from './support/meraki.mjs';
+import { deviceToken } from '../lib/require-admin.js';
 
 // The real page, API and schema together. Each test acts as Saima would, then reads the database.
 let app, browser;
@@ -34,7 +35,7 @@ async function open(t) {
   page.on('dialog', d => d.accept());
   await page.clock.setFixedTime(NOW);
   await page.route(url => url.origin !== app.origin && url.protocol.startsWith('http'), route => route.abort());
-  await page.addInitScript(pin => { localStorage.setItem('meraki_admin_unlocked', 'true'); localStorage.setItem('meraki_admin_pin', pin); }, PIN);
+  await page.addInitScript(pin => { localStorage.setItem('meraki_admin_unlocked', 'true'); localStorage.setItem('meraki_admin_pin', pin); }, deviceToken());
   page.start = async () => { await page.goto(app.origin); await page.waitForFunction(() => window._appBootState?.loaded); };
   page.product = async id => { await page.evaluate(i => openProductDetail(i), id); await page.locator('#saveProductEditsBtn').waitFor({ state: 'visible' }); };
   page.website = async id => { await page.product(id); if (!await page.locator('#websiteContent').isVisible()) await page.locator('#websiteSummary').click(); };

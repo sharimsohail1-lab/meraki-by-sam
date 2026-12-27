@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { restDatabase, REST_ORIGIN } from './support/rest-db.mjs';
+import { deviceToken } from '../lib/require-admin.js';
 
 // What the App says it saved is what the Website reads. The real page saves through the real
 // api/db.js into embedded PostgreSQL. With WEBSITE_REPO set to a Website checkout, that repo's
@@ -30,7 +31,7 @@ const call = (handler, req) => new Promise((resolve, reject) => {
   Promise.resolve(handler({ headers: {}, query: {}, ...req }, res)).catch(reject);
 });
 const site = process.env.WEBSITE_REPO && createRequire(pathToFileURL(process.env.WEBSITE_REPO + '/'));
-const siteReads = async name => (await call(site(`./api/${name}.js`), { method: 'GET' })).body;
+const siteReads = async name => { const read = site(`./api/${name}.js`); read.forget?.(); return (await call(read, { method: 'GET' })).body; };
 const row = async (sql, ...args) => (await pg.query(sql, args)).rows[0];
 
 const piece = async (name, extra = {}) => (await row(
@@ -60,7 +61,7 @@ try {
     if (url.pathname !== '/api/db') return route.fulfill({ json: { data: [] } });
     const body = route.request().postDataJSON();
     if (failMembershipDelete && body.table === 'product_collections' && body.action === 'delete') return route.fulfill({ status: 500, json: { error: 'Network' } });
-    const { code, body: json } = await call(appDb, { method: 'POST', body, headers: { 'x-meraki-pin': 'test-only-pin' } });
+    const { code, body: json } = await call(appDb, { method: 'POST', body, headers: { 'x-meraki-pin': deviceToken() } });
     return route.fulfill({ status: code, json });
   });
   // A fresh start each time: what counts is what is left after the App is closed and opened again.
