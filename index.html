@@ -609,10 +609,10 @@ textarea.field-input { min-height: 70px; resize: vertical; }
           <button id="intakeAmendBtn" onclick="openAmendAnalysisSheet('intake')" style="background:none;border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--burgundy);cursor:pointer;padding:6px 14px;width:100%;margin-top:8px;margin-bottom:2px"><i class="ti ti-edit" style="font-size:12px"></i> Amend AI analysis</button>
           <div class="card" style="margin-top:14px">
             <div class="field-label" id="t-priceLabel">Price (USD)</div>
-            <input type="number" id="priceInput" class="field-input" placeholder="e.g. 150">
+            <input type="number" id="priceInput" class="field-input" min="0" placeholder="e.g. 150">
             <div class="field-label" style="margin-top:12px" id="t-costLabel">Your Cost (Optional)</div>
             <div style="display:flex;gap:6px;align-items:center">
-              <input type="number" id="costInput" class="field-input" placeholder="e.g. 80" style="flex:1;margin-bottom:0">
+              <input type="number" id="costInput" class="field-input" min="0" placeholder="e.g. 80" style="flex:1;margin-bottom:0">
               <div class="tab-pills" style="margin:0;flex-shrink:0">
                 <button class="tab-pill active" id="costUsdBtn" onclick="setCostCurrency('usd',this)" style="padding:6px 10px;font-size:11px">USD</button>
                 <button class="tab-pill" id="costPkrBtn" onclick="setCostCurrency('pkr',this)" style="padding:6px 10px;font-size:11px">PKR</button>
@@ -1268,7 +1268,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
         <button onclick="openMarkAllSoldConfirm()" style="background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--muted);cursor:pointer;padding:5px 12px">Mark All Sold Out</button>
       </div>
       <div class="field-label">Price</div>
-      <input type="number" id="detailPriceInput" class="field-input" placeholder="USD" style="margin-bottom:10px">
+      <input type="number" id="detailPriceInput" class="field-input" min="0" placeholder="USD" style="margin-bottom:10px">
       <!-- Read-only. The sale price is owned by the campaign, so it is shown here
            and changed there — editing it in two places is how they drift apart. -->
       <div id="detailSaleCard" style="display:none;margin:0 0 10px"></div>
@@ -2435,12 +2435,13 @@ const T = {
 };
 
 // ─── CORE UTILITIES ───────────────────────────────────────────────────────────
-async function db(action, table, { id, data, filter, columns } = {}) {
+async function db(action, table, { id, data, filter, columns, expect } = {}) {
   const body = { action, table };
   if (id) body.id = id;
   if (data) body.data = data;
   if (filter) body.filter = JSON.stringify(filter);
   if (columns) body.columns = columns;
+  if (expect) body.expect = expect;
   if (action === 'select' && _sharedReads) {
     return new Promise((resolve, reject) => _sharedReads.push({ body, resolve, reject }));
   }
@@ -2481,6 +2482,25 @@ function dbTogether(fn) {
   }).catch(e => reads.forEach(r => r.reject(e)));
   return out;
 }
+
+// Changes the stock of one row, starting from what the database holds now. The write only goes
+// through if no other phone changed the stock in between; otherwise build() runs again on the
+// new count. build(row) answers what to write, or null to leave it. Answers { fresh, update }.
+async function changeStock(table, id, columns, build) {
+  for (let tries = 1; ; tries++) {
+    const fresh = (await db('select', table, { filter: { id }, columns }))?.[0];
+    const update = build(fresh);
+    if (!update) return null;
+    try {
+      await db('update', table, { id, data: update, expect: { size_inventory: fresh.size_inventory ?? null } });
+      return { fresh, update };
+    } catch (e) { if (e.code !== 'STOCK_CHANGED' || tries >= 5) throw e; }
+  }
+}
+
+// True when a price or cost box holds a number below zero.
+const _belowZero = id => parseFloat(document.getElementById(id)?.value) < 0;
+const BELOW_ZERO = 'A price or cost cannot be less than 0.';
 
 // ─── CARD IMAGES ──────────────────────────────────────────────────────────────
 // There is no lazy per-card image fetch any more. product_images rows carry URLs
@@ -5266,7 +5286,7 @@ function _saleInquiryCard(d) {
 // and this piece's rule. Returns null when the piece is not covered at all.
 function saleResolveParticipant(sale, product, rule) {
   const mode = SALE_MODES.includes(rule?.pricing_mode) ? rule.pricing_mode : 'default';
-  const regular = Math.trunc(Number(product?.price) || 0);
+  const regular = Math.max(0, Math.trunc(Number(product?.price) || 0));
   let percent = 0, salePrice = 0;
   if (mode === 'percent') {
     percent = Math.max(0, Math.trunc(Number(rule.discount_percent) || 0));
@@ -10341,7 +10361,7 @@ function _websiteSummaryText(p) {
   return 'Draft · Not published';
 }
 
-function renderWebsiteSection(p) {
+function renderWebsiteSection(p, keepNote = false) {
   if (!document.getElementById('websiteContent')) return;
   const status = websiteStatus(p);
 
@@ -10386,7 +10406,7 @@ function renderWebsiteSection(p) {
   // Fulfilment note. Only repopulated when Saima is not mid-edit, so a render
   // triggered by another save cannot wipe what she is typing.
   const fulfilInput = document.getElementById('websiteFulfilInput');
-  if (fulfilInput && document.activeElement !== fulfilInput) {
+  if (fulfilInput && document.activeElement !== fulfilInput && !keepNote) {
     fulfilInput.value = p.fulfillment_note || '';
     const fb = document.getElementById('websiteFulfilSaveBtn');
     if (fb) fb.style.display = 'none';
@@ -11728,6 +11748,7 @@ let _intakeSaveInProgress = false;
 async function saveProduct() {
   if (!currentAnalysis) return;
   if (_intakeSaveInProgress) return;   // ignore repeat taps while a save is running
+  if (_belowZero('priceInput') || _belowZero('costInput')) { showToast(BELOW_ZERO); return; }
   _doSaveProduct();
 }
 
@@ -14554,6 +14575,13 @@ function _commitProductChange(id, data) {
   return open;
 }
 
+// After stock or status changed on the open piece. What the website says follows both. A
+// fulfilment note she typed but has not saved stays in its box.
+function _paintStockStatus(status) {
+  _paintStatusButtons(status);
+  renderWebsiteSection(currentProduct, document.getElementById('websiteFulfilSaveBtn')?.style.display === 'block');
+}
+
 function _paintStatusButtons(status) {
   ['available','reserved','sold'].forEach(s => {
     document.getElementById({available:'statusBtnAvail',reserved:'statusBtnRes',sold:'statusBtnSold'}[s]).className = 'status-btn' + (status === s ? ' active-' + s : '');
@@ -14578,8 +14606,7 @@ async function updateProductStatus(status) {
     }
     await db('update', 'products', { id, data: update });
     if (_commitProductChange(id, update)) {
-      _paintStatusButtons(status);
-      renderWebsiteSection(currentProduct); // with no sizes recorded, the status decides what the website says
+      _paintStockStatus(status);
       if ('reserved_for' in update && window._detailOrigSnapshot) window._detailOrigSnapshot.reserved_for = update.reserved_for;
     }
     renderInventory();
@@ -14678,25 +14705,25 @@ async function _markSizeAsSold(size, qty) {
   try {
     // Counted down from the stock in the database, not from this screen: another
     // phone may have sold some since the piece was loaded.
-    const fresh = (await db('select', 'products', { filter: { id }, columns: 'id,status,sold_at,size_inventory' }))?.[0];
-    if (!fresh) throw new Error('This piece no longer exists.');
-    const inv = normalizeSizeInventory(getSizeInventory(fresh));
-    if (_safeSizeQty(inv[size]) < qty) {
-      if (_commitProductChange(id, fresh)) { initDetailSizeSteppers(currentProduct); _paintStatusButtons(fresh.status); }
-      renderInventory();
-      showToast(`Only ${_safeSizeQty(inv[size])} left in size ${size}. Nothing was changed.`, 5000);
-      return;
-    }
-    inv[size] = _safeSizeQty(inv[size]) - qty;
-    const newStatus = deriveStatusFromInventory(fresh, inv);
+    let inv;
+    const sold = await changeStock('products', id, 'id,status,sold_at,size_inventory', fresh => {
+      if (!fresh) throw new Error('This piece no longer exists.');
+      inv = normalizeSizeInventory(getSizeInventory(fresh));
+      const left = _safeSizeQty(inv[size]);
+      if (left < qty) {
+        if (_commitProductChange(id, fresh)) { initDetailSizeSteppers(currentProduct); _paintStockStatus(fresh.status); }
+        renderInventory();
+        showToast(left ? `Only ${left} left in size ${size}. Nothing was changed.` : `Size ${size} is sold out. Nothing was changed.`, 5000);
+        return null;
+      }
+      inv[size] = left - qty;
+      const status = deriveStatusFromInventory(fresh, inv);
+      return { size_inventory: JSON.stringify(inv), status,
+        sold_at: status === 'sold' ? new Date().toISOString() : (status === 'available' ? null : fresh.sold_at) };
+    });
+    if (!sold) return;
     const total = orderedSizeKeys(inv).reduce((sum, s) => sum + _safeSizeQty(inv[s]), 0);
-    const update = {
-      size_inventory: JSON.stringify(inv),
-      status: newStatus,
-      sold_at: newStatus === 'sold' ? new Date().toISOString() : (newStatus === 'available' ? null : fresh.sold_at)
-    };
-    await db('update', 'products', { id, data: update });
-    if (_commitProductChange(id, update)) { initDetailSizeSteppers(currentProduct); _paintStatusButtons(newStatus); }
+    if (_commitProductChange(id, sold.update)) { initDetailSizeSteppers(currentProduct); _paintStockStatus(sold.update.status); }
     renderInventory();
     _invalidateMktPreview();
     showToast(total === 0 ? 'Inventory updated — item marked Sold Out' : `Inventory updated · ${total} remaining`);
@@ -14754,7 +14781,7 @@ async function _confirmMarkAllSold(btn) {
   };
   try {
     await db('update', 'products', { id, data: update });
-    if (_commitProductChange(id, update)) { initDetailSizeSteppers(currentProduct); _paintStatusButtons('sold'); }
+    if (_commitProductChange(id, update)) { initDetailSizeSteppers(currentProduct); _paintStockStatus('sold'); }
     renderInventory();
     _invalidateMktPreview();
     showToast('All inventory cleared — marked Sold Out');
@@ -14847,10 +14874,11 @@ async function saveProductEdits(opts) {
 
   // An empty price cannot be stored, so saying "saved" would leave the old price
   // live. A silent save (before marking sold) keeps the old one and carries on.
-  if (!(price > 0) && product.price && !silent) {
+  const negative = _belowZero('detailPriceInput');
+  if ((negative || (!(price > 0) && product.price)) && !silent) {
     _saveInProgress = false;
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Changes'; }
-    showToast('Enter a price. To take the piece off the website, use Hide instead.', 5000);
+    showToast(negative ? BELOW_ZERO : 'Enter a price. To take the piece off the website, use Hide instead.', 5000);
     return;
   }
 
@@ -14872,10 +14900,10 @@ async function saveProductEdits(opts) {
   let sentSizes = {}, waiting = false;
 
   try {
-    if (_writeSizes) {
-      // Only the sizes tapped here go on top of the stock in the database, as in
-      // _saveExhProductSizes: another phone may have sold from the others.
-      const fresh = (await db('select', 'products', { filter: { id: product.id }, columns: 'id,status,sold_at,size_inventory' }))?.[0];
+    // Only the sizes tapped here go on top of the stock in the database, as in
+    // _saveExhProductSizes: another phone may have sold from the others.
+    if (_writeSizes) await changeStock('products', product.id, 'id,status,sold_at,size_inventory', fresh => {
+      waiting = false;
       if (!fresh) throw new Error('This piece no longer exists.');
       let sizes = sentSizes = detailSizeState;
       if (!hasLegacySizeKeys(fresh)) {
@@ -14887,7 +14915,7 @@ async function saveProductEdits(opts) {
         if (clash.length) {
           if (_commitProductChange(product.id, fresh) && window._sizeStates['detailSizeGrid'] === gridAtSave) {
             _redrawDetailSizes(currentProduct, pick(changed.filter(s => !clash.includes(s))));
-            _paintStatusButtons(fresh.status);
+            _paintStockStatus(fresh.status);
           }
           renderInventory();
           throw new Error(`the stock had changed (${clash.map(s => `${s} is now ${_safeSizeQty(now[s])}`).join(', ')}). The new count is on screen. Check it and save again.`);
@@ -14898,11 +14926,16 @@ async function saveProductEdits(opts) {
       }
       _payload.size_inventory = JSON.stringify(sizes);
       _payload.status = deriveStatusFromInventory(fresh, sizes);
+      delete _payload.sold_at; // from an earlier try
       if (_payload.status === 'sold' && fresh.status !== 'sold') _payload.sold_at = new Date().toISOString();
       if (_payload.status === 'available' && fresh.status === 'sold') _payload.sold_at = null;
+      waiting = true;
+      return _payload;
+    });
+    else if (Object.keys(_payload).length) {
+      waiting = true;
+      await db('update', 'products', { id: product.id, data: _payload });
     }
-    waiting = true;
-    if (Object.keys(_payload).length) await db('update', 'products', { id: product.id, data: _payload });
     waiting = false;
     _unsureSaves.delete(product.id);
     const stillOpen = _commitProductChange(product.id, _payload);
@@ -19077,7 +19110,7 @@ async function _backfillExhSizes() {
   await Promise.all(toUpdate.map(async item => {
     const merged = { ...Object.fromEntries(EXH_SIZES.map(s => [s, 0])), ...(item.size_inventory || {}) };
     try {
-      await db('update', 'exh_items', { id: item.id, data: { size_inventory: merged, updated_at: new Date().toISOString() } });
+      await db('update', 'exh_items', { id: item.id, data: { size_inventory: merged, updated_at: new Date().toISOString() }, expect: { size_inventory: item.size_inventory ?? null } });
       const idx = exhItems.findIndex(i => i.id === item.id);
       if (idx >= 0) exhItems[idx] = { ...exhItems[idx], size_inventory: merged };
     } catch(e) {
@@ -19740,34 +19773,35 @@ async function _saveExhProductSizes() {
   btn.disabled = true;
   btn.innerHTML = '<i class="ti ti-loader-2"></i> Saving…';
   try {
-    const rows = await db('select', 'products', { filter: { id: productId }, columns: EXH_PRODUCT_COLS });
-    const fresh = rows?.[0];
-    if (!fresh) throw new Error('Product not found');
-    _mergeExhProductRows([fresh]);
-    _renderExhContent();
-    if (hasLegacySizeKeys(fresh)) {
-      showToast('This product now uses the old letter sizes. Nothing was saved — open the full product instead.', 6000);
-      return;
-    }
-    const freshInv = getSizeInventory(fresh) || {};
-    const conflicts = changed.filter(s => _safeSizeQty(freshInv[s]) !== opened[s]);
-    if (conflicts.length) {
-      const now = conflicts.map(s => `${s} is now ${_safeSizeQty(freshInv[s])}`).join(', ');
-      showToast(`Stock changed while you were editing (${now}). Nothing was saved — close and reopen to see the latest.`, 7000);
-      return;
-    }
+    const wanted = Object.fromEntries(changed.map(s => [s, _safeSizeQty(_exhAddSizes[s])]));
+    let newInv;
+    const saved = await changeStock('products', productId, EXH_PRODUCT_COLS, fresh => {
+      if (!fresh) throw new Error('Product not found');
+      _mergeExhProductRows([fresh]);
+      _renderExhContent();
+      if (hasLegacySizeKeys(fresh)) {
+        showToast('This product now uses the old letter sizes. Nothing was saved — open the full product instead.', 6000);
+        return null;
+      }
+      const freshInv = getSizeInventory(fresh) || {};
+      const conflicts = changed.filter(s => _safeSizeQty(freshInv[s]) !== opened[s]);
+      if (conflicts.length) {
+        const now = conflicts.map(s => `${s} is now ${_safeSizeQty(freshInv[s])}`).join(', ');
+        showToast(`Stock changed while you were editing (${now}). Nothing was saved — close and reopen to see the latest.`, 7000);
+        return null;
+      }
 
-    const newInv = normalizeSizeInventory(freshInv);
-    changed.forEach(s => { newInv[s] = _safeSizeQty(_exhAddSizes[s]); });
-    // Same status rule and payload shape as Product Detail's saveProductEdits.
-    const status = deriveStatusFromInventory(fresh, newInv);
-    let sold_at = fresh.sold_at;
-    if (status === 'sold' && fresh.status !== 'sold') sold_at = new Date().toISOString();
-    if (status === 'available' && fresh.status === 'sold') sold_at = null;
-    const update = { size_inventory: JSON.stringify(newInv), status, sold_at };
-    await db('update', 'products', { id: productId, data: update });
+      newInv = { ...normalizeSizeInventory(freshInv), ...wanted };
+      // Same status rule and payload shape as Product Detail's saveProductEdits.
+      const status = deriveStatusFromInventory(fresh, newInv);
+      let sold_at = fresh.sold_at;
+      if (status === 'sold' && fresh.status !== 'sold') sold_at = new Date().toISOString();
+      if (status === 'available' && fresh.status === 'sold') sold_at = null;
+      return { size_inventory: JSON.stringify(newInv), status, sold_at };
+    });
+    if (!saved) return;
 
-    _mergeExhProductRows([{ ...fresh, ...update }]);
+    _mergeExhProductRows([{ ...saved.fresh, ...saved.update }]);
     closeSheet('addExhItemSheet');
     _renderExhContent();
     renderInventory();
@@ -19840,6 +19874,7 @@ async function saveExhItem() {
   if (_exhEditMode === 'product') return _saveExhProductSizes();
   const name = document.getElementById('exhItemNameInput').value.trim();
   if (!name) { showToast('Item name is required'); return; }
+  if (_belowZero('exhItemPriceInput') || _belowZero('exhItemCostInput')) { showToast(BELOW_ZERO); return; }
   const btn = document.getElementById('saveExhItemBtn');
   btn.disabled = true;
   const defaultLabel = btn.innerHTML;
@@ -19863,9 +19898,12 @@ async function saveExhItem() {
       const qty = v => Number(v) || 0;
       const changed = Object.keys(_exhAddSizes).filter(s => qty(_exhAddSizes[s]) !== qty(opened[s]) || s in _exhUnsureSizes);
       const pick = keys => Object.fromEntries(keys.map(s => [s, _exhAddSizes[s]]));
+      let expect;
       if (!changed.length) delete data.size_inventory;
       else {
-        const now = (await db('select', 'exh_items', { filter: { id: editId }, columns: 'id,size_inventory' }))?.[0]?.size_inventory || {};
+        const stored = (await db('select', 'exh_items', { filter: { id: editId }, columns: 'id,size_inventory' }))?.[0]?.size_inventory ?? null;
+        const now = stored || {};
+        expect = { size_inventory: stored };
         const clash = changed.filter(s => ![qty(opened[s]), qty(_exhAddSizes[s]), _exhUnsureSizes[s]].includes(qty(now[s])));
         if (clash.length) {
           const at = exhItems.findIndex(i => i.id === editId);
@@ -19881,8 +19919,8 @@ async function saveExhItem() {
         data.size_inventory = { ..._exhAddSizes, ...now, ...pick(changed) };
       }
       const sent = data.size_inventory ? pick(changed) : {};
-      try { await db('update', 'exh_items', { id: editId, data }); }
-      catch (e) { if (_exhItem?.id === editId) _exhUnsureSizes = { ..._exhUnsureSizes, ...sent }; throw e; }
+      try { await db('update', 'exh_items', { id: editId, data, expect }); }
+      catch (e) { if (_exhItem?.id === editId && e.code !== 'STOCK_CHANGED') _exhUnsureSizes = { ..._exhUnsureSizes, ...sent }; throw e; }
       // Update photo cache if photo changed; strip from row
       if (data.photo) { _exhPhotoCache[editId] = data.photo; }
       const { photo: _p, ...dataWithoutPhoto } = data;
@@ -20235,19 +20273,20 @@ async function _confirmVoidExhSale(saleId) {
       showToast('This sale was already voided');
       return;
     }
-    const item = (await db('select', 'exh_items', { filter: { id: sale.item_id }, columns: 'id,size_inventory' }))?.[0];
-    const setStock = size_inventory => db('update', 'exh_items', { id: item.id, data: { size_inventory, updated_at: new Date().toISOString() } });
-    if (item) {
-      const oldInv = item.size_inventory || {};
-      const newInv = { ...oldInv, [sale.size]: (Number(oldInv[sale.size]) || 0) + (Number(sale.quantity) || 1) };
-      await setStock(newInv);
+    const addStock = qty => changeStock('exh_items', sale.item_id, 'id,size_inventory', item => item && {
+      size_inventory: { ...item.size_inventory, [sale.size]: Math.max(0, (Number(item.size_inventory?.[sale.size]) || 0) + qty) },
+      updated_at: new Date().toISOString(),
+    });
+    const qty = Number(sale.quantity) || 1;
+    const returned = await addStock(qty);
+    if (returned) {
       try { await db('update', 'exh_sales', { id: saleId, data: { voided: true } }); }
       catch (e) {
-        await setStock(oldInv).catch(re => console.warn('[EXH VOID] stock rollback failed', re.message));
+        await addStock(-qty).catch(re => console.warn('[EXH VOID] stock rollback failed', re.message));
         throw e;
       }
-      const idx = exhItems.findIndex(i => i.id === item.id);
-      if (idx >= 0) exhItems[idx] = { ...exhItems[idx], size_inventory: newInv };
+      const idx = exhItems.findIndex(i => i.id === sale.item_id);
+      if (idx >= 0) exhItems[idx] = { ...exhItems[idx], size_inventory: returned.update.size_inventory };
     } else {
       await db('update', 'exh_sales', { id: saleId, data: { voided: true } });
     }
@@ -20272,21 +20311,23 @@ async function _voidExhProductSale(sale) {
       showToast('This sale was already voided');
       return;
     }
-    const rows = await db('select', 'products', { filter: { id: sale.product_id }, columns: EXH_PRODUCT_COLS });
-    const fresh = rows?.[0];
-    if (!fresh) throw new Error('Product not found');
-    const inv = getSizeInventory(fresh) || {};
     const qty = Number(sale.quantity) || 1;
-    // Verbatim key, mirroring exhibition-sell-product.js — no size mapping.
-    const newInv = { ...inv, [sale.size]: _safeSizeQty(inv[sale.size]) + qty };
-    const status = deriveStatusFromInventory(fresh, newInv);
-    const update = { size_inventory: JSON.stringify(newInv), status };
-    if (status === 'available' && fresh.status === 'sold') update.sold_at = null;
-    await db('update', 'products', { id: fresh.id, data: update });
+    const addStock = (qty, was) => changeStock('products', sale.product_id, EXH_PRODUCT_COLS, now => {
+      if (!now) throw new Error('Product not found');
+      const inv = getSizeInventory(now) || {};
+      // Verbatim key, mirroring exhibition-sell-product.js — no size mapping.
+      const newInv = { ...inv, [sale.size]: Math.max(0, _safeSizeQty(inv[sale.size]) + qty) };
+      const status = deriveStatusFromInventory(now, newInv);
+      const update = { size_inventory: JSON.stringify(newInv), status };
+      if (status === 'available' && now.status === 'sold') update.sold_at = null;
+      if (status === 'sold' && was) update.sold_at = was.sold_at;
+      return update;
+    });
+    const { fresh, update } = await addStock(qty);
     try {
       await db('update', 'exh_sales', { id: sale.id, data: { voided: true } });
     } catch (e) {
-      await db('update', 'products', { id: fresh.id, data: { size_inventory: JSON.stringify(inv), status: fresh.status } })
+      await addStock(-qty, fresh)
         .catch(re => console.warn('[EXH VOID] stock rollback failed', re.message));
       throw e;
     }

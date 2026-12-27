@@ -80,6 +80,10 @@ project's Supabase database.
   - Join tables need a surrogate `id UUID PRIMARY KEY` plus a `UNIQUE INDEX` on the pair
     (see `product_collections`, `sale_products`).
   - Never use a composite primary key.
+- **Never write `size_inventory` straight from what is on screen.** In the App use `changeStock()`, on the server
+  `changeStock()` in `lib/stock.js`. Both write only if the stock is still what was read (`expect` on an update; 409
+  `STOCK_CHANGED` otherwise), so two phones cannot sell the same piece.
+- Prices, costs and stock counts below zero are refused here (`MONEY_COLUMNS`). List a new money column there.
 - It reaches only the tables in `TABLES`. Add a new table there. Never add `inquiries` or `migrations`.
 - `ALLOWED_COLUMNS_BY_TABLE` validates **select** columns only. Register every new table/column there,
   or selects naming it are rejected. Inserts aren't checked there; Postgres rejects bad columns instead.

@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { denyAdmin } from '../lib/require-admin.js';
+import { changeStock, notEnough, saleProblem } from '../lib/stock.js';
 
 // Atomic exhibition sale logger.
 // Re-fetches current inventory from DB before writing, so stale clients
@@ -19,48 +20,20 @@ export default async function handler(req, res) {
   if (!exhibitionId || !itemId || !size || !quantity || !soldPriceUsd) {
     return res.status(400).json({ error: 'Missing required fields: exhibitionId, itemId, size, quantity, soldPriceUsd' });
   }
-  if (quantity < 1 || !Number.isInteger(quantity)) {
-    return res.status(400).json({ error: 'Quantity must be a positive integer' });
-  }
+  const problem = saleProblem({ quantity, soldPriceUsd });
+  if (problem) return res.status(400).json({ error: problem });
 
   const supabase = createClient(url, key);
 
-  // Fetch fresh inventory from DB — ignores whatever the client thinks is left.
-  const { data: itemRows, error: fetchErr } = await supabase
-    .from('exh_items')
-    .select('*')
-    .eq('id', itemId)
-    .eq('exhibition_id', exhibitionId)
-    .single();
+  // Counted down from the stock in the database, never from what the client thinks is left.
+  const stock = { where: { id: itemId, exhibition_id: exhibitionId }, columns: '*', missing: 'Exhibition item not found' };
+  const withSize = (item, count) => ({ update: { size_inventory: { ...item.size_inventory, [size]: count }, updated_at: new Date().toISOString() } });
 
-  if (fetchErr || !itemRows) {
-    return res.status(404).json({ error: 'Exhibition item not found' });
-  }
-
-  const inv = itemRows.size_inventory || {};
-  const currentStock = Number(inv[size]) || 0;
-
-  if (currentStock < quantity) {
-    return res.status(409).json({
-      error: `Only ${currentStock} left in size ${size}. Refresh inventory and try again.`,
-      currentStock,
-    });
-  }
-
-  // Decrement inventory.
-  const newInv = { ...inv, [size]: currentStock - quantity };
-  const now = new Date().toISOString();
-
-  const { data: updatedItem, error: updateErr } = await supabase
-    .from('exh_items')
-    .update({ size_inventory: newInv, updated_at: now })
-    .eq('id', itemId)
-    .select()
-    .single();
-
-  if (updateErr) {
-    return res.status(500).json({ error: 'Could not update inventory: ' + updateErr.message });
-  }
+  const sold = await changeStock(supabase, 'exh_items', stock, item => {
+    const left = Math.max(0, Number(item.size_inventory?.[size]) || 0);
+    return left < quantity ? { refuse: notEnough(left, size) } : withSize(item, left - quantity);
+  });
+  if (sold.refuse) return res.status(sold.refuse[0]).json(sold.refuse[1]);
 
   // Insert sale record.
   const { data: saleRow, error: saleErr } = await supabase
@@ -79,13 +52,10 @@ export default async function handler(req, res) {
     .single();
 
   if (saleErr) {
-    // Sale insert failed — roll back the inventory decrement so counts stay correct.
-    await supabase
-      .from('exh_items')
-      .update({ size_inventory: inv, updated_at: itemRows.updated_at })
-      .eq('id', itemId);
+    // No sale was recorded, so the pieces go back, onto the stock as it is now.
+    await changeStock(supabase, 'exh_items', stock, item => withSize(item, (Number(item.size_inventory?.[size]) || 0) + quantity));
     return res.status(500).json({ error: 'Could not insert sale: ' + saleErr.message });
   }
 
-  return res.status(200).json({ sale: saleRow, item: updatedItem });
+  return res.status(200).json({ sale: saleRow, item: sold.row });
 }

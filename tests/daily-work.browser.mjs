@@ -381,7 +381,7 @@ test('selling a size counts down from the stock in the database', async () => {
   assert.equal((await sizes(a.id))['38'], 1);
   await app.sql(`UPDATE products SET size_inventory = '{"38":0}', status = 'sold' WHERE id = $1`, [a.id]);
   await page.evaluate(() => _markSizeAsSold('38', 1));
-  await toast('Only 0 left');
+  await toast('Size 38 is sold out');
   assert.equal((await sizes(a.id))['38'], 0);
 });
 
@@ -903,4 +903,97 @@ test('marking a piece with no sizes sold says at once that the website shows it 
   assert.match(await help(), /the website says Sold out\. Customers can still ask/);
   await page.evaluate(() => updateProductStatus('available')); await page.waitForFunction(() => currentProduct.status === 'available');
   assert.doesNotMatch(await help(), /Sold out/);
+});
+
+// Another phone changes the stock after this one has read it and before it writes.
+async function meanwhile(table, act, change) {
+  const h = hold(onDb('update', table));
+  const done = page.evaluate(act.fn, act.arg);
+  await h.seen; await change(); h.release(); await done;
+}
+
+test('the last piece sold on another phone at the same moment is refused here', async () => {
+  const a = await piece('Piece A', { size_inventory: { 38: 1, 40: 3 } });
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  const sell = { fn: s => _markSizeAsSold(s, 1), arg: '38' };
+  await meanwhile('products', sell, () => app.sql(`UPDATE products SET size_inventory = '{"38":0,"40":3}' WHERE id = $1`, [a.id]));
+  await toast('Size 38 is sold out. Nothing was changed.');
+  assert.deepEqual([(await sizes(a.id))['38'], (await sizes(a.id))['40']], [0, 3]);
+  // A sale of another size at the same moment is counted as well.
+  await meanwhile('products', { ...sell, arg: '40' }, () => app.sql(`UPDATE products SET size_inventory = '{"38":0,"40":2}' WHERE id = $1`, [a.id]));
+  await toast('1 remaining');
+  assert.equal((await sizes(a.id))['40'], 1);
+});
+
+test('saving sizes, voiding or opening an exhibition never undoes a sale made at the same moment', async () => {
+  const a = await piece('Piece A', { size_inventory: { 38: 5, 40: 5 } });
+  const { e, item } = await exhibition();
+  await app.sql(`INSERT INTO exh_sales (exhibition_id, item_id, size, quantity, sold_price_usd) VALUES ($1, $2, 'M', 1, 80)`, [e, item]);
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  await page.evaluate(() => { _sizeStep('detailSizeGrid', '38', 1); });
+  await meanwhile('products', { fn: () => saveProductEdits() }, () => app.sql(`UPDATE products SET size_inventory = '{"38":5,"40":4}' WHERE id = $1`, [a.id]));
+  assert.deepEqual([(await sizes(a.id))['38'], (await sizes(a.id))['40']], [6, 4]);
+  await page.evaluate(() => closeProductDetail());
+
+  const soldElsewhere = n => () => app.sql(`UPDATE exh_items SET size_inventory = size_inventory || $2::jsonb WHERE id = $1`, [item, JSON.stringify({ M: n })]);
+  await meanwhile('exh_items', { fn: id => openExhTracker(id), arg: e }, soldElsewhere(3)); // the missing sizes are filled in on opening
+  await page.waitForLoadState('networkidle');
+  assert.equal(await stock(item), 3);
+  await page.evaluate(id => openExhTracker(id), e); await page.waitForFunction(() => exhSales.length === 1 && exhItems.length === 1); await page.waitForLoadState('networkidle');
+  await meanwhile('exh_items', { fn: () => _confirmVoidExhSale(exhSales[0].id) }, soldElsewhere(2));
+  await toast('Sale voided');
+  assert.equal(await stock(item), 3);
+  await page.evaluate(id => openEditExhItem(id), item);
+  await page.evaluate(() => exhAddSizeChange('L', 1));
+  await meanwhile('exh_items', { fn: () => saveExhItem() }, soldElsewhere(1));
+  await toast('changed on another phone'); assert.equal(await stock(item), 1);
+  await page.evaluate(() => saveExhItem()); await toast('Item updated');
+  assert.deepEqual([await stock(item), (await one('SELECT size_inventory AS s FROM exh_items')).s.L], [1, 1]);
+
+  await app.sql('INSERT INTO exh_sales (exhibition_id, product_id, size, quantity, sold_price_usd) VALUES ($1, $2, $3, 1, 80)', [e, a.id, '40']);
+  await page.evaluate(id => openExhTracker(id), e); await page.waitForFunction(() => exhSales.length === 1 && exhSales[0].product_id);
+  await meanwhile('products', { fn: () => _confirmVoidExhSale(exhSales[0].id) }, () => app.sql(`UPDATE products SET size_inventory = '{"38":2,"40":4}' WHERE id = $1`, [a.id]));
+  await toast('Sale voided');
+  assert.deepEqual([(await sizes(a.id))['38'], (await sizes(a.id))['40']], [2, 5]);
+});
+
+test('a price below zero is refused on every form', async () => {
+  const a = await piece('Piece A', { price: null }), { e } = await exhibition();
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  await page.fill('#detailPriceInput', '-20'); await page.click('#saveProductEditsBtn'); await toast('cannot be less than 0');
+  assert.equal((await one('SELECT price FROM products')).price, null);
+  await page.evaluate(() => closeProductDetail());
+  await page.evaluate(() => {
+    showScreen('add'); goToStep(3); document.getElementById('toast').textContent = '';
+    currentAnalysis = { name: 'New', sku: null, description: 'A suit', colors: 'red', occasion: 'Eid', category: 'Formal' };
+    document.getElementById('analysisResult').style.display = 'block';
+    document.getElementById('itemNameInput').value = 'New'; document.getElementById('priceInput').value = '-120';
+  });
+  await page.locator('#saveProductBtn').click(); await toast('cannot be less than 0');
+  assert.equal((await one('SELECT count(*)::int AS c FROM products')).c, 1);
+  await page.evaluate(async id => { await openExhTracker(id); document.getElementById('toast').textContent = ''; openEditExhItem(exhItems[0].id); }, e);
+  await page.fill('#exhItemPriceInput', '-1'); await page.evaluate(() => saveExhItem()); await toast('cannot be less than 0');
+  assert.equal(Number((await one('SELECT price_usd AS p FROM exh_items')).p), 80);
+});
+
+test('the Website section says Sold out as soon as the last size sells', async () => {
+  const live = { website_status: 'published', website_availability: 'ready_now' };
+  const a = await piece('Piece A', { size_inventory: { 38: 1 }, ...live }), b = await piece('Piece B', live);
+  page = await openApp(browser, app);
+  const says = () => page.evaluate(() => [document.getElementById('websiteSummary').textContent, document.getElementById('websiteAvailHelp').textContent].map(t => /sold out/i.test(t)));
+  for (const [p, sell] of [[a, () => _markSizeAsSold('38', 1)], [b, () => _confirmMarkAllSold(null)]]) {
+    await openDetail(p.id);
+    assert.deepEqual(await says(), [false, false]);
+    // A note she has typed but not saved is still there afterwards.
+    await page.evaluate(() => { document.getElementById('websiteFulfilInput').value = 'Ships Friday'; _onFulfilInput(); });
+    await page.evaluate(sell);
+    assert.deepEqual(await says(), [true, true], p.name);
+    assert.deepEqual(await page.evaluate(() => [document.getElementById('websiteFulfilInput').value, document.getElementById('websiteFulfilSaveBtn').style.display]), ['Ships Friday', 'block']);
+    await page.evaluate(() => closeProductDetail());
+  }
+  await openDetail(a.id);
+  assert.equal(await page.inputValue('#websiteFulfilInput'), '');
 });
