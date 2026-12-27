@@ -99,8 +99,18 @@ function isSchemaError(msg) {
   return msg && (msg.includes('schema cache') || msg.includes('Could not find'));
 }
 
-function stripNulls(data) {
-  return Object.fromEntries(Object.entries(data).filter(([, v]) => v !== null && v !== undefined));
+// Columns the App empties on purpose. A null for anything else is still dropped, because
+// callers send null for "not filled in" as well as for "remove this". Without this list a
+// removed note or contact detail reported success and stayed on the Website.
+const CLEARABLE_COLUMNS = {
+  products: ['fulfillment_note', 'collection_name', 'notes', 'reserved_for', 'sold_at'],
+  website_settings: ['featured_product_id', 'whatsapp', 'contact_email', 'instagram_url', 'location_label',
+    'made_to_order_lead_time', 'size_service_note', 'inquiry_response_note'],
+  exh_items: ['price_usd', 'cost_pkr', 'notes'],
+};
+
+function stripNulls(data, clearable = []) {
+  return Object.fromEntries(Object.entries(data).filter(([k, v]) => v !== undefined && (v !== null || clearable.includes(k))));
 }
 
 function stripOptionalCols(data) {
@@ -169,7 +179,7 @@ export default async function handler(req, res) {
     }
 
     if (action === 'update') {
-      const payload = stripNulls(data);
+      const payload = stripNulls(data, CLEARABLE_COLUMNS[table]);
       const { data: result, error } = await supabase.from(table).update(payload).eq('id', id).select();
       if (error && isSchemaError(error.message)) {
         console.warn('[db] Schema cache error on update, retrying without optional cols:', error.message);

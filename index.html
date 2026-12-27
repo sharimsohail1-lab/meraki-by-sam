@@ -3914,14 +3914,14 @@ async function seedNewArrivalsIfNeeded() {
 // IS the action. A piece removed by hand stays removed.
 async function noteProductPublished(productId) {
   const id = _homeId(productId);
-  if (!id || !websiteSettings) return false;
-  const cfg = getHomepageConfig();
-  const n = cfg.new_arrivals_selection;
-  if (!n.seeded_at) return false;                 // seeding will pick it up
-  if (n.excluded_ids.includes(id)) return false;  // removed by hand, stays removed
-  if (n.included_ids.includes(id)) return false;  // already there
-  await saveHomepageConfig('new_arrivals_selection', { included_ids: n.included_ids.concat(id) });
-  return true;
+  if (!id) return false;
+  const saved = await saveHomepageConfig('new_arrivals_selection', n => {
+    if (!n.seeded_at) return null;                 // seeding will pick it up
+    if (n.excluded_ids.includes(id)) return null;  // removed by hand, stays removed
+    if (n.included_ids.includes(id)) return null;  // already there
+    return { included_ids: n.included_ids.concat(id) };
+  });
+  return !!saved;
 }
 
 // Add an older piece back by hand. Clears any exclusion, since choosing it is a
@@ -3929,11 +3929,10 @@ async function noteProductPublished(productId) {
 async function includeNewArrival(productId) {
   const id = _homeId(productId);
   if (!id) return;
-  const n = getHomepageConfig().new_arrivals_selection;
-  await saveHomepageConfig('new_arrivals_selection', {
+  await saveHomepageConfig('new_arrivals_selection', n => ({
     included_ids: n.included_ids.includes(id) ? n.included_ids : n.included_ids.concat(id),
     excluded_ids: n.excluded_ids.filter(x => x !== id),
-  });
+  }));
   renderStorefrontHome();
 }
 
@@ -3942,12 +3941,13 @@ async function includeNewArrival(productId) {
 async function excludeNewArrival(productId) {
   const id = _homeId(productId);
   if (!id) return;
-  const n = getHomepageConfig().new_arrivals_selection;
-  await saveHomepageConfig('new_arrivals_selection', {
-    included_ids: n.included_ids.filter(x => x !== id),
-    excluded_ids: n.excluded_ids.includes(id) ? n.excluded_ids : n.excluded_ids.concat(id),
-  });
-  renderStorefrontHome();
+  try {
+    await saveHomepageConfig('new_arrivals_selection', n => ({
+      included_ids: n.included_ids.filter(x => x !== id),
+      excluded_ids: n.excluded_ids.includes(id) ? n.excluded_ids : n.excluded_ids.concat(id),
+    }));
+    renderStorefrontHome();
+  } catch (e) { showToast('Could not remove: ' + e.message); }
 }
 
 // ── The one-time pass over everything already in stock ──────────────────────
@@ -5263,7 +5263,8 @@ function saleParticipants(s) {
 //
 //   1. scope specificity   products beats collections beats sitewide
 //   2. priority, highest   left at 0 everywhere, this changes nothing
-//   3. lowest final price  the deterministic tiebreak
+//   3. lowest final price
+//   4. lowest sale id      not a rule, only so the App and Website pick the same one
 //
 // Specificity first because it reads as intent: a campaign aimed at named
 // pieces is a more deliberate statement than one aimed at the whole site.
@@ -5282,7 +5283,8 @@ function resolveProductSale(p, today = businessToday()) {
   offers.sort((a, b) =>
     (_SALE_SPECIFICITY[b.scopeType] || 0) - (_SALE_SPECIFICITY[a.scopeType] || 0) ||
     b.priority - a.priority ||
-    a.salePrice - b.salePrice);
+    a.salePrice - b.salePrice ||
+    (a.saleCampaignId < b.saleCampaignId ? -1 : 1));
   return offers[0];
 }
 
@@ -7521,15 +7523,19 @@ async function ensureCollection(name) {
 //
 // `visibility` is an optional { name: boolean } map for memberships whose
 // exposure is being changed in the same save. Anything absent keeps what it has.
+//
+// Throws once everything has been tried if the Website's record could not be fully
+// updated. The next save of the piece reconciles it again.
 async function saveProductCollections(product, names, visibility = {}) {
   if (!product?.id) return;
+  let failed = false;
   const wanted = [...new Set((names || []).map(n => String(n || '').trim()).filter(Boolean))];
 
   // Every wanted collection needs a record before a membership can point at it.
   for (const n of wanted) await ensureCollection(n);
 
   const wantedIds = new Map();
-  wanted.forEach(n => { const c = collectionByName(n); if (c) wantedIds.set(c.id, n); });
+  wanted.forEach(n => { const c = collectionByName(n); if (c) wantedIds.set(c.id, n); else failed = true; });
 
   const current = productCollections.filter(m => m.product_id === product.id);
 
@@ -7539,7 +7545,7 @@ async function saveProductCollections(product, names, visibility = {}) {
       try {
         await db('delete', 'product_collections', { id: m.id });
         productCollections = productCollections.filter(x => x.id !== m.id);
-      } catch (e) { console.warn('[collections] could not remove membership', e.message); }
+      } catch (e) { failed = true; console.warn('[collections] could not remove membership', e.message); }
     }
   }
 
@@ -7558,7 +7564,7 @@ async function saveProductCollections(product, names, visibility = {}) {
         if (rows?.[0]) productCollections.push(rows[0]);
       } catch (e) {
         // The unique index rejected a duplicate — the membership already exists.
-        if (e?.code !== '23505') console.warn('[collections] could not add membership', e.message);
+        if (e?.code !== '23505') { failed = true; console.warn('[collections] could not add membership', e.message); }
       }
     } else if ((existing.show_on_website !== false) !== desired) {
       try {
@@ -7566,7 +7572,7 @@ async function saveProductCollections(product, names, visibility = {}) {
           id: existing.id, data: { show_on_website: desired, updated_at: new Date().toISOString() },
         });
         existing.show_on_website = desired;
-      } catch (e) { console.warn('[collections] could not update membership', e.message); }
+      } catch (e) { failed = true; console.warn('[collections] could not update membership', e.message); }
     }
   }
 
@@ -7583,6 +7589,8 @@ async function saveProductCollections(product, names, visibility = {}) {
       .map(m => (collections.find(c => c.id === m.collection_id) || {}).name).filter(Boolean)])];
     await reconcileSalesForCollections(touched);
   } catch (e) { console.warn('[collections] sale reconcile failed', e.message); }
+
+  if (failed) throw new Error(`the website still has the old collections for ${product.name || 'this piece'}. Open it and tap Save Changes to try again.`);
 }
 
 // Renders the per-collection website toggles for one product.
@@ -7728,17 +7736,21 @@ function _blankWebsiteSettings() {
 
 // Loaded at boot. A missing row is normal on a fresh database and is treated as
 // "everything blank" rather than an error — the row is created on first save.
+async function readWebsiteSettings() {
+  const rows = await db('select', 'website_settings', { columns: WEBSITE_SETTINGS_COLS });
+  // _exists distinguishes "row loaded" from "nothing saved yet", which decides
+  // insert vs update on the first save.
+  websiteSettings = rows?.[0]
+    ? { ..._blankWebsiteSettings(), ...rows[0], _exists: true }
+    : _blankWebsiteSettings();
+}
+
 async function loadWebsiteSettings() {
-  try {
-    const rows = await db('select', 'website_settings', { columns: WEBSITE_SETTINGS_COLS });
-    // _exists distinguishes "row loaded" from "nothing saved yet", which decides
-    // insert vs update on the first save.
-    websiteSettings = rows?.[0]
-      ? { ..._blankWebsiteSettings(), ...rows[0], _exists: true }
-      : _blankWebsiteSettings();
-  } catch (e) {
+  try { await readWebsiteSettings(); }
+  catch (e) {
+    // Left as it was, never blank: blank means "nothing saved yet", and the start-up
+    // seed would then write a new homepage over the one that merely failed to load.
     console.warn('[website] settings unavailable:', e.message);
-    websiteSettings = _blankWebsiteSettings();
   }
   return websiteSettings;
 }
@@ -7972,6 +7984,7 @@ function _wsStatus(msg, colour) {
 // Insert on first save, update thereafter. The row is created lazily so a fresh
 // database needs no seeding.
 async function _persistWebsiteSettings(patch) {
+  if (!websiteSettings) throw new Error('The website settings did not load, so nothing was changed. Close the App, open it and try again.');
   const payload = { ...patch, updated_at: new Date().toISOString() };
   const exists = !!websiteSettings?._exists;
   if (exists) {
@@ -7985,7 +7998,7 @@ async function _persistWebsiteSettings(patch) {
       await db('update', 'website_settings', { id: WEBSITE_SETTINGS_ID, data: payload });
     }
   }
-  websiteSettings = { ...(websiteSettings || _blankWebsiteSettings()), ...patch, _exists: true };
+  websiteSettings = { ...websiteSettings, ...patch, _exists: true };
   return websiteSettings;
 }
 
@@ -8005,7 +8018,9 @@ async function saveWebsiteSettings(btn) {
       errEl.style.display = msg ? 'block' : 'none';
     }
     if (msg) { firstBad = firstBad || f; continue; }
-    patch[f.col] = f.normalize ? f.normalize(raw) : (String(raw || '').trim() || null);
+    // Only what was changed here: an untouched field may be newer on another phone.
+    const value = f.normalize ? f.normalize(raw) : (String(raw || '').trim() || null);
+    if (value !== (websiteSettings?.[f.col] || null)) patch[f.col] = value;
   }
   if (firstBad) {
     _wsStatus('Please check the highlighted fields.', '#8a1f1f');
@@ -8392,11 +8407,9 @@ function normalizeHomepageConfig(raw) {
 
     // The hybrid New Arrivals selection, deliberately NOT inside new_arrivals.
     //
-    // The deployed website hides its New Arrivals section while
-    // homepage_config.new_arrivals is absent, and shows it as soon as that key
-    // exists. The seed runs by itself at boot, so writing into that block would
-    // switch a public section on behind the operator's back. A sibling key is
-    // invisible to the storefront until Website Claude reads it.
+    // new_arrivals holds what the operator chose for the section, this holds what
+    // the app worked out for it, and the seed must not look like the former. The
+    // website reads both: the pieces it shows are included_ids minus excluded_ids.
     //
     //   seeded_at     null until the one-time seed has run, then never again
     //   included_ids  the seed, everything published since, and manual adds
@@ -8519,8 +8532,16 @@ function enabledHomepageSections(cfg = getHomepageConfig()) {
   return cfg.section_order.filter(k => isHomepageSectionEnabled(k, cfg));
 }
 
+// The homepage is one document and is saved whole, so every change is made to a copy
+// read just before saving. From memory, a phone left open would put back whatever has
+// since been changed on another one.
+async function freshHomepageConfig() {
+  await readWebsiteSettings();
+  return getHomepageConfig();
+}
+
 async function saveHomepageSectionOrder(order) {
-  const cfg = getHomepageConfig();
+  const cfg = await freshHomepageConfig();
   const next = normalizeHomepageConfig({ ...cfg, section_order: _normalizeSectionOrder(order) });
   await _persistWebsiteSettings({ homepage_config: _storableHomepageConfig(next) });
   return next;
@@ -8661,17 +8682,14 @@ function validateSectionDraft(section, draft) {
 // of these rather than through the block writer. `campaign` on the config is
 // derived and is never written back on its own.
 
-// COMPATIBILITY MIRROR — audited against the deployed website, not assumed.
+// COMPATIBILITY MIRROR
 //
-// api/site-settings.js on the website's main reads homepage_config.campaign and
-// knows nothing about campaigns[]. Dropping the singular key would take the live
-// hero down the moment this merges, so it is written on every save as a copy of
-// the first campaign, and {show:false} when there are none — which is exactly
-// what tells the storefront to put its default hero back.
+// The website reads campaigns[] and falls back to the singular campaign only
+// when the list is missing. It is still written on every save, as a copy of the
+// first campaign or {show:false} when there are none, for that fallback.
 //
 // campaigns[] stays canonical: the mirror is derived on write and never read
-// back by this app. It comes out once Website Claude ships multi-campaign
-// support, and not before.
+// back by this app. Removing it is a contract change (WEBSITE_CONTRACT.md §5).
 function _storableHomepageConfig(cfg) {
   const { campaign, campaigns, ...rest } = cfg;
   return {
@@ -8702,15 +8720,16 @@ async function hideSaleCampaign(btn) {
 }
 
 async function saveSaleCampaign(patch) {
-  const cfg = getHomepageConfig();
+  const cfg = await freshHomepageConfig();
   const next = normalizeHomepageConfig({ ...cfg, sale_campaign: { ...cfg.sale_campaign, ...patch } });
   await _persistWebsiteSettings({ homepage_config: _storableHomepageConfig(next) });
   return next.sale_campaign;
 }
 
-async function saveCampaignList(list) {
-  const cfg = getHomepageConfig();
-  const next = normalizeHomepageConfig({ ...cfg, campaigns: list });
+// `change` is given the campaigns as they are now and returns what they should be.
+async function saveCampaignList(change) {
+  const cfg = await freshHomepageConfig();
+  const next = normalizeHomepageConfig({ ...cfg, campaigns: change(cfg.campaigns) });
   await _persistWebsiteSettings({ homepage_config: _storableHomepageConfig(next) });
   return next;
 }
@@ -8719,34 +8738,37 @@ async function saveCampaignList(list) {
 // the editor's Save button handler further down this file, and in one shared
 // scope the later declaration silently wins.
 async function saveCampaignById(id, patch) {
-  const cfg = getHomepageConfig();
-  return saveCampaignList(cfg.campaigns.map(c => c.id === id ? { ...c, ...patch } : c));
+  return saveCampaignList(list => {
+    if (!list.some(c => c.id === id)) throw new Error('this campaign was deleted on another device.');
+    return list.map(c => c.id === id ? { ...c, ...patch } : c);
+  });
 }
 
 async function addCampaign(draft) {
-  const cfg = getHomepageConfig();
   const created = _normalizeCampaign({ ...draft, id: _uuid() });
-  await saveCampaignList(cfg.campaigns.concat(created));
+  await saveCampaignList(list => list.concat(created));
   return created;
 }
 
 async function removeCampaign(id) {
-  const cfg = getHomepageConfig();
-  return saveCampaignList(cfg.campaigns.filter(c => c.id !== id));
+  return saveCampaignList(list => list.filter(c => c.id !== id));
 }
 
 async function moveCampaign(id, dir) {
-  const cfg = getHomepageConfig();
-  const i = cfg.campaigns.findIndex(c => c.id === id);
-  if (i < 0) return;
-  const next = _moveInArray(cfg.campaigns, i, dir);
-  if (next === cfg.campaigns) return;
-  await saveCampaignList(next);
-  renderStorefrontHome();
+  try {
+    await saveCampaignList(list => {
+      const i = list.findIndex(c => c.id === id);
+      return i < 0 ? list : _moveInArray(list, i, dir);
+    });
+    renderStorefrontHome();
+  } catch (e) { showToast('Could not reorder: ' + e.message); }
 }
 
+// `patch` may be a function of the block as it is now. Returning null saves nothing.
 async function saveHomepageConfig(block, patch) {
-  const cfg = getHomepageConfig();
+  const cfg = await freshHomepageConfig();
+  if (typeof patch === 'function') patch = patch(cfg[block]);
+  if (!patch) return null;
 
   // `campaign` is a view of the first entry in campaigns[]. Writing through it
   // is still supported — there is one campaign on most homepages, and every
@@ -8900,7 +8922,7 @@ async function deleteCuratedEdit(id) {
   const cfg = getHomepageConfig();
   const patch = {};
   if (cfg.campaigns.some(c => c.cta_destination_type === 'curated_edit' && c.cta_destination_ref === id)) {
-    await saveCampaignList(cfg.campaigns.map(c =>
+    await saveCampaignList(list => list.map(c =>
       (c.cta_destination_type === 'curated_edit' && c.cta_destination_ref === id)
         ? { ...c, cta_destination_type: 'none', cta_destination_ref: null, cta_label: null }
         : c));
@@ -9038,6 +9060,11 @@ const _homeMissing = '<span style="color:var(--muted)">Not set</span>';
 function renderStorefrontHome() {
   const el = document.getElementById('storefrontBody');
   if (!el) return;
+  if (!websiteSettings) {
+    el.innerHTML = `<div class="empty"><i class="ti ti-cloud-off"></i><p>Could not load the website settings.<br>The website itself is unchanged.</p></div>
+      <button onclick="this.disabled=true;loadWebsiteSettings().then(renderStorefrontHome)" style="display:block;margin:0 auto;padding:10px 18px;border:1px solid var(--border);border-radius:10px;background:#fff;font-size:13px;color:var(--ink);cursor:pointer">Try again</button>`;
+    return;
+  }
   const cfg = getHomepageConfig();
   const c = cfg.campaign, f = cfg.featured_edit, n = cfg.new_arrivals;
   const v = validateHomepageConfig(cfg);
@@ -9468,7 +9495,7 @@ async function useDefaultHomepage() {
   try {
     // Every campaign, not just the first: the homepage is either running
     // campaigns or it is not.
-    await saveCampaignList(getHomepageConfig().campaigns.map(c => ({ ...c, show: false })));
+    await saveCampaignList(list => list.map(c => ({ ...c, show: false })));
     closeSheet('homeCampaignSheet');
     renderStorefrontHome();
     showToast('Default homepage is showing ✓');
@@ -9529,7 +9556,7 @@ async function reactivateCampaign() {
   _homeBusy = true;
   try {
     // Everything that has something to show comes back on.
-    await saveCampaignList(getHomepageConfig().campaigns.map(
+    await saveCampaignList(list => list.map(
       c => campaignHasContent(c) ? { ...c, show: true } : c));
     renderStorefrontHome();
     showToast('Campaign is showing again ✓');
@@ -9994,9 +10021,7 @@ function renderNewArrivalsEditor() {
     _homeToggle('Show this section on the homepage', d.show, 'newArrivalsSetShow') +
     `<div class="field-label">Heading</div>
      <input type="text" class="field-input" value="${_esc(d.heading || '')}" placeholder="New Arrivals"
-       oninput="newArrivalsSet('heading', this.value)" style="margin-bottom:14px">
-     <div class="field-label">How many to show</div>
-     ${_homeCountPills(d.count, 'newArrivalsSetCount')}` +
+       oninput="newArrivalsSet('heading', this.value)" style="margin-bottom:14px">` +
     _homeToggle('Skip pieces already in the featured section', d.exclude_featured, 'newArrivalsSetExclude',
       'Keeps the same piece from appearing twice on one page.') +
     `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">The website picks these itself from your newest published pieces. There is no list to keep up to date.</div>`;
@@ -10005,7 +10030,6 @@ function renderNewArrivalsEditor() {
 function newArrivalsSet(field, value) { _homeDraft[field] = value; }
 function newArrivalsSetShow(on) { _homeDraft.show = on; renderNewArrivalsEditor(); }
 function newArrivalsSetExclude(on) { _homeDraft.exclude_featured = on; }
-function newArrivalsSetCount(v) { _homeDraft.count = Number(v); renderNewArrivalsEditor(); }
 
 async function saveNewArrivals(btn) {
   if (_homeBusy) return;
@@ -11160,7 +11184,10 @@ async function publishProductToWebsite() {
   // best-effort and never blocks the publish that already succeeded.
   if (okSave) {
     try { await noteProductPublished(currentProduct.id); }
-    catch (e) { console.warn('[home] could not add to New Arrivals', e.message); }
+    catch (e) {
+      console.warn('[home] could not add to New Arrivals', e.message);
+      showToast('Published, but not added to New Arrivals. Add it from Website Home.');
+    }
   }
 }
 
@@ -13860,16 +13887,20 @@ document.addEventListener('DOMContentLoaded', () => {
 // ─── COLLECTION MEMBERSHIP HELPERS ───────────────────────────────────────────
 // Returns deduped array of all collection names a product belongs to,
 // merging legacy collection_name + new collection_names JSONB array.
+//
+// Once a list is stored, collection_name alone does not make a piece a member: it was
+// long left behind when a piece left its last collection. It still counts where the
+// Website has a membership row for it. The Website applies the same rule.
 function getProductCollections(p) {
-  let names = [];
+  let names = [], listed = false;
   try {
     if (p.collection_names) {
       const parsed = typeof p.collection_names === 'string' ? JSON.parse(p.collection_names) : p.collection_names;
-      if (Array.isArray(parsed)) names = parsed.filter(Boolean);
+      if (Array.isArray(parsed)) { names = parsed.filter(Boolean); listed = true; }
     }
   } catch(_) {}
-  // Include legacy collection_name if not already present
-  if (p.collection_name && !names.includes(p.collection_name)) {
+  if (p.collection_name && !names.includes(p.collection_name)
+      && (!listed || !collectionsLoaded || membershipFor(p.id, p.collection_name))) {
     names = [p.collection_name, ...names];
   }
   return names;
@@ -13886,7 +13917,7 @@ function _collAddPayload(p, collName) {
   const updated = [...current, collName];
   return {
     collection_names: JSON.stringify(updated),
-    collection_name: p.collection_name || collName, // keep existing primary or set first time
+    collection_name: current.includes(p.collection_name) ? p.collection_name : updated[0], // keep existing primary or set first time
   };
 }
 
@@ -13894,8 +13925,7 @@ function _collAddPayload(p, collName) {
 function _collRemovePayload(p, collName) {
   const current = getProductCollections(p);
   const updated = current.filter(n => n !== collName);
-  let newPrimary = p.collection_name;
-  if (newPrimary === collName) newPrimary = updated[0] || null;
+  const newPrimary = updated.includes(p.collection_name) ? p.collection_name : updated[0] || null;
   return {
     collection_names: JSON.stringify(updated),
     collection_name: newPrimary,
@@ -14248,7 +14278,7 @@ async function _saveArchivedCollections() {
 
 async function archiveCollection(btn) {
   if (!currentCollection) return;
-  if (!confirm(`Archive "${currentCollection}"? Products stay in Stock, but this collection will be hidden from active views and Add New Piece. You can restore it later.`)) return;
+  if (!confirm(`Archive "${currentCollection}"? Products stay in Stock, but this collection will be hidden from active views and Add New Piece. It stays on the website unless you turn off Show on website. You can restore it later.`)) return;
   const defaultHTML = btn ? btn.innerHTML : '';
   if (btn) { btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader-2"></i> Archiving…'; }
   try {
@@ -14305,11 +14335,9 @@ async function deleteCollection() {
     // visibility row is left pointing at a collection that no longer exists.
     const _delColl = collectionByName(currentCollection);
     if (_delColl) {
-      try {
-        await db('delete', 'collections', { id: _delColl.id });
-        collections = collections.filter(c => c.id !== _delColl.id);
-        productCollections = productCollections.filter(m => m.collection_id !== _delColl.id);
-      } catch (e) { console.warn('[collections] could not delete record:', e.message); }
+      await db('delete', 'collections', { id: _delColl.id });
+      collections = collections.filter(c => c.id !== _delColl.id);
+      productCollections = productCollections.filter(m => m.collection_id !== _delColl.id);
     }
 
     // Remove from archived names if present
@@ -14698,27 +14726,29 @@ async function renameCollection() {
   if (!newName || newName === oldName) return;
   const items = inventory.filter(p => productBelongsToCollection(p, oldName));
   if (!items.length) return;
+  const taken = [...collections.map(c => c.name), ...inventory.flatMap(getProductCollections)]
+    .find(n => n !== oldName && n.toLowerCase() === newName.toLowerCase());
+  if (taken) { showToast(`There is already a collection called ${taken}`); return; }
   try {
     await Promise.all(items.map(p => {
       const colls = getProductCollections(p).map(n => n === oldName ? newName : n);
       const newPrimary = p.collection_name === oldName ? newName : p.collection_name;
       return db('update', 'products', { id: p.id, data: { collection_name: newPrimary, collection_names: JSON.stringify(colls) } });
     }));
+    // The collection record follows the rename, so its publishing state and every
+    // membership pointing at it survive. Without this the renamed collection
+    // would silently revert to the default of visible. The Website shows this name, so
+    // a failure here is a failed rename; nothing below has run and it can be retried.
+    const _renamed = collectionByName(oldName);
+    if (_renamed) await db('update', 'collections', { id: _renamed.id, data: { name: newName, updated_at: new Date().toISOString() } });
     items.forEach(p => {
       const colls = getProductCollections(p).map(n => n === oldName ? newName : n);
       p.collection_name = p.collection_name === oldName ? newName : p.collection_name;
       p.collection_names = JSON.stringify(colls);
     });
-    // The collection record follows the rename, so its publishing state and every
-    // membership pointing at it survive. Without this the renamed collection
-    // would silently revert to the default of visible.
-    const _renamed = collectionByName(oldName);
-    if (_renamed) {
-      try {
-        await db('update', 'collections', { id: _renamed.id, data: { name: newName, updated_at: new Date().toISOString() } });
-        _renamed.name = newName;
-      } catch (e) { console.warn('[collections] rename not carried over:', e.message); }
-    }
+    if (_renamed) _renamed.name = newName;
+    const wasArchived = archivedCollectionNames.delete(oldName);
+    if (wasArchived) archivedCollectionNames.add(newName);
     window._collDetailName = newName;
     renderCollectionWebsiteControl(newName);
 
@@ -14727,6 +14757,7 @@ async function renameCollection() {
     document.getElementById('collRenameInput').value = newName;
     sessionStorage.removeItem('collPkg_' + oldName);
     renderCollections();
+    if (wasArchived) await _saveArchivedCollections();
     showToast('Collection renamed ✓');
   } catch(e) { showToast('Error: ' + e.message); }
 }

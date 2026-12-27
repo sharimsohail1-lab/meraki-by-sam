@@ -11,6 +11,10 @@ Ownership: **App** means this repo writes or defines it. **Website** means the W
 ## 1. Product publication — App writes, Website reads
 - `products.website_status`: `draft` | `published` | `hidden`. `products.website_availability` and
   `products.website_published_at` sit alongside it.
+- `products.website_availability`: `ready_now` | `made_to_order` | `both`. The Website shows `both` as
+  `made_to_order` while no size is in stock, which is what the App tells Saima when she publishes it.
+- Optional text such as `products.fulfillment_note` and the contact fields on `website_settings` is null when
+  removed. The App can only write that null for columns listed in `CLEARABLE_COLUMNS` in `api/db.js`.
 - `products.is_archived = true` means never public.
 - `products.price` (INTEGER, whole dollars) is the canonical regular price. The name is stable.
 - `products.sku` (`MRK-<type>-[<season>]<yy>-NNN`) is the product's identity for the Website's Meta pixel,
@@ -27,6 +31,12 @@ Ownership: **App** means this repo writes or defines it. **Website** means the W
 ## 2. Collections, edits and slugs — App writes, Website reads
 - `collections.show_on_website` and `product_collections.show_on_website` govern public exposure.
   `product_collections` is the relational truth. `products.collection_names` is a legacy mirror.
+  - The Website uses the mirror only for a piece with no `product_collections` rows. `products.collection_name`
+    is older still and counts only when no `collection_names` array is stored: beside an empty array it can name
+    a collection the piece has left. The App's `getProductCollections()` applies the same rule.
+  - Archiving a collection in the App is App-only. It stays public until `show_on_website` is off.
+  - Collections have no slug column. The Website derives the address from `collections.name`, so **renaming a
+    collection changes its address and old links to it stop working.** Settings refer to it by id and survive.
 - `products.slug` is the canonical product URL segment.
   - `product_slug_aliases` holds retired slugs, which the Website resolves to the canonical product.
   - Slugs, once published, must keep resolving.
@@ -71,7 +81,7 @@ A row in a sitewide or collections sale is an override, not membership. A row al
 The offer is valid only if `0 < pct < 100` and `1 ≤ salePrice < regular`.
 
 **Precedence:** specificity (products > collections > sitewide), then `priority` DESC, then the lowest
-`salePrice`. Exactly one winner. **Never stack.**
+`salePrice`, then the lowest sale `id` (not a rule, only so both sides pick the same one). Exactly one winner. **Never stack.**
 
 **Ended sales** are history only.
 - Read `discount_percent` / `sale_price` as stored, with `regular = regular_price_snapshot`
@@ -86,6 +96,8 @@ The offer is valid only if `0 < pct < 100` and `1 ≤ salePrice < regular`.
 
 - Both repos implement these rules (App: `productPricing()` / `resolveProductSale()`).
   **A rule change in one requires the same change in the other.**
+- Both repos test their own code against one shared file of cases: `tests/fixtures/sale-price-cases.json` here,
+  `test/fixtures/sale-price-cases.json` there. The two copies are identical. Change them together.
 - Use one resolver everywhere on the Website. Don't build a second pricing path.
 
 ## 4. Sale presentation — Website owns, App supplies creative
@@ -97,7 +109,8 @@ The offer is valid only if `0 < pct < 100` and `1 ≤ salePrice < regular`.
   all equal → `X% OFF`; varied → `UP TO {max}% OFF`. **It is never stored.**
 
 ## 5. homepage_config — App writes, Website reads
-Location: `website_settings.homepage_config` (JSONB, single row).
+Location: `website_settings.homepage_config` (JSONB, single row). It is saved whole, so the App reads it again
+just before every save, and never saves when it could not be read.
 
 - `campaigns[]`: canonical list of campaigns.
   - Fields: `id`, `show`, `heading`, `subheading`, media fields, `media_crop_mobile`,
@@ -108,19 +121,23 @@ Location: `website_settings.homepage_config` (JSONB, single row).
     (`"560"`, `"960"`, `"1400"` → `{ public_url, width, height }`, WebP or JPEG). Pictures only. Null and `{}`
     for a video and for a picture added before copies were made. A size the picture was no larger than is absent.
 - `campaign`: **compatibility mirror** of `campaigns[0]` (or `{ show: false }`), rewritten on every save.
-  - The deployed Website reads this singular key.
-  - It stays until the Website reads `campaigns[]` directly.
+  - The Website reads `campaigns[]` and uses this key only when that list is empty or missing.
+  - Removing it needs the Website's fallback removed first.
   - Adding a new destination type is a coordinated change.
 - `sale_campaign`: one reusable Sale Edit creative.
   - Fields: `show`, `heading`, `subheading`, `media_type`, `media_url`, `media_poster_url`,
-    `media_width`, `media_height`, `media_variants` (as for campaigns),
+    `media_width`, `media_height`, `media_variants` (as for campaigns, but the Website does not read these three yet),
     `media_crop_mobile`, `media_crop_desktop`, `theme`, `show_cta`, `cta_label`.
   - No destination (always `#/sale`), no sale reference, no discount copy.
   - Render only when `show === true` AND at least one public product is on sale.
   - Heading falls back to "The Sale Edit" and the button label to "Shop Sale".
   - An absent key means `show: false`.
-- `featured_edit`, `new_arrivals`: existing sections. `new_arrivals_selection` is App-internal and
-  not rendered.
+- `featured_edit`, `new_arrivals`: existing sections.
+- `new_arrivals_selection` decides which pieces New Arrivals shows: `included_ids` minus `excluded_ids`, published
+  pieces only. The order of the ids means nothing; both sides show newest `website_published_at` first.
+  - `new_arrivals.exclude_featured` leaves out pieces the Featured Edit is showing.
+  - `new_arrivals.count` applies only when there is no selection, so the App no longer offers it.
+- `website_settings.featured_product_id` is not shown by the Website and no App screen sets it.
 - `section_order`: array drawn from `campaign`, `sale_campaign`, `featured_edit`, `new_arrivals`.
   Render in order, skipping sections whose conditions aren't met.
   Unknown keys must be ignored safely.
