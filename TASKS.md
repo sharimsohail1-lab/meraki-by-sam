@@ -1,5 +1,7 @@
 # TASKS.md — Meraki by Sam
 
+> **History, kept for reference.** Much of this no longer matches the App. Follow `AGENTS.md` and the code.
+
 Prioritized backlog. Update this file as work is completed or reprioritized.
 
 Format:

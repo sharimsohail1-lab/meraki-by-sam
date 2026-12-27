@@ -22,4 +22,4 @@ Local scripts (run from this folder):
 - `scripts/photoshoot-assist.mjs`: the local shoot record: queue, feedback, approvals, Stock, local folder and cleanup
 - `scripts/gemini-video.mjs`: makes and sends the outfit videos in Gemini
 
-Tests: `npm run test:whatsapp`, `npm run test:photoshoots`, `npm run test:shoots`.
+Tests: `npm test` and `npm run test:browser`, both before every push.

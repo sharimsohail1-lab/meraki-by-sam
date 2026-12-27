@@ -1,5 +1,7 @@
 # ARCHITECTURE.md — Meraki by Sam
 
+> **History, kept for reference.** Much of this no longer matches the App. Follow `AGENTS.md` and the code.
+
 ## Stack
 
 | Layer | Technology | Reason |

@@ -2,6 +2,8 @@
 # Meraki by Sam — Garment-to-Model Image Pipeline
 # Technical Report for External Review
 
+> **History, kept for reference.** Much of this no longer matches the App. Follow `AGENTS.md` and the code.
+
 ---
 
 ## 1. Current Pipeline

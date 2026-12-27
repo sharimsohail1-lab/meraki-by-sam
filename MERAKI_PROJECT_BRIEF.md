@@ -1,5 +1,7 @@
 # Meraki by Sam — Project Brief
 
+> **History, kept for reference.** Much of this no longer matches the App. Follow `AGENTS.md` and the code.
+
 > This document is written for an outside reader who has never seen this repository. It is a comprehensive, honest account of what this project is, who it is for, what has been built, and what still needs to be done.
 
 ---

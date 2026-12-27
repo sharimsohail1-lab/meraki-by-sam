@@ -1,5 +1,7 @@
 # FASHN Virtual Try-On — Evaluation Guide
 
+> **History, kept for reference.** Much of this no longer matches the App. Follow `AGENTS.md` and the code.
+
 ## Purpose
 
 Compare FASHN virtual try-on against Ideogram v4 remix on representative garments
