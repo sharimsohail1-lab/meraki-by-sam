@@ -50,7 +50,6 @@ body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--
 
 /* Typography */
 .section-title { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--burgundy); margin-bottom: 3px; }
-.section-sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
 .field-label { font-size: 11px; font-weight: 500; color: var(--muted); margin-bottom: 5px; letter-spacing: 0.5px; text-transform: uppercase; }
 .field-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--ink); background: white; }
 .field-input:focus { outline: none; border-color: var(--burgundy); }
@@ -127,44 +126,9 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .greeting-card { background: linear-gradient(135deg, var(--burgundy) 0%, var(--burgundy-mid) 100%); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; color: white; }
 .greeting-text { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--gold-light); }
 .greeting-date { font-size: 11px; color: rgba(255,255,255,0.7); margin-top: 4px; }
-.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-.stat-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 8px; text-align: center; }
-.stat-num { font-size: 24px; font-weight: 700; }
-.stat-label { font-size: 10px; color: var(--muted); margin-top: 2px; }
-.stat-available .stat-num { color: #2E7D32; }
-.stat-reserved .stat-num { color: #E65100; }
-.stat-sold .stat-num { color: var(--burgundy); }
-.action-plan { background: white; border-left: 4px solid var(--burgundy); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; border: 1px solid var(--border); border-left-width: 4px; }
-.action-plan-title { font-size: 13px; font-weight: 600; color: var(--burgundy); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
-.action-item { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--ink); line-height: 1.5; margin-bottom: 7px; }
-.action-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); flex-shrink: 0; margin-top: 5px; }
 .quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
 .quick-btn { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 12px; color: var(--ink); font-weight: 500; }
 .quick-btn i { font-size: 26px; color: var(--burgundy); }
-.attention-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; margin-bottom: 4px; }
-.attention-scroll::-webkit-scrollbar { display: none; }
-.attention-card { flex-shrink: 0; width: 120px; background: white; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; cursor: pointer; }
-.attention-thumb { width: 100%; height: 90px; background: var(--gold-pale); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.attention-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.attention-info { padding: 6px 8px; }
-.attention-sku { font-size: 9px; color: var(--gold); font-weight: 500; }
-.attention-name { font-size: 11px; color: var(--ink); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.attention-issue { font-size: 10px; color: #E65100; margin-top: 2px; }
-
-/* Post-save next steps */
-.next-steps { background: white; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-top: 4px; }
-.next-steps-header { background: var(--emerald); color: white; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
-.next-steps-header i { font-size: 22px; }
-.next-steps-title { font-family: 'Playfair Display', serif; font-size: 16px; }
-.next-steps-sub { font-size: 11px; opacity: 0.85; margin-top: 2px; }
-.next-step-item { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-top: 1px solid var(--border); cursor: pointer; }
-.next-step-item:active { background: var(--gold-pale); }
-.next-step-icon { font-size: 22px; flex-shrink: 0; width: 30px; text-align: center; }
-.next-step-body { flex: 1; }
-.next-step-title { font-size: 13px; font-weight: 500; color: var(--ink); }
-.next-step-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-.next-step-arrow { color: var(--muted); font-size: 16px; }
-.next-steps-footer { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
 
 /* Nudge banner on product detail sheet */
 .detail-nudge { font-size: 12px; padding: 9px 12px; border-radius: 8px; margin-bottom: 10px; line-height: 1.5; }
@@ -187,16 +151,8 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .coll-cover-sub { font-size: 11px; color: rgba(255,255,255,0.65); letter-spacing: 1px; text-transform: uppercase; }
 
 /* Catalog item row */
-.catalog-item { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
-.catalog-item:last-child { border-bottom: none; }
-.catalog-item:active { opacity: 0.75; }
 .catalog-item-photo { width: 72px; height: 96px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--gold-pale); display: flex; align-items: center; justify-content: center; font-size: 28px; overflow: hidden; }
 .catalog-item-photo img { width: 100%; height: 100%; object-fit: cover; }
-.catalog-item-body { flex: 1; min-width: 0; }
-.catalog-item-name { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 3px; }
-.catalog-item-meta { font-size: 11px; color: var(--muted); margin-bottom: 6px; line-height: 1.5; }
-.catalog-item-price { font-size: 14px; font-weight: 600; color: var(--emerald-mid); }
-.catalog-item-price.no-price { color: #E65100; font-size: 11px; }
 
 /* Collection cards */
 .collection-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; cursor: pointer; display: flex; align-items: center; gap: 14px; }
@@ -349,17 +305,11 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .size-stepper .size-count { font-size: 16px; font-weight: 700; color: var(--burgundy); min-width: 22px; text-align: center; }
 .size-stepper button { width: 28px; height: 28px; border: none; border-radius: 50%; background: white; color: var(--burgundy); font-size: 18px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.12); line-height: 1; }
 .size-stepper button:active { background: var(--burgundy); color: white; }
-/* Sold stamp on catalog image */
-.cat-sold-stamp { position: absolute; top: 12px; right: 12px; background: rgba(183,28,28,0.88); color: white; font-family: 'Playfair Display', serif; font-size: 13px; font-weight: 700; letter-spacing: 2px; padding: 4px 10px; border-radius: 3px; text-transform: uppercase; pointer-events: none; }
-.cat-product-img-wrap { position: relative; }
 /* Size summary on stock cards */
 .size-summary { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
 /* Size sold picker sheet */
 .size-sold-btn { flex: 1; min-width: 70px; padding: 18px 8px; border: 1.5px solid var(--border); border-radius: 10px; background: white; font-size: 18px; font-weight: 700; cursor: pointer; color: var(--ink); font-family: 'Inter', sans-serif; }
 .size-sold-btn:active { background: var(--burgundy); color: white; border-color: var(--burgundy); }
-.content-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-.content-btn { padding: 12px 6px; background: white; border: 1px solid var(--border); border-radius: var(--radius); font-size: 11px; cursor: pointer; font-family: 'Inter', sans-serif; color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.content-btn i { font-size: 20px; color: var(--burgundy); }
 .whatsapp-box { background: #E8F5E9; border: 1px solid #A5D6A7; border-radius: 8px; padding: 14px; margin-top: 10px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; font-family: monospace; }
 .copy-btn { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 12px; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: 'Inter', sans-serif; margin-top: 8px; }
 
@@ -397,25 +347,9 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .catalog-sel-price { font-size:12px; font-weight:600; color:var(--emerald-mid); margin-top:2px; }
 .catalog-sel-check { width:24px; height:24px; border-radius:6px; border:2px solid var(--border); background:white; flex-shrink:0; display:flex; align-items:center; justify-content:center; cursor:pointer; }
 .catalog-sel-check.on { background:var(--emerald); border-color:var(--emerald); color:white; }
-.catalog-sel-warning { font-size:10px; color:#E65100; margin-top:2px; }
 
 /* Catalog preview / print */
 .catalog-preview { padding:0; }
-.cat-cover { min-height:100vw; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:48px 30px; text-align:center; position:relative; overflow:hidden; }
-.cat-cover-logo { height:130px; width:auto; object-fit:contain; filter:brightness(0) invert(1); opacity:0.92; margin-bottom:36px; }
-.cat-cover-divider { height:1px; background:rgba(255,255,255,0.25); margin:22px auto; }
-.cat-cover-name { font-family:'Playfair Display',serif; font-size:32px; color:white; letter-spacing:1px; line-height:1.3; }
-.cat-cover-tagline { font-size:12px; color:rgba(255,255,255,0.6); letter-spacing:2.5px; text-transform:uppercase; margin-top:14px; font-style:italic; }
-.cat-cover-sub { font-size:10px; color:rgba(255,255,255,0.35); letter-spacing:3px; text-transform:uppercase; margin-top:28px; }
-.cat-product-page { background:white; margin:12px 16px; border-radius:4px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,0.08); }
-.cat-product-img { width:100%; aspect-ratio:3/4; object-fit:cover; display:block; }
-.cat-product-img-placeholder { width:100%; aspect-ratio:3/4; background:#f0ede8; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#aaa; font-size:13px; gap:8px; }
-.cat-product-info { padding:18px 20px 22px; border-top:1px solid #f0ede8; }
-.cat-product-sku { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:#bbb; margin-bottom:8px; }
-.cat-product-name { font-family:'Playfair Display',serif; font-size:20px; color:#1a1a1a; margin-bottom:6px; line-height:1.3; }
-.cat-product-blurb { font-size:12px; color:#555; line-height:1.7; margin-bottom:14px; }
-.cat-product-price { font-size:16px; font-weight:600; color:#1a1a1a; letter-spacing:0.5px; }
-.cat-product-noprice { font-size:11px; color:#E65100; }
 .cat-warning-bar { background:#FFF3E0; border-left:3px solid #FF9800; padding:12px 16px; margin:12px 16px; border-radius:4px; font-size:12px; color:#E65100; }
 
 /* Print styles — hides app chrome, shows only catalog */
@@ -424,8 +358,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   .catalog-overlay { display: flex !important; position: fixed; inset: 0; z-index: 99999; }
   .catalog-toolbar, .catalog-actions { display: none !important; }
   .catalog-body { overflow: visible; }
-  .cat-cover { min-height: 100vh; page-break-after: always; }
-  .cat-product-page { page-break-inside: avoid; margin: 0; border-radius: 0; box-shadow: none; border-bottom: 1px solid #eee; }
 }
 
 /* Model photo */
@@ -450,7 +382,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 #blurEditorSheet .sheet { height:92vh; display:flex; flex-direction:column; }
 .blur-editor-canvas-wrap { position:relative; flex:1; overflow:hidden; background:#111; display:flex; align-items:center; justify-content:center; touch-action:none; }
 .blur-editor-canvas-wrap canvas { max-width:100%; max-height:100%; object-fit:contain; display:block; }
-.blur-overlay-svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .blur-handle { position:absolute; width:22px; height:22px; border-radius:50%; background:#fff; border:2px solid rgba(0,0,0,.4); cursor:pointer; touch-action:none; box-shadow:0 1px 4px rgba(0,0,0,.4); }
 .blur-editor-controls { flex-shrink:0; padding:12px 16px; background:#1a1a1a; }
 .blur-size-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
@@ -462,24 +393,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .blur-editor-btn-reset { background:#2a2a2a; color:#aaa; }
 .blur-editor-btn-apply { background:var(--burgundy); color:#fff; }
 
-/* Feedback panel */
-.feedback-panel { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-top: 14px; }
-.feedback-step { margin-bottom: 16px; }
-.feedback-step-title { font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px; }
-.zone-chip { padding: 8px 14px; background: white; border: 2px solid var(--border); border-radius: 20px; font-size: 13px; cursor: pointer; font-family: 'Inter', sans-serif; color: var(--ink); }
-.zone-chip.selected { background: var(--burgundy); color: white; border-color: var(--burgundy); }
-.problem-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.problem-btn { padding: 14px 8px; background: white; border: 2px solid var(--border); border-radius: var(--radius); font-size: 12px; cursor: pointer; font-family: 'Inter', sans-serif; color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.problem-btn .problem-icon { font-size: 24px; }
-.problem-btn.selected { background: var(--gold-pale); border-color: var(--gold); }
-.ref-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
-.ref-scroll::-webkit-scrollbar { display: none; }
-.ref-thumb { width: 70px; height: 90px; border-radius: 8px; border: 2px solid var(--border); object-fit: cover; cursor: pointer; flex-shrink: 0; }
-.ref-thumb.selected { border-color: var(--burgundy); border-width: 3px; }
-.voice-btn { width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: var(--radius); background: white; font-size: 14px; cursor: pointer; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink); }
-.voice-btn.recording { background: #FFEBEE; border-color: #B71C1C; color: #B71C1C; animation: pulse-border 1s infinite; }
-@keyframes pulse-border { 0%,100%{border-color:#B71C1C} 50%{border-color:#EF9A9A} }
-.voice-transcript { font-size: 13px; color: var(--muted); line-height: 1.6; margin-top: 8px; padding: 10px 12px; background: var(--gold-pale); border-radius: 8px; display: none; }
 
 /* PEOPLE */
 .customer-row { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
@@ -524,20 +437,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .exh-sum-num { font-size: 22px; font-weight: 700; color: var(--burgundy); }
 .exh-sum-label { font-size: 10px; color: var(--muted); }
 
-/* Caption */
-.caption-card { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 8px; cursor: pointer; }
-.caption-card.selected { border-color: var(--burgundy); border-width: 2px; }
-.caption-tag { font-size: 10px; color: var(--gold); font-weight: 500; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 5px; }
-.caption-body { font-size: 12px; line-height: 1.6; color: var(--ink); }
 .urdu { font-family: 'Noto Nastaliq Urdu', 'Arial', serif; direction: rtl; text-align: right; font-size: 15px; line-height: 2.2; }
-
-/* Refine panel */
-.refine-panel { background: var(--gold-pale); border: 1px solid var(--gold-light); border-radius: 8px; padding: 12px; margin-top: 10px; }
-.refine-title { font-size: 11px; font-weight: 500; color: var(--gold); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px; }
-.refine-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.refine-chip { padding: 5px 12px; background: white; border: 1px solid var(--gold-light); border-radius: 20px; font-size: 11px; color: var(--ink); cursor: pointer; font-family: 'Inter', sans-serif; }
-.refine-chip.selected { background: var(--burgundy); color: white; border-color: var(--burgundy); }
-.refined-output { background: #E8F5E9; border: 1px solid #A5D6A7; border-radius: 8px; padding: 12px; margin-top: 8px; font-size: 12px; line-height: 1.7; display: none; }
 </style>
 </head>
 <body>
@@ -1138,30 +1038,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   </div>
 </div>
 
-<!-- FEATURED PRODUCT PICKER -->
-<div class="sheet-overlay" id="featuredPickerSheet" style="z-index:410">
-  <div class="sheet" style="height:80vh;overflow-y:auto">
-    <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div style="font-size:16px;font-weight:700;color:var(--burgundy)">Featured piece</div>
-      <button class="modal-close" style="position:static" onclick="closeSheet('featuredPickerSheet')"><i class="ti ti-x"></i></button>
-    </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5">Only pieces published to the website can be featured.</div>
-    <div id="featuredPickerList"></div>
-  </div>
-</div>
-
-<!-- CATALOG MISSING PRICE WARNING -->
-<div class="sheet-overlay" id="catalogPriceWarnSheet">
-  <div class="sheet" style="min-height:auto">
-    <div class="sheet-handle"></div>
-    <div style="font-weight:700;font-size:15px;margin-bottom:8px">Missing Prices</div>
-    <div id="catalogPriceWarnMsg" style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5"></div>
-    <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="closeSheet('catalogPriceWarnSheet');_showCatalogPreview()">Continue Anyway</button>
-    <button class="btn btn-secondary" style="width:100%" onclick="closeSheet('catalogPriceWarnSheet')">Go Back</button>
-  </div>
-</div>
-
 <!-- FASHN MODEL PICKER SHEET -->
 <div class="sheet-overlay" id="fashnPickerSheet" style="z-index:400" onclick="if(event.target===this)_cancelFashnPicker()">
   <div class="sheet" style="height:85vh">
@@ -1346,9 +1222,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 
         </div>
       </div><!-- end detailPhotoToolsRow -->
-
-      <!-- Detail photo insets -->
-      <div id="detailPhotoInsets" style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px;align-items:flex-end"></div>
     </div><!-- end detailPhotoArea -->
 
     <!-- ── PRODUCT INFORMATION ───────────────────────────── -->
@@ -1523,71 +1396,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   </div>
 </div>
 
-<!-- DETAIL PHOTO TYPE PICKER SHEET -->
-<div class="sheet-overlay" id="detailPhotoPickerSheet" onclick="closeSheetOutside(event,'detailPhotoPickerSheet')">
-  <div class="sheet" style="min-height:auto">
-    <div class="sheet-handle"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <div style="font-weight:600;font-size:15px">Add Detail Photo</div>
-      <button onclick="closeSheet('detailPhotoPickerSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
-    </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Choose what part of the garment you're photographing.</div>
-    <div id="detailPhotoTypeGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px"></div>
-    <div style="display:flex;gap:8px;margin-bottom:4px">
-      <input type="text" id="detailPhotoCustomLabel" class="field-input" placeholder="Custom label..." style="flex:1;margin-bottom:0">
-      <button class="btn btn-secondary btn-sm" onclick="pickDetailPhotoFile(document.getElementById('detailPhotoCustomLabel').value||'Detail')" style="padding:0 14px;white-space:nowrap;margin-bottom:0">Use</button>
-    </div>
-    <input type="file" id="detailPhotoFileInput" accept="image/*" style="display:none" onchange="handleDetailPhotoFile(this)">
-  </div>
-</div>
-
-<!-- DETAIL PHOTO LIGHTBOX -->
-<div id="detailPhotoLightbox" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.92);flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto" onclick="_closeLightboxOutside(event)">
-  <div style="width:100%;max-width:480px;padding:16px 16px 40px;display:flex;flex-direction:column;align-items:center">
-    <div style="width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <div id="lbLabel" style="color:#fff;font-size:15px;font-weight:600;font-family:'Playfair Display',serif"></div>
-      <button onclick="closeDetailPhotoLightbox()" style="background:rgba(255,255,255,0.12);border:none;color:#fff;border-radius:50%;width:36px;height:36px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="ti ti-x"></i></button>
-    </div>
-    <img id="lbImage" src="" alt="" style="width:100%;max-width:420px;border-radius:12px;object-fit:contain;max-height:55vh;background:#222">
-    <div id="lbCroppedBadge" style="display:none;margin-top:8px;font-size:11px;color:#c9a84c;font-weight:600"><i class="ti ti-crop"></i> Inset crop saved</div>
-    <div id="lbCleanBadge" style="display:none;margin-top:4px;font-size:11px;color:#a8e6a3;font-weight:600"><i class="ti ti-sparkles"></i> Background cleaned</div>
-    <div id="lbMissingImageNote" style="display:none;margin-top:12px;padding:12px 14px;background:rgba(200,80,60,0.18);border-radius:10px;color:#ffb3a7;font-size:13px;text-align:center;width:100%"><i class="ti ti-alert-triangle"></i> This photo is missing its image. Please use <b>Replace photo</b> below to re-upload it.</div>
-    <div style="width:100%;margin-top:16px;display:flex;flex-direction:column;gap:10px">
-      <button id="lbCropBtn" onclick="_lbOpenCrop()" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(201,168,76,0.5);background:rgba(201,168,76,0.12);color:#c9a84c;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation"><i class="ti ti-crop"></i> Adjust inset</button>
-      <button id="lbResetCropBtn" onclick="_lbResetCrop()" style="display:none;width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.6);font-size:13px;cursor:pointer;touch-action:manipulation"><i class="ti ti-refresh"></i> Reset crop</button>
-      <button onclick="_lbReplacePhoto()" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation"><i class="ti ti-refresh"></i> Replace photo</button>
-      <button onclick="_lbDeletePhoto()" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(220,80,80,0.4);background:rgba(220,80,80,0.12);color:#f88;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation"><i class="ti ti-trash"></i> Delete photo</button>
-    </div>
-  </div>
-</div>
-<input type="file" id="lbReplaceFileInput" accept="image/*" style="display:none" onchange="_lbHandleReplace(this)">
-
-<!-- DETAIL PHOTO CROP OVERLAY — sits above lightbox -->
-<!-- DETAIL PHOTO CROP OVERLAY — iPhone-style pinch/drag crop -->
-<div id="detailCropOverlay" style="display:none;position:fixed;inset:0;z-index:10000;background:#000;flex-direction:column;overscroll-behavior:contain">
-  <!-- header -->
-  <div style="height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;flex-shrink:0">
-    <button onclick="_cancelCrop()" style="color:rgba(255,255,255,0.75);background:none;border:none;font-size:15px;cursor:pointer;padding:8px 4px;touch-action:manipulation">Cancel</button>
-    <div id="cropLabel" style="color:#fff;font-size:15px;font-weight:600;font-family:'Playfair Display',serif"></div>
-    <button id="cropSaveBtn" onclick="_saveCrop()" style="color:#c9a84c;background:none;border:none;font-size:15px;font-weight:700;cursor:pointer;padding:8px 4px;touch-action:manipulation">Save</button>
-  </div>
-  <!-- interactive crop area — fills remaining space -->
-  <div id="cropInteractArea" style="flex:1;position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab">
-    <!-- dim overlay with cut-out frame — pointer-events:none so touches pass through to the area -->
-    <div id="cropDimOverlay" style="position:absolute;inset:0;pointer-events:none;z-index:2"></div>
-    <!-- the image being cropped, positioned absolutely, transformed via JS -->
-    <img id="cropImg" src="" alt="" style="position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform;touch-action:none;pointer-events:none;user-select:none;-webkit-user-select:none;display:block">
-    <!-- crop frame border — sits on top, pointer-events:none -->
-    <div id="cropFrame" style="position:absolute;pointer-events:none;z-index:3;border-radius:12px;border:2px solid rgba(201,168,76,0.85);box-sizing:border-box"></div>
-  </div>
-  <!-- footer -->
-  <div style="padding:16px 20px 40px;flex-shrink:0;display:flex;flex-direction:column;gap:10px">
-    <button onclick="_resetCropToDefault()" style="width:100%;padding:13px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.75);border-radius:10px;font-size:14px;cursor:pointer;touch-action:manipulation"><i class="ti ti-refresh"></i> Reset</button>
-    <div style="font-size:11px;color:rgba(255,255,255,0.3);text-align:center">Drag to reposition · Pinch to zoom</div>
-    <div id="cropV2Marker" style="font-size:10px;color:rgba(201,168,76,0.5);text-align:center">Cropper v2 — drag/pinch</div>
-  </div>
-</div>
-
 <!-- COLLECTION ADD PIECES SHEET -->
 <div class="sheet-overlay" id="collAddPiecesSheet" onclick="closeSheetOutside(event,'collAddPiecesSheet')">
   <div class="sheet">
@@ -1636,17 +1444,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   </div>
 </div>
 
-<!-- SAVE WITHOUT MODEL PHOTO CONFIRMATION -->
-<div class="sheet-overlay" id="saveWithoutModelSheet">
-  <div class="sheet" style="min-height:auto">
-    <div class="sheet-handle"></div>
-    <div style="font-weight:700;font-size:16px;margin-bottom:8px">Model photo is still generating</div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">Wait for the model photo to finish, or save now without it. You can always generate a model photo later from Stock.</div>
-    <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="closeSheet('saveWithoutModelSheet')"><i class="ti ti-clock"></i> Wait</button>
-    <button class="btn" style="width:100%;background:var(--sand-light);color:var(--ink)" onclick="closeSheet('saveWithoutModelSheet');_isGeneratingModelPhoto=false;_doSaveProduct()">Save without model photo</button>
-  </div>
-</div>
-
 <!-- DISCARD UNSAVED INTAKE CONFIRMATION -->
 <div class="sheet-overlay" id="discardIntakeSheet">
   <div class="sheet" style="min-height:auto">
@@ -1677,36 +1474,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5" id="deleteSaleBody"></div>
     <button class="btn" id="confirmDeleteSaleBtn" style="width:100%;background:#c0392b;color:#fff;font-weight:600;margin-bottom:8px"><i class="ti ti-trash"></i> Delete Permanently</button>
     <button class="btn btn-secondary" style="width:100%" onclick="closeSheet('deleteSaleSheet')">Cancel</button>
-  </div>
-</div>
-
-<!-- REPLACE ORIGINAL PHOTO — OPTIONS -->
-<div class="sheet-overlay" id="replaceOrigPhotoOptionsSheet" onclick="closeSheetOutside(event,'replaceOrigPhotoOptionsSheet')">
-  <div class="sheet" style="min-height:auto">
-    <div class="sheet-handle"></div>
-    <div style="font-weight:700;font-size:16px;margin-bottom:16px">Replace original photo</div>
-    <input type="file" id="replaceOrigCameraInput" accept="image/*" capture="environment" style="display:none" onchange="_handleReplaceOriginalFile(this)">
-    <input type="file" id="replaceOrigGalleryInput" accept="image/*" style="display:none" onchange="_handleReplaceOriginalFile(this)">
-    <button class="btn btn-primary" style="width:100%;margin-bottom:10px" onclick="document.getElementById('replaceOrigCameraInput').click()">
-      <i class="ti ti-camera"></i> Take Photo
-    </button>
-    <button class="btn" style="width:100%;background:var(--sand-light);color:var(--ink);margin-bottom:10px" onclick="document.getElementById('replaceOrigGalleryInput').click()">
-      <i class="ti ti-photo"></i> Upload Photo
-    </button>
-    <button class="btn" style="width:100%" onclick="closeSheet('replaceOrigPhotoOptionsSheet')">Cancel</button>
-  </div>
-</div>
-
-<!-- REPLACE ORIGINAL PHOTO — PREVIEW + CONFIRM -->
-<div class="sheet-overlay" id="replaceOrigPhotoConfirmSheet" onclick="closeSheetOutside(event,'replaceOrigPhotoConfirmSheet')">
-  <div class="sheet" style="min-height:auto">
-    <div class="sheet-handle"></div>
-    <div style="font-weight:700;font-size:16px;margin-bottom:4px">Replace the original reference photo?</div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.5">This will be used for future AI generations. Your existing AI model photo will not be removed.</div>
-    <img id="replaceOrigPreviewImg" src="" alt="" style="display:none;width:100%;max-height:260px;object-fit:contain;border-radius:10px;margin-bottom:12px">
-    <div id="replaceOrigPhotoNote" style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:12px;min-height:1.2em"></div>
-    <button class="btn btn-primary" id="replaceOrigConfirmBtn" style="width:100%;margin-bottom:8px" onclick="confirmReplaceOriginalPhoto()">Replace</button>
-    <button class="btn" style="width:100%;background:var(--sand-light);color:var(--ink)" onclick="cancelReplaceOriginalPhoto()">Cancel</button>
   </div>
 </div>
 
@@ -2144,29 +1911,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   </div>
 </div>
 
-<!-- ADJUST EXHIBITION INVENTORY SHEET -->
-<div class="sheet-overlay exh-top" id="adjustExhItemSheet" onclick="closeSheetOutside(event,'adjustExhItemSheet')">
-  <div class="sheet" style="max-height:85vh;overflow-y:auto">
-    <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-      <div class="sheet-title" style="margin-bottom:0" id="adjustExhItemTitle">Adjust Inventory</div>
-      <button onclick="closeSheet('adjustExhItemSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
-    </div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:14px">Set the current remaining quantity for each size.</div>
-    <div id="adjustExhSizeGrid" style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:0 12px;margin-bottom:14px"></div>
-    <div class="field-label">Reason (optional)</div>
-    <select id="adjustExhReason" class="field-input" style="margin-bottom:16px">
-      <option value="">Select reason…</option>
-      <option value="Initial count mistake">Initial count mistake</option>
-      <option value="Found extra stock">Found extra stock</option>
-      <option value="Item damaged">Item damaged</option>
-      <option value="Sale entered incorrectly">Sale entered incorrectly</option>
-      <option value="Other">Other</option>
-    </select>
-    <button onclick="saveExhAdjustment()" class="btn btn-primary" style="width:100%"><i class="ti ti-check"></i> Save Adjustment</button>
-  </div>
-</div>
-
 <!-- RENAME EXHIBITION SHEET -->
 <div class="sheet-overlay exh-top" id="renameExhSheet" onclick="closeSheetOutside(event,'renameExhSheet')">
   <div class="sheet" style="max-height:60vh">
@@ -2410,13 +2154,6 @@ function normalizeSizeInventory(inv) {
   return out;
 }
 
-// Total available units. Falls back to 1 (available) or 0 (sold/reserved) for old products.
-function getTotalAvailableQuantity(p) {
-  const inv = getSizeInventory(p);
-  if (!inv) return p.status === 'available' ? 1 : 0;
-  return orderedSizeKeys(inv).reduce((sum, s) => sum + _safeSizeQty(inv[s]), 0);
-}
-
 // True if product has at least one available unit (size-aware).
 function isProductAvailable(p) {
   const inv = getSizeInventory(p);
@@ -2448,13 +2185,6 @@ function getAvailableSizeSummary(p) {
   return sizes.map(s => `${s} ×${inv[s]}`).join(' · ');
 }
 
-// Decrement one size by 1 (never below 0). Returns new inventory object; does not mutate p.
-function decrementSizeInventory(p, size) {
-  const inv = normalizeSizeInventory(getSizeInventory(p));
-  inv[size] = Math.max(0, (inv[size] || 0) - 1);
-  return inv;
-}
-
 // Derive what status should be given the current size totals and existing status.
 // Reserved status is always preserved — only available↔sold transitions happen here.
 function deriveStatusFromInventory(p, inv) {
@@ -2465,9 +2195,7 @@ function deriveStatusFromInventory(p, inv) {
 }
 
 // ─── LEGACY ALIASES (keep old call-sites working) ────────────────────────────
-const getTotalAvailable = getTotalAvailableQuantity;
 const getAvailableSizes = getAvailableSizeLabels;
-const sizeSummaryText   = getAvailableSizeSummary;
 
 // ─── SIZE STEPPER COMPONENT ───────────────────────────────────────────────────
 // Renders size steppers into a container. sizeState is a plain object mutated in place.
@@ -2608,11 +2336,6 @@ let _exhSaleMode = 'item';
 let _exhSaleProduct = null;
 let _exhInventorySort = localStorage.getItem('exhInventorySort') || 'default';
 let currentCustomer = null;
-let selectedZones = new Set();
-let selectedProblems = new Set();
-let selectedRefPhoto = null;
-let voiceRecognition = null;
-let voiceTranscriptText = '';
 let activeImageGenProvider = localStorage.getItem('imageGenProvider') || 'fashn';
 let productTryOnProvider = 'fashn'; // local to Add/Detail — separate from Settings provider
 // ?v= is a cache-buster. Bump it whenever assets/meraki-logo.png is replaced so
@@ -2830,72 +2553,6 @@ registerImageGenProvider('ideogram', {
 });
 
 // ─── FASHN PROVIDER ──────────────────────────────────────────────────────────
-// Virtual try-on: garment image + model image → model wearing the garment.
-// Builds a FASHN-specific prompt from garment analysis + garment type.
-// Layer 1: general South Asian modesty guardrail (always included).
-// Layer 2: garment-type-specific structure notes (based on garmentType).
-// Layer 3: feature-specific notes (based on analysis fields).
-function buildFashnPrompt(analysis, gType) {
-  const parts = [];
-
-  // ── Layer 1: general South Asian modesty guardrail ──────────────────────────
-  parts.push(
-    'Dress the model in the uploaded traditional South Asian garment. ' +
-    'Preserve the original garment structure, silhouette, colors, embroidery placement, sleeves, hemline, and borders exactly. ' +
-    'Keep the styling modest and South Asian. ' +
-    'Do not create cleavage, plunging neckline, or exposed chest unless clearly present in the original garment photo. ' +
-    'Do not convert into a Western dress, cocktail dress, gown, blouse, or fusion outfit. ' +
-    'Preserve trousers/shalwar if visible. Preserve dupatta if visible. ' +
-    'Full-length South Asian boutique catalog photo.'
-  );
-
-  // ── Layer 2: garment-type-specific notes ────────────────────────────────────
-  if (gType === 'full-suit' || gType === 'kameez') {
-    parts.push('Preserve the long kameez/tunic silhouette. Do not shorten the kameez into a blouse or Western top.');
-  } else if (gType === 'lehenga') {
-    parts.push('Preserve the lehenga-choli-dupatta structure. Do not convert into a Western ball gown or strapless dress.');
-  } else if (gType === 'dupatta') {
-    parts.push('This is a dupatta. Drape it naturally in South Asian style over the shoulder.');
-  }
-
-  // ── Layer 3: detected feature notes ─────────────────────────────────────────
-  if (analysis) {
-    // Neckline
-    const nl = analysis.neckline;
-    if (nl === 'high' || nl === 'round' || nl === 'mandarin' || nl === 'collar') {
-      parts.push(`Preserve the ${nl} modest neckline. Do not lower or widen it.`);
-    } else if (nl === 'v-neck-shallow') {
-      parts.push('Preserve the modest shallow V neckline. Do not deepen it into a plunging neckline.');
-    } else if (nl === 'v-neck-deep') {
-      parts.push('The original garment has a deep V neckline — preserve its exact depth, no deeper.');
-    } else if (nl === 'open-front') {
-      parts.push('The original garment has an open front — preserve its exact opening, keep the rest of the structure intact.');
-    } else {
-      // unknown or no data — default to modest
-      parts.push('Keep the neckline modest and chest covered unless the original garment clearly shows otherwise.');
-    }
-
-    // Placket
-    if (analysis.has_placket) {
-      parts.push('The center front vertical trim/placket is decorative embroidery. It is NOT an open neckline or deep V. Keep the chest covered.');
-    }
-
-    // Dupatta
-    if (analysis.has_dupatta === true) {
-      parts.push('Include the dupatta draped naturally in South Asian style over the shoulder or arm.');
-    } else if (analysis.has_dupatta === false) {
-      parts.push('Do not invent a dupatta if none is visible in the garment photo.');
-    }
-
-    // Motifs
-    if (Array.isArray(analysis.motifs) && analysis.motifs.length > 0) {
-      const motifSummary = analysis.motifs.map(m => `${m.type} at ${m.placement}`).join('; ');
-      parts.push(`Preserve embroidery placement exactly: ${motifSummary}.`);
-    }
-  }
-
-  return parts.join(' ');
-}
 
 // Requires a model photo stored in localStorage under 'fashnModelPhoto'.
 // Generation is async — polls /api/fashn?id=xxx until completed or failed.
@@ -2925,38 +2582,6 @@ function selectFashnGarmentImage(photos, product) {
   const saved = product && (getOriginalProductImage(product) || getPrimaryProductImage(product));
   if (saved) return { src: saved.src, slot: 'saved' };
   return null;
-}
-
-// ─── IMAGE STORAGE ABSTRACTION ───────────────────────────────────────────────
-// resolveImageSource: normalise any image value produced by legacy or future code.
-// Returns a typed descriptor; callers never need to pattern-match on the raw value.
-function resolveImageSource(value) {
-  if (!value) return null;
-
-  if (typeof value === 'string' && value.startsWith('data:image/')) {
-    return { type: 'legacy-data-url', src: value };
-  }
-
-  if (typeof value === 'string' && value.startsWith('https://')) {
-    return { type: 'remote-url', src: value };
-  }
-
-  if (value && typeof value === 'object' && value.storage_provider && value.storage_key) {
-    return {
-      type:     'storage-object',
-      provider: value.storage_provider,
-      key:      value.storage_key,
-      src:      value.public_url || null
-    };
-  }
-
-  return null;
-}
-
-// resolveImageSrc: shorthand that returns a usable src string (for img.src / CSS url()).
-function resolveImageSrc(value) {
-  const r = resolveImageSource(value);
-  return r ? r.src : null;
 }
 
 // ─── PERSISTENT IMAGE PREPARATION ───────────────────────────────────────────
@@ -3304,11 +2929,6 @@ function imageKeyIn(namespace, name, ext = 'webp') {
   return `${namespace}/${name}.${ext}`;
 }
 
-// Legacy flat key, kept so pre-rendition callers and tests still resolve.
-function buildImageKey(productId, ext = 'webp') {
-  return `products/${productId}/${_uuid()}.${ext}`;
-}
-
 // Uploads bytes straight to object storage using a short-lived signed URL.
 // The bytes never traverse a Vercel function, so the 4.5 MB request ceiling
 // does not apply and no function egress is consumed.
@@ -3340,21 +2960,7 @@ async function deleteImage({ provider = STORAGE_PROVIDER, key }) {
 function getImageUrl({ provider = STORAGE_PROVIDER, key, publicUrl }) {
   if (publicUrl) return publicUrl;
   if (!key) return null;
-  // No cached URL: the caller must resolve it once via getImageUrlAsync.
   return null;
-}
-
-async function getImageUrlAsync({ provider = STORAGE_PROVIDER, key, publicUrl }) {
-  if (publicUrl) return publicUrl;
-  if (!key) return null;
-  const { publicUrl: url } = await _storageCall('publicUrl', { key });
-  return url;
-}
-
-// Normalise any image value from DB or localStorage to a usable src string.
-// Handles: legacy base64 data URLs, HTTPS CDN URLs, future storage objects.
-function getDisplaySrc(value) {
-  return resolveImageSrc(value);
 }
 
 // ─── GARMENT DETAILS ─────────────────────────────────────────────────────────
@@ -3418,7 +3024,6 @@ const GARMENT_SPEC_FIELDS = [
   { key: 'style',    label: 'Style / Silhouette',   multi: true,  vocab: STYLE_VOCAB,    legacy: false, placeholder: 'Search or add a style' },
 ];
 
-const GARMENT_SPEC_KEYS = GARMENT_SPEC_FIELDS.map(f => f.key);
 const GARMENT_LEGACY_KEYS = GARMENT_SPEC_FIELDS.filter(f => f.legacy).map(f => f.key);
 
 function _esc(s) {
@@ -6977,10 +6582,6 @@ function stateLabel(code) {
 const NOT_COLLECTED = 'Not collected';
 
 function inquiryStateDisplay(inq) { return stateLabel(inq?.state) || NOT_COLLECTED; }
-function inquirySizeDisplay(inq) {
-  const v = (inq?.preferred_size || '').trim();
-  return v || NOT_COLLECTED;
-}
 
 function newInquiryCount() {
   return inquiries.filter(i => i.status === 'new').length;
@@ -7838,61 +7439,6 @@ function validateInstagram(raw) {
   return null;
 }
 
-// ── Featured product ────────────────────────────────────────────────────────
-// Stored by product id only. Name, slug, price and images are never copied here
-// — the storefront resolves them from the product record, so a rename or a slug
-// change can never leave stale duplicated data behind.
-//
-// A product is only eligible while it is genuinely on the site. Hidden, draft
-// and archived products are filtered at read time rather than cleared on write,
-// because all three are reversible: unhide the product and it is featured again
-// without Saima having to re-pick it. A deleted product is cleared by the
-// foreign key instead.
-function isFeaturableProduct(p) {
-  return !!p && !p.is_archived && websiteStatus(p) === 'published';
-}
-
-function getFeaturedProduct() {
-  const id = websiteSettings?.featured_product_id;
-  if (!id) return null;
-  const p = inventory.find(x => x.id === id);
-  return isFeaturableProduct(p) ? p : null;
-}
-
-// Why the chosen product is not currently showing, in Saima's terms. Null when
-// nothing is wrong.
-function featuredProductIssue() {
-  const id = websiteSettings?.featured_product_id;
-  if (!id) return null;
-  const p = inventory.find(x => x.id === id);
-  if (!p) return 'The piece you chose is no longer in your stock, so the homepage has no featured piece.';
-  if (p.is_archived) return `“${p.name}” is archived, so it is not showing on the homepage.`;
-  if (websiteStatus(p) !== 'published') return `“${p.name}” is not published to the website, so it is not showing on the homepage.`;
-  return null;
-}
-
-// ── The public settings contract ────────────────────────────────────────────
-// What the storefront reads. An explicit allowlist, built by naming each field,
-// so a column added later cannot leak. No raw row, no timestamps, no ids beyond
-// the featured product reference.
-//
-// featured_product_id is null unless the product is genuinely published and
-// unarchived, so the storefront never has to re-check.
-function buildPublicWebsiteSettings() {
-  const s = websiteSettings || _blankWebsiteSettings();
-  const featured = getFeaturedProduct();
-  return {
-    featured_product_id: featured ? featured.id : null,
-    whatsapp: s.whatsapp || null,
-    contact_email: s.contact_email || null,
-    instagram_url: s.instagram_url || null,
-    location: s.location_label || null,
-    made_to_order_lead_time: s.made_to_order_lead_time || null,
-    size_service_note: s.size_service_note || null,
-    inquiry_response_note: s.inquiry_response_note || null,
-  };
-}
-
 // ── Website Settings UI ─────────────────────────────────────────────────────
 // One screen, one Save button. Nothing here mentions databases, ids or URLs.
 let _wsBusy = false;
@@ -7921,80 +7467,7 @@ function renderWebsiteSettings() {
     const err = document.getElementById(f.err);
     if (err) err.style.display = 'none';
   });
-  _renderFeaturedDisplay();
   _wsStatus('');
-}
-
-function _renderFeaturedDisplay() {
-  const label = document.getElementById('wsFeaturedLabel');
-  const thumb = document.getElementById('wsFeaturedThumb');
-  const note  = document.getElementById('wsFeaturedNote');
-  if (!label) return;
-
-  const id = websiteSettings?.featured_product_id;
-  const p = id ? inventory.find(x => x.id === id) : null;
-
-  label.textContent = p ? p.name : 'Choose a piece';
-  label.style.color = p ? 'var(--ink)' : 'var(--muted)';
-
-  const src = p ? productImageSrc(p) : null;
-  if (thumb) {
-    thumb.innerHTML = src
-      ? `<img src="${_esc(src)}" alt="" loading="lazy" style="width:34px;height:44px;object-fit:cover;border-radius:5px;border:1px solid var(--border)">`
-      : (p ? `<div style="width:34px;height:44px;border-radius:5px;background:var(--sand-light);display:flex;align-items:center;justify-content:center;color:var(--gold-light)"><i class="ti ti-hanger" style="font-size:14px"></i></div>` : '');
-  }
-
-  if (note) {
-    const issue = featuredProductIssue();
-    if (issue) { note.textContent = issue; note.style.color = '#7a4500'; }
-    else if (p) { note.textContent = 'Shown on the homepage.'; note.style.color = 'var(--muted)'; }
-    else { note.textContent = 'No piece is featured on the homepage right now.'; note.style.color = 'var(--muted)'; }
-  }
-}
-
-function openFeaturedPicker() {
-  const list = document.getElementById('featuredPickerList');
-  if (!list) return;
-  const eligible = inventory.filter(isFeaturableProduct);
-  const currentId = websiteSettings?.featured_product_id || null;
-
-  if (!eligible.length) {
-    list.innerHTML = '<div style="font-size:13px;color:var(--muted);text-align:center;padding:24px 8px;line-height:1.6">No pieces are on the website yet.<br>Publish a piece from its Website section first.</div>';
-  } else {
-    const rows = eligible.map(p => {
-      const src = productImageSrc(p);
-      const on = p.id === currentId;
-      return `<div onclick="setFeaturedProduct('${p.id}')" style="display:flex;gap:10px;align-items:center;padding:10px;background:#fff;border-radius:10px;border:2px solid ${on ? 'var(--burgundy)' : 'var(--border)'};cursor:pointer;margin-bottom:8px">
-        ${src ? `<img src="${_esc(src)}" alt="" loading="lazy" style="width:44px;height:56px;object-fit:cover;border-radius:6px;flex-shrink:0">`
-              : `<div style="width:44px;height:56px;border-radius:6px;flex-shrink:0;background:var(--sand-light);display:flex;align-items:center;justify-content:center;color:var(--gold-light)"><i class="ti ti-hanger"></i></div>`}
-        <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:600;color:var(--ink)">${_esc(p.name)}</div>
-          <div style="font-size:11px;color:var(--muted)">${_esc(p.sku)}${p.price ? ' · $' + p.price : ''}</div>
-        </div>
-        ${on ? '<i class="ti ti-circle-check" style="font-size:20px;color:var(--burgundy);flex-shrink:0"></i>'
-             : '<i class="ti ti-circle" style="font-size:20px;color:var(--border);flex-shrink:0"></i>'}
-      </div>`;
-    }).join('');
-    const clear = currentId
-      ? `<button onclick="setFeaturedProduct(null)" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;background:#fff;font-size:12px;color:var(--muted);cursor:pointer;margin-top:4px">Remove featured piece</button>`
-      : '';
-    list.innerHTML = rows + clear;
-  }
-  openSheet('featuredPickerSheet');
-}
-
-// Chosen immediately — a picker that needs a second Save elsewhere is a trap.
-async function setFeaturedProduct(productId) {
-  if (_wsBusy) return;
-  _wsBusy = true;
-  try {
-    await _persistWebsiteSettings({ featured_product_id: productId });
-    closeSheet('featuredPickerSheet');
-    _renderFeaturedDisplay();
-    showToast(productId ? 'Featured piece updated ✓' : 'Featured piece removed ✓');
-  } catch (e) {
-    showToast('Could not save: ' + e.message);
-  } finally { _wsBusy = false; }
 }
 
 function _wsStatus(msg, colour) {
@@ -8362,8 +7835,6 @@ function _normalizeSaleCampaign(raw) {
     cta_label:        _homeText(c.cta_label) || null,
   };
 }
-
-function _blankSaleCampaign() { return _normalizeSaleCampaign({}); }
 
 // The empty campaign, for the editor and for code that reads "the campaign"
 // when none exists yet.
@@ -10785,13 +10256,6 @@ function buildPublicProductPayload(p) {
   };
 }
 
-// Published products only — what a future /api/products would return. Returns
-// null for anything not published, so a draft or hidden product cannot leak by
-// being passed to the wrong builder.
-function getPublishedProductPayload(p) {
-  return websiteStatus(p) === 'published' ? buildPublicProductPayload(p) : null;
-}
-
 // Same mapping, flagged as a preview, for showing Saima what publishing would
 // produce before she publishes. One mapping function, two entry points.
 function getPreviewProductPayload(p) {
@@ -11548,7 +11012,7 @@ function setLoading(btnId, loading, originalHTML) {
 
 function openModal(id) {
   document.getElementById(id).classList.add('open');
-  if (id === 'settingsModal') { _populateProviderSelect(); _renderActiveTemplatePreview(); }
+  if (id === 'settingsModal') _populateProviderSelect();
 }
 function _populateProviderSelect() {
   const sel = document.getElementById('imageGenProviderSelect');
@@ -11859,14 +11323,6 @@ const PHOTO_SLOTS = {
     { id: 'front',  label: 'Front',       required: true,  role: 'structural', priority: 100 },
     { id: 'detail', label: 'Detail View', required: false, role: 'detail',     priority: 50  },
   ],
-};
-
-const GARMENT_ZONES = {
-  'full-suit': ['Neckline', 'Chest', 'Sleeves', 'Hemline', 'Dupatta', 'Bottom'],
-  'kameez': ['Neckline', 'Chest', 'Sleeves', 'Hemline', 'Back'],
-  'lehenga': ['Blouse', 'Skirt', 'Dupatta', 'Border', 'Embroidery'],
-  'dupatta': ['Border', 'Center', 'Corners', 'Overall'],
-  'other': ['Front', 'Back', 'Details'],
 };
 
 function setSeason(s, btn) {
@@ -12243,10 +11699,6 @@ Return only the JSON object. No explanation, no markdown fences.` }
     document.getElementById('analysisLoading').style.display = 'none';
     document.getElementById('analysisResult').style.display = 'block';
 
-    _stage = 'feedback-panel';
-    console.log('MERAKI_ANALYSIS_STAGE: feedback-panel');
-    initFeedbackPanel();
-
     console.log('MERAKI_ANALYSIS_STAGE: complete');
     console.groupEnd();
   } catch(e) {
@@ -12499,81 +11951,6 @@ async function _doSaveProduct() {
   openProductDetail(saved.id);
 }
 
-function renderNextSteps(product) {
-  const p = product;
-  const hasPrice = !!p.price;
-  const hasPkg = !!p.caption_en;
-  const upcomingExh = exhibitions.find(e => e.status === 'upcoming');
-
-  const steps = [];
-
-  if (!hasPrice) {
-    steps.push({
-      icon: '💰', title: 'Set a price', sub: 'Required before sharing with customers',
-      action: () => { openProductDetail(p.id); }
-    });
-  }
-
-  if (!hasPkg) {
-    steps.push({
-      icon: '📦', title: 'Create Marketing Package', sub: 'English caption, Urdu caption, WhatsApp message, hashtags',
-      action: () => { openProductDetail(p.id); setTimeout(() => document.getElementById('createPkgBtn')?.click(), 400); }
-    });
-  }
-
-  if (hasPkg) {
-    steps.push({
-      icon: '📱', title: 'Share on WhatsApp', sub: 'Copy the ready-made listing message',
-      action: () => openProductDetail(p.id)
-    });
-  }
-
-  if (upcomingExh) {
-    steps.push({
-      icon: '🏪', title: `Add to ${upcomingExh.name}`, sub: 'Mark this piece for your upcoming exhibition',
-      action: () => { showScreen('show'); setTimeout(() => openExhibitionDetail(upcomingExh.id), 100); }
-    });
-  }
-
-  if (p.collection_name) {
-    steps.push({
-      icon: '📖', title: 'Create Collection Catalog', sub: `Build a shareable lookbook for "${p.collection_name}"`,
-      action: () => openCatalogBuilder(p.collection_name)
-    });
-  }
-
-  steps.push({
-    icon: '✨', title: 'Add another piece', sub: 'Keep adding while you have them out',
-    action: () => resetIntake()
-  });
-
-  const el = document.getElementById('saveSuccess');
-  el.innerHTML = `
-    <div class="next-steps">
-      <div class="next-steps-header">
-        <i class="ti ti-circle-check"></i>
-        <div>
-          <div class="next-steps-title">${p.name} saved!</div>
-          <div class="next-steps-sub">What would you like to do next?</div>
-        </div>
-      </div>
-      ${steps.map((s, i) => `
-        <div class="next-step-item" onclick="window._nextStepActions[${i}]()">
-          <div class="next-step-icon">${s.icon}</div>
-          <div class="next-step-body">
-            <div class="next-step-title">${s.title}</div>
-            ${s.sub ? `<div class="next-step-sub">${s.sub}</div>` : ''}
-          </div>
-          <i class="ti ti-chevron-right next-step-arrow"></i>
-        </div>`).join('')}
-      <div class="next-steps-footer">
-        <button class="btn btn-secondary btn-sm" style="flex:1" onclick="showScreen('stock')"><i class="ti ti-hanger"></i> View Stock</button>
-        <button class="btn btn-secondary btn-sm" style="flex:1" onclick="showScreen('home')"><i class="ti ti-home"></i> Home</button>
-      </div>
-    </div>`;
-  window._nextStepActions = steps.map(s => s.action);
-}
-
 function resetIntake() {
   uploadedPhotos = {};
   extraSlots = [];
@@ -12597,7 +11974,6 @@ function resetIntake() {
   document.getElementById('backToPhotosBtn').style.display = '';
   const _mpo = document.getElementById('modelPhotoOutput'); if (_mpo) _mpo.style.display = 'none';
   const _msn = document.getElementById('modelPhotoStockNote'); if (_msn) _msn.style.display = 'none';
-  const _fp = document.getElementById('feedbackPanel'); if (_fp) _fp.style.display = 'none';
   document.querySelectorAll('#garmentTypePills .tab-pill').forEach((p, i) => p.classList.toggle('active', i === 0));
   document.querySelectorAll('#seasonPills .tab-pill').forEach(p => p.classList.remove('active'));
   intakeSeason = '';
@@ -12914,362 +12290,6 @@ function viewReferenceImage() {
   w.document.close();
 }
 
-let _lbCurrentIdx = null;
-let _lbCurrentPhotoId = null;
-
-function _openDetailPhotoLightbox(idx) {
-  const photos = window._detailInsetPhotos || [];
-  const d = photos[idx];
-  if (!d) return;
-  _lbCurrentIdx = idx;
-  _lbCurrentPhotoId = d.id || null;
-  console.log('[LB OPEN]', { idx, photoId: d?.id, label: d?.label, hasImage: !!d?.image, imageLength: d?.image?.length || 0, hasCleanedImage: !!d?.cleanedImage });
-  _lbRefresh();
-  const lb = document.getElementById('detailPhotoLightbox');
-  lb.style.display = 'flex';
-  document.body.style.overflow = 'hidden';
-}
-
-function _lbRefresh() {
-  const photos = window._detailInsetPhotos || [];
-  // ID-based lookup so stale index after re-render still finds the right photo
-  let d = (_lbCurrentPhotoId && photos.find(p => p.id === _lbCurrentPhotoId)) || photos[_lbCurrentIdx];
-  if (d) { const ri = photos.indexOf(d); if (ri >= 0) _lbCurrentIdx = ri; }
-  if (!d) { closeDetailPhotoLightbox(); return; }
-  document.getElementById('lbLabel').textContent = d.label;
-  const hasImage = !!(d.image || d.cleanedImage || d.croppedImage);
-  // Show preview: prefer croppedImage so Sam sees what will appear in share/catalog
-  document.getElementById('lbImage').src = d.croppedImage || d.cleanedImage || d.image || '';
-  document.getElementById('lbImage').style.display = hasImage ? 'block' : 'none';
-  const lbMissing = document.getElementById('lbMissingImageNote');
-  if (lbMissing) lbMissing.style.display = hasImage ? 'none' : 'block';
-  document.getElementById('lbCroppedBadge').style.display = d.croppedImage ? 'block' : 'none';
-  document.getElementById('lbCleanBadge').style.display = (!d.croppedImage && d.cleanedImage) ? 'block' : 'none';
-  // Crop button — disabled if no original image (cannot crop without source)
-  const cropBtn = document.getElementById('lbCropBtn');
-  if (cropBtn) {
-    cropBtn.disabled = !d.image;
-    cropBtn.style.opacity = d.image ? '1' : '0.4';
-  }
-  // Reset crop — only shown when a crop exists
-  const resetCropBtn = document.getElementById('lbResetCropBtn');
-  if (resetCropBtn) resetCropBtn.style.display = d.croppedImage ? 'block' : 'none';
-}
-
-function _closeLightboxOutside(e) {
-  if (e.target === document.getElementById('detailPhotoLightbox')) closeDetailPhotoLightbox();
-}
-
-function closeDetailPhotoLightbox() {
-  document.getElementById('detailPhotoLightbox').style.display = 'none';
-  document.body.style.overflow = '';
-  _lbCurrentIdx = null;
-  _lbCurrentPhotoId = null;
-}
-
-// ── Crop / reframe v2 (iPhone-style: CSS transform on <img>, canvas only at save) ─
-// tx/ty = position of image top-left within cropInteractArea, in screen px.
-// scale  = CSS scale factor (transform-origin: 0 0).
-let _cs = null;
-// Module-level touch state so closures never go stale between opens.
-let _cropT1 = null, _cropT2 = null;
-let _cropStartTx = 0, _cropStartTy = 0, _cropStartScale = 1;
-let _cropStartDist = 0, _cropStartMidX = 0, _cropStartMidY = 0;
-let _cropListenersAttached = false;
-
-function _lbOpenCrop() {
-  const photos = window._detailInsetPhotos || [];
-  const d = (_lbCurrentPhotoId && photos.find(p => p.id === _lbCurrentPhotoId)) || photos[_lbCurrentIdx];
-  if (!d || !d.image) return;
-  _openCropUI(photos.indexOf(d));
-}
-
-function _lbResetCrop() {
-  const photos = window._detailInsetPhotos || [];
-  const d = (_lbCurrentPhotoId && photos.find(p => p.id === _lbCurrentPhotoId)) || photos[_lbCurrentIdx];
-  if (!d) return;
-  delete d.croppedImage;
-  delete d.crop;
-  delete d.croppedAt;
-  _lbRefresh();
-  _saveDetailPhotos().catch(err => showToast('Save failed: ' + err.message));
-}
-
-function _openCropUI(idx) {
-  const photos = window._detailInsetPhotos || [];
-  const d = photos[idx];
-  if (!d || !d.image) return;
-
-  console.log('[CROP UI] v2 css-transform cropper active', _MERAKI_BUILD);
-
-  // Reset touch state for a clean session
-  _cropT1 = null; _cropT2 = null;
-
-  const overlay = document.getElementById('detailCropOverlay');
-  overlay.style.display = 'flex';
-  document.getElementById('cropLabel').textContent = d.label || 'Adjust inset';
-
-  const img = document.getElementById('cropImg');
-  img.onload = () => {
-    requestAnimationFrame(() => {
-      const area = document.getElementById('cropInteractArea');
-      const aW = area.clientWidth;
-      const aH = area.clientHeight;
-      const frameSize = Math.min(aW, aH, 300);
-      const frameLeft = (aW - frameSize) / 2;
-      const frameTop  = (aH - frameSize) / 2;
-
-      // Position the gold frame border
-      const frame = document.getElementById('cropFrame');
-      frame.style.left   = frameLeft + 'px';
-      frame.style.top    = frameTop  + 'px';
-      frame.style.width  = frameSize + 'px';
-      frame.style.height = frameSize + 'px';
-
-      // Dim overlay: four dark rects surrounding the frame
-      _updateCropDim(aW, aH, frameLeft, frameTop, frameSize);
-
-      // baseScale: shortest side of image fills the frame (cover behaviour)
-      const iW = img.naturalWidth;
-      const iH = img.naturalHeight;
-      const baseScale = frameSize / Math.min(iW, iH);
-
-      let scale = baseScale;
-      let tx, ty;
-
-      if (d.crop && d.crop.scale) {
-        scale = d.crop.scale;
-        tx = d.crop.tx !== undefined ? d.crop.tx : frameLeft + (frameSize - iW * scale) / 2;
-        ty = d.crop.ty !== undefined ? d.crop.ty : frameTop  + (frameSize - iH * scale) / 2;
-      } else {
-        tx = frameLeft + (frameSize - iW * scale) / 2;
-        ty = frameTop  + (frameSize - iH * scale) / 2;
-      }
-
-      _cs = { idx, photoId: d.id, iW, iH, baseScale, scale, tx, ty, frameLeft, frameTop, frameSize, aW, aH };
-      _applyCropTransform();
-      _attachCropListeners(area);
-
-      console.log('[CROP UI] open', { iW, iH, scale, tx, ty, frameSize, aW, aH });
-    });
-  };
-  img.src = d.image;
-}
-
-function _updateCropDim(aW, aH, fL, fT, fS) {
-  const dim = document.getElementById('cropDimOverlay');
-  const c = 'rgba(0,0,0,0.6)';
-  dim.innerHTML =
-    `<div style="position:absolute;left:0;top:0;width:${aW}px;height:${fT}px;background:${c}"></div>` +
-    `<div style="position:absolute;left:0;top:${fT+fS}px;width:${aW}px;height:${aH-fT-fS}px;background:${c}"></div>` +
-    `<div style="position:absolute;left:0;top:${fT}px;width:${fL}px;height:${fS}px;background:${c}"></div>` +
-    `<div style="position:absolute;left:${fL+fS}px;top:${fT}px;width:${aW-fL-fS}px;height:${fS}px;background:${c}"></div>`;
-}
-
-function _applyCropTransform() {
-  if (!_cs) return;
-  const img = document.getElementById('cropImg');
-  img.style.width  = _cs.iW + 'px';
-  img.style.height = _cs.iH + 'px';
-  img.style.transformOrigin = '0 0';
-  img.style.transform = `translate3d(${_cs.tx}px,${_cs.ty}px,0) scale(${_cs.scale})`;
-}
-
-function _clampCropXY(tx, ty, scale) {
-  if (!_cs) return { tx, ty };
-  const { iW, iH, frameLeft: fL, frameTop: fT, frameSize: fS } = _cs;
-  // Image must cover the frame on all four sides
-  const imgW = iW * scale;
-  const imgH = iH * scale;
-  return {
-    tx: Math.max(fL + fS - imgW, Math.min(fL, tx)),
-    ty: Math.max(fT + fS - imgH, Math.min(fT, ty)),
-  };
-}
-
-function _cropTouchId(list, id) {
-  for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
-  return null;
-}
-
-function _attachCropListeners(area) {
-  if (_cropListenersAttached) return;
-  _cropListenersAttached = true;
-
-  area.addEventListener('touchstart', e => {
-    e.preventDefault();
-    if (!_cs) return;
-    const tl = e.touches;
-
-    if (tl.length === 1) {
-      _cropT1 = { id: tl[0].identifier, x: tl[0].clientX, y: tl[0].clientY };
-      _cropT2 = null;
-      _cropStartTx = _cs.tx;
-      _cropStartTy = _cs.ty;
-      console.log('[CROP TOUCH] start 1-finger', { tx: _cs.tx, ty: _cs.ty });
-    } else if (tl.length >= 2) {
-      _cropT1 = { id: tl[0].identifier, x: tl[0].clientX, y: tl[0].clientY };
-      _cropT2 = { id: tl[1].identifier, x: tl[1].clientX, y: tl[1].clientY };
-      _cropStartScale = _cs.scale;
-      _cropStartTx = _cs.tx;
-      _cropStartTy = _cs.ty;
-      _cropStartDist = Math.hypot(tl[1].clientX - tl[0].clientX, tl[1].clientY - tl[0].clientY);
-      _cropStartMidX = (tl[0].clientX + tl[1].clientX) / 2;
-      _cropStartMidY = (tl[0].clientY + tl[1].clientY) / 2;
-      console.log('[CROP TOUCH] start 2-finger', { dist: _cropStartDist, scale: _cs.scale });
-    }
-  }, { passive: false });
-
-  area.addEventListener('touchmove', e => {
-    e.preventDefault();
-    if (!_cs) return;
-    const tl = e.touches;
-
-    if (_cropT1 && _cropT2 && tl.length >= 2) {
-      // Two-finger: pinch-zoom around midpoint
-      const c1 = _cropTouchId(tl, _cropT1.id);
-      const c2 = _cropTouchId(tl, _cropT2.id);
-      if (!c1 || !c2) return;
-      const dist = Math.hypot(c2.clientX - c1.clientX, c2.clientY - c1.clientY);
-      const ratio = _cropStartDist > 0 ? dist / _cropStartDist : 1;
-      const newScale = Math.max(_cs.baseScale, Math.min(_cs.baseScale * 6, _cropStartScale * ratio));
-      const midX = (c1.clientX + c2.clientX) / 2;
-      const midY = (c1.clientY + c2.clientY) / 2;
-      const panDx = midX - _cropStartMidX;
-      const panDy = midY - _cropStartMidY;
-      const sr = newScale / _cropStartScale;
-      const newTx = _cropStartMidX + (_cropStartTx - _cropStartMidX) * sr + panDx;
-      const newTy = _cropStartMidY + (_cropStartTy - _cropStartMidY) * sr + panDy;
-      const c = _clampCropXY(newTx, newTy, newScale);
-      _cs.scale = newScale;
-      _cs.tx = c.tx;
-      _cs.ty = c.ty;
-      _applyCropTransform();
-      console.log('[CROP TOUCH] move 2-finger', { scale: newScale, tx: c.tx, ty: c.ty });
-    } else if (_cropT1 && tl.length >= 1) {
-      // One-finger: pan
-      const c1 = _cropTouchId(tl, _cropT1.id);
-      if (!c1) return;
-      const ddx = c1.clientX - _cropT1.x;
-      const ddy = c1.clientY - _cropT1.y;
-      const c = _clampCropXY(_cropStartTx + ddx, _cropStartTy + ddy, _cs.scale);
-      _cs.tx = c.tx;
-      _cs.ty = c.ty;
-      _applyCropTransform();
-      console.log('[CROP TOUCH] move 1-finger', { tx: c.tx, ty: c.ty, ddx, ddy });
-    }
-  }, { passive: false });
-
-  area.addEventListener('touchend', e => {
-    e.preventDefault();
-    if (!_cs) return;
-    const remaining = new Set(Array.from(e.touches).map(t => t.identifier));
-    if (_cropT1 && !remaining.has(_cropT1.id)) _cropT1 = null;
-    if (_cropT2 && !remaining.has(_cropT2.id)) _cropT2 = null;
-    // Transition from pinch to single-finger pan: reset start anchor
-    if (_cropT1 && !_cropT2) {
-      const cur = _cropTouchId(e.touches, _cropT1.id);
-      _cropT1 = cur ? { id: cur.identifier, x: cur.clientX, y: cur.clientY } : _cropT1;
-      _cropStartTx = _cs.tx;
-      _cropStartTy = _cs.ty;
-    }
-    console.log('[CROP TOUCH] end', { remaining: remaining.size });
-  }, { passive: false });
-
-  area.addEventListener('touchcancel', e => {
-    _cropT1 = null; _cropT2 = null;
-  }, { passive: false });
-}
-
-function _cancelCrop() {
-  document.getElementById('detailCropOverlay').style.display = 'none';
-  _cs = null;
-  _cropT1 = null; _cropT2 = null;
-}
-
-async function _saveCrop() {
-  if (!_cs) return;
-  const btn = document.getElementById('cropSaveBtn');
-  btn.disabled = true;
-  btn.textContent = 'Saving…';
-  try {
-    const { iW, iH, scale, tx, ty, frameLeft: fL, frameTop: fT, frameSize: fS, idx, photoId } = _cs;
-    // Frame coords → source image coords (transform-origin:0 0 means tx/ty is image top-left)
-    const srcX = (fL - tx) / scale;
-    const srcY = (fT - ty) / scale;
-    const srcW = fS / scale;
-    const srcH = fS / scale;
-    console.log('[CROP SAVE]', { srcX, srcY, srcW, srcH, scale, tx, ty, fL, fT, fS });
-    const out = document.createElement('canvas');
-    out.width = 600; out.height = 600;
-    out.getContext('2d').drawImage(document.getElementById('cropImg'), srcX, srcY, srcW, srcH, 0, 0, 600, 600);
-    const croppedImage = out.toDataURL('image/jpeg', 0.88);
-    const photos = window._detailInsetPhotos || [];
-    const d = (photoId && photos.find(p => p.id === photoId)) || photos[idx];
-    if (d) {
-      d.croppedImage = croppedImage;
-      d.croppedAt = new Date().toISOString();
-      d.crop = { scale, tx, ty };
-    }
-    document.getElementById('detailCropOverlay').style.display = 'none';
-    _cs = null; _cropT1 = null; _cropT2 = null;
-    _lbRefresh();
-    await _saveDetailPhotos();
-    showToast('Crop saved ✓');
-  } catch (err) {
-    showToast('Crop save failed: ' + err.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Save';
-  }
-}
-
-function _resetCropToDefault() {
-  if (!_cs) return;
-  const { iW, iH, baseScale, frameLeft: fL, frameTop: fT, frameSize: fS } = _cs;
-  _cs.scale = baseScale;
-  _cs.tx = fL + (fS - iW * baseScale) / 2;
-  _cs.ty = fT + (fS - iH * baseScale) / 2;
-  _applyCropTransform();
-}
-// ── End crop / reframe v2 ───────────────────────────────────────────────────
-
-function _lbReplacePhoto() {
-  if (_lbCurrentIdx === null) return;
-  window._lbReplaceIdx = _lbCurrentIdx;
-  const inp = document.getElementById('lbReplaceFileInput');
-  inp.value = ''; inp.click();
-}
-
-async function _lbHandleReplace(input) {
-  const file = input.files[0];
-  const idx = window._lbReplaceIdx;
-  if (!file || idx === null || idx === undefined) return;
-  const photos = window._detailInsetPhotos || [];
-  if (!photos[idx]) return;
-  const reader = new FileReader();
-  reader.onload = async e => {
-    const dataUrl = e.target.result;
-    photos[idx] = { ...photos[idx], image: dataUrl, cleanedImage: undefined, cleanedAt: undefined, cleanMethod: undefined };
-    try {
-      await _saveDetailPhotos();
-      _lbRefresh();
-      _renderDetailPhotoInsets();
-      showToast('Photo replaced');
-    } catch(err) {
-      showToast('Could not replace photo: ' + err.message);
-    }
-  };
-  reader.readAsDataURL(file);
-}
-
-async function _lbDeletePhoto() {
-  if (_lbCurrentIdx === null) return;
-  const idx = _lbCurrentIdx;
-  closeDetailPhotoLightbox();
-  await deleteDetailPhoto(idx);
-}
-
 async function applyWatermark(imageUrl, _rid) {
   if (!MERAKI_LOGO_SRC) { return imageUrl; }
   let watermarkPhase = 'validate-input';
@@ -13427,104 +12447,6 @@ async function copyWithFeedback(text, btn, defaultHTML) {
   } catch(e) {
     showToast('Could not copy — please copy manually');
   }
-}
-
-async function downloadModelPhoto() {
-  const src = document.getElementById('modelPhotoImg')?.src;
-  if (!src) { showToast('No image to download yet'); return; }
-  const btn = document.querySelector('#modelPhotoOutput .btn-secondary');
-  const def = '<i class="ti ti-download"></i> Download';
-  _btnState(btn, 'preparing', def);
-  try {
-    await triggerDownload(src, (currentAnalysis?.sku || 'model') + '-model.jpg');
-    _btnState(btn, 'downloaded', def);
-  } catch(e) {
-    _btnState(btn, 'error', def);
-    showToast('Download failed: ' + e.message);
-  }
-}
-
-// ─── FEEDBACK PANEL ───────────────────────────────────────────────────────────
-function initFeedbackPanel() {
-  selectedZones.clear(); selectedProblems.clear(); selectedRefPhoto = null; voiceTranscriptText = '';
-  const zoneRow = document.getElementById('zoneChipRow');
-  if (!zoneRow) return; // feedback panel removed from intake — nothing to init
-  const zones = GARMENT_ZONES[garmentType] || ['Front', 'Back', 'Details'];
-  zoneRow.innerHTML = zones.map(z =>
-    `<div class="zone-chip" onclick="toggleZone('${z}',this)">${z}</div>`
-  ).join('');
-  const photos = Object.values(uploadedPhotos);
-  const refRow = document.getElementById('refPhotoRow');
-  if (refRow) refRow.innerHTML = photos.map((p, i) =>
-    `<img src="${p.dataUrl}" class="ref-thumb" onclick="selectRefPhoto(${i},this)" alt="${p.label}">`
-  ).join('');
-  const refStep = document.getElementById('refStep');
-  if (refStep) refStep.style.display = photos.length ? 'block' : 'none';
-  const vt = document.getElementById('voiceTranscript');
-  if (vt) { vt.style.display = 'none'; vt.textContent = ''; }
-}
-
-function toggleZone(zone, el) {
-  if (selectedZones.has(zone)) { selectedZones.delete(zone); el.classList.remove('selected'); }
-  else { selectedZones.add(zone); el.classList.add('selected'); }
-  document.getElementById('problemStep').style.display = selectedZones.size ? 'block' : 'none';
-}
-
-function toggleProblem(prob, el) {
-  if (selectedProblems.has(prob)) { selectedProblems.delete(prob); el.classList.remove('selected'); }
-  else { selectedProblems.add(prob); el.classList.add('selected'); }
-}
-
-function selectRefPhoto(idx, el) {
-  selectedRefPhoto = idx;
-  document.querySelectorAll('.ref-thumb').forEach(t => t.classList.remove('selected'));
-  el.classList.add('selected');
-}
-
-function toggleVoice() {
-  const btn = document.getElementById('voiceBtn');
-  if (voiceRecognition) {
-    voiceRecognition.stop();
-    voiceRecognition = null;
-    btn.classList.remove('recording');
-    btn.innerHTML = '<i class="ti ti-microphone" style="font-size:20px"></i> Tap to speak';
-    return;
-  }
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { showToast('Voice not supported on this browser'); return; }
-  voiceRecognition = new SR();
-  voiceRecognition.lang = lang === 'ur' ? 'ur-PK' : 'en-US';
-  voiceRecognition.continuous = false;
-  voiceRecognition.interimResults = false;
-  voiceRecognition.onresult = e => {
-    voiceTranscriptText = e.results[0][0].transcript;
-    const el = document.getElementById('voiceTranscript');
-    el.textContent = voiceTranscriptText;
-    el.style.display = 'block';
-  };
-  voiceRecognition.onend = () => {
-    voiceRecognition = null;
-    btn.classList.remove('recording');
-    btn.innerHTML = '<i class="ti ti-microphone" style="font-size:20px"></i> Tap to speak';
-  };
-  voiceRecognition.start();
-  btn.classList.add('recording');
-  btn.innerHTML = '<i class="ti ti-microphone" style="font-size:20px"></i> Recording... tap to stop';
-}
-
-async function regenerateWithFeedback() {
-  if (!currentAnalysis) return;
-  const zones = Array.from(selectedZones).join(', ') || 'overall';
-  const problems = Array.from(selectedProblems).join(', ') || 'inaccurate';
-  const voice = voiceTranscriptText ? ` Customer note: "${voiceTranscriptText}".` : '';
-  const refNote = selectedRefPhoto !== null ? ` Reference photo ${selectedRefPhoto + 1} shows the correct version.` : '';
-  const refinedPrompt = currentAnalysis.ideogramPrompt +
-    ` CORRECTION NEEDED: The ${zones} area is ${problems}.${refNote}${voice} Please fix these specific areas while keeping everything else exactly the same.`;
-  const tempAnalysis = { ...currentAnalysis, ideogramPrompt: refinedPrompt };
-  const saved = currentAnalysis;
-  currentAnalysis = tempAnalysis;
-  await generateModelPhoto();
-  currentAnalysis = { ...saved, _modelPhotoUrl: currentAnalysis._modelPhotoUrl };
 }
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
@@ -14547,13 +13469,9 @@ async function saveNewCollection() {
   }
 }
 
-// ── Detail photos from Product Detail ────────────────────────────────────────
-
-const DETAIL_PHOTO_LABELS = ['Neckline', 'Sleeves', 'Hemline / Border', 'Back View', 'Dupatta', 'Embroidery', 'Lining', 'Buttons / Hooks', 'Mirror Work', 'Full Look'];
-let _pendingDetailPhotoLabel = null;
 let _isGeneratingModelPhoto = false;
 
-// Resize detail photos before saving to avoid JSONB timeout on large iphone images.
+// Resize an exhibition item photo before saving to avoid JSONB timeout on large iphone images.
 // Target: max 1200px on longest side, JPEG 0.85.
 async function normalizeDetailPhotoForStorage(dataUrl) {
   return new Promise((resolve, reject) => {
@@ -14573,219 +13491,6 @@ async function normalizeDetailPhotoForStorage(dataUrl) {
     img.onerror = reject;
     img.src = dataUrl;
   });
-}
-
-function _renderDetailPhotoInsets() {
-  const insetsEl = document.getElementById('detailPhotoInsets');
-  if (!insetsEl) return;
-  const photos = window._detailInsetPhotos || [];
-
-  // The inset strip is retired. It was the UI for products.detail_photos, which is
-  // now dormant, and the Photos section below manages every image. Hiding it here
-  // is what stops "Add detail" from writing to the legacy column; the rest of this
-  // function (crop, background clean, lightbox) is kept intact so it can be
-  // rebuilt on product_images without reconstructing it from scratch.
-  insetsEl.innerHTML = '';
-  insetsEl.style.display = 'none';
-  return;
-
-  // Section header only when there are photos
-  let html = '';
-  if (photos.length) {
-    html += `<div style="width:100%;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.04em;margin-bottom:4px;text-transform:uppercase">Detail Photos</div>`;
-  }
-
-  const thumbsHtml = photos.map((d, i) => {
-    const isInset = !!d.useAsInset;
-    const hasCropped = !!d.croppedImage;
-    const hasCleaned = !!d.cleanedImage;
-    // Show cropped preview if available — that's what will appear in share/catalog
-    const thumbSrc = d.croppedImage || d.cleanedImage || d.image || '';
-    const hasAnyImage = !!(d.image || d.cleanedImage || d.croppedImage);
-    const borderColor = isInset ? 'var(--burgundy)' : 'var(--border)';
-    const borderWidth = isInset ? '2px' : '1px';
-    const insetPill = isInset
-      ? `<div style="position:absolute;bottom:2px;left:50%;transform:translateX(-50%);background:var(--burgundy);color:#fff;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;white-space:nowrap;pointer-events:none">In share</div>`
-      : '';
-    const statusDot = hasCropped
-      ? `<div style="position:absolute;top:2px;left:2px;width:8px;height:8px;border-radius:50%;background:#c9a84c;border:1px solid rgba(0,0,0,.15)" title="Crop adjusted"></div>`
-      : hasCleaned
-        ? `<div style="position:absolute;top:2px;left:2px;width:8px;height:8px;border-radius:50%;background:#a8e6a3;border:1px solid rgba(0,0,0,.15)" title="Background cleaned"></div>`
-        : '';
-    const missingNote = !hasAnyImage
-      ? `<div style="font-size:8px;color:var(--error,#c0392b);text-align:center;width:72px;margin-top:-1px">Missing</div>`
-      : '';
-    return `
-    <div id="_detailThumb_${i}" style="flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px">
-      <div style="position:relative;cursor:pointer" onclick="_openDetailPhotoLightbox(${i})">
-        ${thumbSrc ? `<img src="${thumbSrc}" alt="${d.label}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:${borderWidth} solid ${borderColor};display:block">` : `<div style="width:72px;height:72px;border-radius:8px;border:${borderWidth} solid var(--error,#c0392b);background:#fef0ee;display:flex;align-items:center;justify-content:center;color:var(--error,#c0392b);font-size:20px"><i class="ti ti-alert-triangle"></i></div>`}
-        ${insetPill}
-        ${statusDot}
-      </div>
-      <div style="font-size:9px;color:var(--muted);text-align:center;width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.label}</div>
-      ${missingNote}
-    </div>`;
-  }).join('');
-
-  const isAdding = !!(window._detailPhotoPending && window._detailPhotoPending.add);
-  const addingTile = isAdding ? `<div style="flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;opacity:0.7">
-    <div style="width:72px;height:72px;border-radius:8px;border:1px dashed var(--border);background:var(--sand-light,#f5f0ea);display:flex;align-items:center;justify-content:center">
-      <div class="loading" style="scale:0.55"><span></span><span></span><span></span></div>
-    </div>
-    <div style="font-size:9px;color:var(--muted);text-align:center;width:72px">Adding…</div>
-  </div>` : '';
-
-  const addBtn = isAdding ? '' : `<div style="flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px">
-    <div onclick="openDetailPhotoPicker()" style="cursor:pointer;width:72px;height:72px;border-radius:8px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:22px"><i class="ti ti-plus"></i></div>
-    <div style="font-size:9px;color:var(--muted);text-align:center;width:72px">Add detail</div>
-  </div>`;
-
-  insetsEl.innerHTML = html + `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">` + thumbsHtml + addingTile + addBtn + `</div>`;
-  insetsEl.style.display = 'block';
-}
-
-function openDetailPhotoPicker() {
-  const grid = document.getElementById('detailPhotoTypeGrid');
-  grid.innerHTML = DETAIL_PHOTO_LABELS.map(label =>
-    `<button class="btn btn-secondary btn-sm" style="font-size:11px;padding:6px 4px;text-align:center" onclick="pickDetailPhotoFile('${label}')">${label}</button>`
-  ).join('');
-  document.getElementById('detailPhotoCustomLabel').value = '';
-  openSheet('detailPhotoPickerSheet');
-}
-
-function pickDetailPhotoFile(label) {
-  _pendingDetailPhotoLabel = label || 'Detail';
-  closeSheet('detailPhotoPickerSheet');
-  const input = document.getElementById('detailPhotoFileInput');
-  input.value = '';
-  input.click();
-}
-
-async function handleDetailPhotoFile(input) {
-  const file = input.files[0];
-  if (!file || !currentProduct) return;
-  const label = _pendingDetailPhotoLabel || 'Detail';
-
-  console.log('[DETAIL ADD] start', {
-    productId: currentProduct?.id,
-    label,
-    fileName: file?.name,
-    fileType: file?.type,
-    fileSize: file?.size,
-  });
-
-  // Show "Adding…" in the correct position via pending flag + re-render
-  const pending = window._detailPhotoPending || (window._detailPhotoPending = { toggle: new Set(), delete: new Set(), clean: new Set() });
-  pending.add = true;
-  _renderDetailPhotoInsets();
-
-  const reader = new FileReader();
-  reader.onload = async e => {
-    let dataUrl = e.target.result;
-    window._detailInsetPhotos = window._detailInsetPhotos || [];
-
-    try {
-      // Normalize before saving — prevents JSONB timeout on full-size iPhone images
-      dataUrl = await normalizeDetailPhotoForStorage(dataUrl);
-
-      const newPhoto = {
-        id: 'detail_' + Math.random().toString(36).slice(2, 10),
-        slot: label.toLowerCase().replace(/[^a-z0-9]/g, '-'),
-        label,
-        image: dataUrl,
-        useAsInset: false,
-        insetOrder: null,
-        source: 'product_detail',
-        createdAt: new Date().toISOString(),
-      };
-      window._detailInsetPhotos.push(newPhoto);
-
-      const jsonLength = JSON.stringify(window._detailInsetPhotos).length;
-      console.log('[DETAIL ADD PAYLOAD]', {
-        productId: currentProduct?.id,
-        count: window._detailInsetPhotos.length,
-        jsonLength,
-        photos: window._detailInsetPhotos.map(d => ({
-          id: d.id,
-          label: d.label,
-          hasImage: !!d.image,
-          imageLength: d.image?.length || 0,
-          hasCroppedImage: !!d.croppedImage,
-          croppedLength: d.croppedImage?.length || 0,
-          hasCleanedImage: !!d.cleanedImage,
-          cleanedLength: d.cleanedImage?.length || 0,
-        })),
-      });
-      if (jsonLength > 2_000_000) {
-        console.warn('[DETAIL PHOTOS] large JSON payload may cause slow saves/timeouts', { jsonLength });
-      }
-
-      await _saveDetailPhotos();
-      pending.add = false;
-      _renderDetailPhotoInsets();
-      showToast('Detail photo added ✓');
-    } catch(err) {
-      console.warn('[DETAIL ADD] failed', { productId: currentProduct?.id, error: err?.message || err });
-      // Revert: remove the photo we pushed (if it was pushed)
-      const idx = window._detailInsetPhotos.findIndex(d => d.source === 'product_detail' && !d.createdAt ? false : true);
-      window._detailInsetPhotos.pop();
-      pending.add = false;
-      _renderDetailPhotoInsets();
-      showToast('Could not add detail photo. Try a smaller image or check connection.');
-    }
-  };
-  reader.onerror = () => {
-    const pending = window._detailPhotoPending || {};
-    pending.add = false;
-    _renderDetailPhotoInsets();
-    showToast('Could not read image file.');
-  };
-  reader.readAsDataURL(file);
-}
-
-async function deleteDetailPhoto(idx) {
-  if (!currentProduct) return;
-  const thumbEl = document.getElementById('_detailThumb_' + idx);
-  if (thumbEl) { thumbEl.style.opacity = '0.3'; thumbEl.style.pointerEvents = 'none'; }
-  const removed = window._detailInsetPhotos.splice(idx, 1);
-  try {
-    await _saveDetailPhotos();
-    _renderDetailPhotoInsets();
-    showToast('Detail photo removed');
-  } catch(err) {
-    window._detailInsetPhotos.splice(idx, 0, removed[0]);
-    _renderDetailPhotoInsets();
-    showToast('Could not delete: ' + err.message);
-  }
-}
-
-async function _saveDetailPhotos() {
-  if (!currentProduct) throw new Error('No product selected');
-  const photos = window._detailInsetPhotos || [];
-  const value = photos.length ? JSON.stringify(photos) : null;
-  console.log('[DETAIL PHOTO SAVE] start', { productId: currentProduct.id, count: photos.length });
-  let r;
-  try {
-    r = await adminFetch('/api/db', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'update', table: 'products', id: currentProduct.id, data: { detail_photos: value } })
-    });
-  } catch(netErr) {
-    console.warn('[DETAIL PHOTO SAVE] network error', { productId: currentProduct?.id, error: netErr?.message });
-    throw new Error('Network error saving photos: ' + netErr.message);
-  }
-  const json = await r.json();
-  if (json.error) {
-    console.warn('[DETAIL PHOTO SAVE] failed', { productId: currentProduct?.id, error: json.error });
-    throw new Error(json.error);
-  }
-  if (json.warning) throw new Error('Schema cache stale — detail_photos column not found. Run /api/migrate to fix, then try again.');
-  // Update local cache only after confirmed DB write
-  const invIdx = inventory.findIndex(p => p.id === currentProduct.id);
-  if (invIdx >= 0) inventory[invIdx] = { ...inventory[invIdx], detail_photos: value };
-  currentProduct = { ...currentProduct, detail_photos: value };
-  console.log('[DETAIL PHOTO SAVE] success', { productId: currentProduct.id });
 }
 
 function toggleCollRename() {
@@ -14915,21 +13620,6 @@ function allCollectionNames() {
   return [...new Set(all)];
 }
 
-function renderExistingCollectionChips() {
-  updateCollectionPickerDisplay();
-}
-
-function syncIntakeCollChips() {}
-
-function applyCollSuggestion(el, name) {
-  document.getElementById('collectionNameInput').value = name;
-  updateCollectionPickerDisplay();
-  document.querySelectorAll('#collectionSuggestions .coll-suggestion').forEach(c => { c.style.background = ''; c.style.borderColor = ''; });
-  el.style.background = '#F5D78A';
-  el.style.borderColor = 'var(--gold)';
-  closeSheet('collectionPickerSheet');
-}
-
 function _collectionsSummaryLabel(arr) {
   if (!arr || !arr.length) return 'Choose collections';
   if (arr.length === 1) return arr[0];
@@ -14998,7 +13688,7 @@ function _renderCollPickerChips() {
 
 // Toggle a collection name in _collPickerSelected by name (not index).
 // In multi mode: toggle Set membership and re-render chips.
-// In single mode: write to intake input and close (same as applyCollSuggestion).
+// In single mode: write to intake input and close.
 // Resolve val to canonical name if it matches an existing collection case-insensitively.
 // Several collections are typed and shown as one comma-separated line, so a comma inside a
 // name would split it in two.
@@ -15773,15 +14463,6 @@ function _openProductDetailUI(p) {
   // Photo view: determine effective preference and apply
   _applyPhotoView(null, p);
 
-  // The old detail-photo inset editor read products.detail_photos. That column is
-  // dormant, so the list is always empty and the inset strip renders nothing —
-  // the Photos section below is the one place photos are managed now. The editor's
-  // crop and background-clean tools still need rebuilding on top of product_images;
-  // until then this stays empty rather than showing retired legacy imagery.
-  window._detailInsetPhotos = [];
-  window._detailPhotoPending = { add: false, toggle: new Set(), delete: new Set(), clean: new Set() };
-  _renderDetailPhotoInsets();
-
   document.getElementById('detailSKU').textContent = p.sku;
   document.getElementById('detailName').textContent = p.name;
   document.getElementById('detailMeta').innerHTML = [p.garment_type, p.season, p.category, p.colors].filter(Boolean).map(m => `<span class="meta-chip">${m}</span>`).join('');
@@ -16384,18 +15065,6 @@ async function deleteProduct() {
 }
 
 // ─── MARKETING PACKAGE ───────────────────────────────────────────────────────
-function renderMarketingPackageCache(p) {
-  const output = document.getElementById('marketingPackageOutput');
-  const btn = document.getElementById('createPkgBtn');
-  if (p.caption_en) {
-    btn.innerHTML = '<i class="ti ti-package"></i> Regenerate Marketing Package';
-    output.style.display = 'block';
-    output.innerHTML = buildPackageHTML(p);
-  } else {
-    btn.innerHTML = '<i class="ti ti-package"></i> Create Marketing Package';
-    output.style.display = 'none';
-  }
-}
 
 function buildPackageHTML(p) {
   const sections = [];
@@ -17913,43 +16582,6 @@ function _ctxMeasureLines(ctx, text, maxWidth) {
 // Draw all lines starting at (x, y) with lineHeight spacing — no truncation, no ellipsis.
 function _ctxDrawLines(ctx, lines, x, y, lineHeight) {
   lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight));
-  return lines.length;
-}
-
-// Wrap text to maxLines with ellipsis on overflow — compact mode only.
-// Use for UI labels, card titles, and header strips where space is intentionally limited.
-function _ctxWrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
-  if (!text) return 0;
-  const words = text.split(' ');
-  let line = '';
-  const lines = [];
-  for (const word of words) {
-    const test = line ? line + ' ' + word : word;
-    if (ctx.measureText(test).width > maxWidth && line) {
-      lines.push(line);
-      line = word;
-      if (lines.length >= maxLines) { line = ''; break; }
-    } else {
-      line = test;
-    }
-  }
-  if (line && lines.length < maxLines) lines.push(line);
-
-  const allWords = text.split(' ');
-  const drawnWords = lines.join(' ').split(' ').length;
-  const hasOverflow = drawnWords < allWords.length;
-
-  lines.forEach((l, i) => {
-    if (hasOverflow && i === lines.length - 1) {
-      let truncated = l;
-      while (truncated.length > 0 && ctx.measureText(truncated + '…').width > maxWidth) {
-        truncated = truncated.slice(0, truncated.lastIndexOf(' ') || truncated.length - 1);
-      }
-      ctx.fillText(truncated + '…', x, y + i * lineHeight);
-    } else {
-      ctx.fillText(l, x, y + i * lineHeight);
-    }
-  });
   return lines.length;
 }
 
@@ -21619,32 +20251,9 @@ async function _voidExhProductSale(sale) {
 // ── Adjust Inventory ─────────────────────────────────────────────────────────
 function openAdjustExhItem(itemId) {
   // Adjust now opens Edit Item — same form, all sizes, no data loss.
-  // The old adjustExhItemSheet is preserved in the DOM but no longer opened.
   openEditExhItem(itemId);
 }
 
-function exhAdjSizeChange(size, delta) {
-  _exhAddSizes[size] = Math.max(0, (Number(_exhAddSizes[size]) || 0) + delta);
-  const el = document.getElementById('exhAdjSize_' + size);
-  if (el) el.textContent = _exhAddSizes[size];
-}
-
-async function saveExhAdjustment() {
-  if (!_exhItem) return;
-  try {
-    const newInv = { ..._exhAddSizes };
-    const reason = document.getElementById('adjustExhReason').value;
-    const notes = reason ? `Adjusted: ${reason}` : 'Inventory adjusted';
-    await db('update', 'exh_items', { id: _exhItem.id, data: { size_inventory: newInv, notes, updated_at: new Date().toISOString() } });
-    const idx = exhItems.findIndex(i => i.id === _exhItem.id);
-    if (idx >= 0) exhItems[idx] = { ...exhItems[idx], size_inventory: newInv, notes };
-    closeSheet('adjustExhItemSheet');
-    _renderExhContent();
-    showToast('Inventory adjusted ✓');
-  } catch(e) {
-    showToast('Could not adjust: ' + e.message);
-  }
-}
 // ── Exhibition Photo Lightbox ─────────────────────────────────────────────────
 function openExhPhotoLightbox(idx, source) {
   let photo = null, caption = '';
@@ -21737,10 +20346,6 @@ function selectProductTryOnProvider(id) {
   renderProviderPills();
 }
 
-function selectProvider(id) {
-  setImageGenProvider(id);
-}
-
 function _applyProviderUI() {
   const isFashn = productTryOnProvider === 'fashn';
   // Only touch intake UI — detail model generation block is hidden
@@ -21750,53 +20355,6 @@ function _applyProviderUI() {
   if (intakeFashn) intakeFashn.style.display = isFashn ? 'block' : 'none';
   const creditNote = document.getElementById('intakeCreditNote');
   if (creditNote) creditNote.textContent = isFashn ? 'Uses 1 try-on credit — only on tap' : 'Uses 1 Ideogram credit — only on tap';
-}
-
-// ─── FASHN MODEL PHOTO ───────────────────────────────────────────────────────
-
-function saveFashnModelPhoto(input) {
-  const file = input.files[0];
-  if (!file) return;
-  // Compress before localStorage — unbounded phone images can exhaust quota.
-  preparePersistentImage(file, { maxPx: 1400, maxBytes: 1_000_000, quality: 0.82 })
-    .then(({ dataUrl }) => {
-      localStorage.setItem('fashnModelPhoto', dataUrl);
-      showToast('Model photo saved');
-      _renderFashnModelPhotoPreview();
-    })
-    .catch(() => {
-      // Fallback: raw FileReader if canvas prep fails on an old device.
-      const reader = new FileReader();
-      reader.onload = e => {
-        localStorage.setItem('fashnModelPhoto', e.target.result);
-        showToast('Model photo saved');
-        _renderFashnModelPhotoPreview();
-      };
-      reader.readAsDataURL(file);
-    });
-}
-
-function _renderFashnModelPhotoPreview() {
-  const preview = document.getElementById('fashnModelPhotoPreview');
-  if (!preview) return;
-  const stored = localStorage.getItem('fashnModelPhoto');
-  if (stored) {
-    preview.innerHTML = `<div style="display:flex;align-items:center;gap:10px">
-      <img src="${stored}" style="width:48px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--sand-mid)">
-      <div>
-        <div style="font-size:12px;font-weight:600;color:var(--emerald-mid)">✓ Model photo set</div>
-        <button onclick="removeFashnModelPhoto()" style="background:none;border:none;color:var(--error,#c0392b);font-size:11px;cursor:pointer;padding:2px 0">Remove</button>
-      </div>
-    </div>`;
-  } else {
-    preview.innerHTML = '<div style="font-size:12px;color:var(--ink-light);padding:4px 0">No model photo uploaded yet.</div>';
-  }
-}
-
-function removeFashnModelPhoto() {
-  localStorage.removeItem('fashnModelPhoto');
-  showToast('Model photo removed');
-  _renderFashnModelPhotoPreview();
 }
 
 // ─── MODEL TEMPLATE LIBRARY ───────────────────────────────────────────────────
@@ -22122,7 +20680,6 @@ async function setTemplateStatus(dbId, defId, newStatus) {
         localStorage.removeItem('activeModelTemplateId');
         localStorage.removeItem('fashnModelPhoto');
         saveSetting('activeModelTemplateId', '');
-        _renderActiveTemplatePreview();
       }
     }
     // Clear rotation pool so rejected template is excluded on next pick
@@ -22257,83 +20814,6 @@ async function uploadModelTemplate(defId, input) {
   await loadModelTemplates();
 }
 
-async function _selectModelTemplateById(defId, fromPicker) {
-  if (defId === 'cfs-auto') {
-    activeModelTemplateId = 'cfs-auto';
-    localStorage.setItem('activeModelTemplateId', 'cfs-auto');
-    saveSetting('activeModelTemplateId', 'cfs-auto');
-    showToast('Auto Rotate active — Classic Front Stand templates will be cycled');
-    if (fromPicker) { closeSheet('fashnPickerSheet'); } else { renderModelTemplates(); }
-    _renderActiveTemplatePreview();
-    return;
-  }
-  const row = modelTemplates.find(r => r.def_id === defId);
-  if (!row) { showToast('Template not found'); return; }
-
-  // Lazy-load the image for just this template — the list query omits image to keep payload small.
-  let imageDataUrl = row.image || null;
-  if (!imageDataUrl) {
-    try {
-      const rows = await db('select', 'model_templates', { filter: { id: row.id }, columns: 'id,image' });
-      imageDataUrl = rows?.[0]?.image || null;
-    } catch(e) {
-      console.warn('[templates] image load failed:', e.message);
-    }
-  }
-  if (!imageDataUrl) { showToast('No image for this template'); return; }
-
-  // Cache back onto the in-memory row so subsequent uses don't re-fetch.
-  row.image = imageDataUrl;
-
-  activeModelTemplateId = defId;
-  localStorage.setItem('activeModelTemplateId', defId);
-  // Only store the activeModelTemplateId in localStorage — load the image from DB each session.
-  // The full image is stored in localStorage only if the template has no DB ID (e.g., manual upload scenario).
-  localStorage.setItem('fashnModelPhoto', imageDataUrl);
-  saveSetting('activeModelTemplateId', defId);
-  showToast('Active template set');
-  if (fromPicker) { closeSheet('fashnPickerSheet'); } else { renderModelTemplates(); }
-  _renderActiveTemplatePreview();
-}
-
-async function deleteModelTemplate(dbId, defId) {
-  await db('delete', 'model_templates', { id: dbId });
-  if (activeModelTemplateId === defId) {
-    activeModelTemplateId = null;
-    localStorage.removeItem('activeModelTemplateId');
-    localStorage.removeItem('fashnModelPhoto');
-    saveSetting('activeModelTemplateId', '');
-    _renderActiveTemplatePreview();
-  }
-  localStorage.removeItem('cfsRotationPool');
-  showToast('Deleted');
-  await loadModelTemplates();
-}
-
-function _renderActiveTemplatePreview() {
-  const el = document.getElementById('activeTemplatePreview');
-  if (!el) return;
-  if (activeModelTemplateId === 'cfs-auto') {
-    const count = _getApprovedCFSTemplates().length;
-    el.innerHTML = `<div style="font-size:12px;font-weight:600;color:var(--emerald-mid)">✓ Auto Rotate — Classic Front Stand</div>
-      <div style="font-size:11px;color:var(--muted)">${count} approved template${count !== 1 ? 's' : ''} in rotation</div>`;
-    return;
-  }
-  const img = localStorage.getItem('fashnModelPhoto');
-  if (img && activeModelTemplateId) {
-    const def = MODEL_TEMPLATE_DEFS.find(d => d.defId === activeModelTemplateId);
-    el.innerHTML = `<div style="display:flex;align-items:center;gap:10px">
-      <img src="${img}" style="width:48px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--border)">
-      <div>
-        <div style="font-size:12px;font-weight:600;color:var(--emerald-mid)">✓ ${def ? def.name : 'Template active'}</div>
-        <div style="font-size:11px;color:var(--muted)">${def ? (def.subtype || def.group || '') : ''}</div>
-      </div>
-    </div>`;
-  } else {
-    el.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:4px 0">No active template. Tap Manage Templates to select one.</div>';
-  }
-}
-
 // ─── FASHN MODEL PICKER ───────────────────────────────────────────────────────
 
 let _fashnPickerTarget = null;  // { targetImgId, outputDivId, btnId }
@@ -22341,79 +20821,6 @@ let _fashnPickerSelected = null;  // defId selected in picker
 let _fashnPickerConfirming = false;  // double-submit guard for Confirm button
 let _genRid = null;                  // correlation ID for current generation attempt (set by _runGenerateModelPhoto)
 let _fashnCategory = localStorage.getItem('fashnCategory') || 'tops';
-
-// ── Replace original photo ───────────────────────────────────────────────────
-
-let _replaceOrigPhotoPreview = null;
-
-function openReplaceOriginalPhotoOptions() {
-  openSheet('replaceOrigPhotoOptionsSheet');
-}
-
-function _handleReplaceOriginalFile(input) {
-  const file = input.files[0];
-  if (!file) return;
-  input.value = '';
-  closeSheet('replaceOrigPhotoOptionsSheet');
-  openSheet('replaceOrigPhotoConfirmSheet');
-  const prevImg = document.getElementById('replaceOrigPreviewImg');
-  const prevNote = document.getElementById('replaceOrigPhotoNote');
-  const confirmBtn = document.getElementById('replaceOrigConfirmBtn');
-  if (prevImg) { prevImg.style.display = 'none'; prevImg.src = ''; }
-  if (prevNote) prevNote.textContent = 'Processing photo…';
-  if (confirmBtn) confirmBtn.disabled = true;
-  _replaceOrigPhotoPreview = null;
-
-  const reader = new FileReader();
-  reader.onload = e => {
-    const img = new Image();
-    img.onload = () => {
-      const MAX = 1600;
-      let w = img.naturalWidth, h = img.naturalHeight;
-      if (w > MAX || h > MAX) { const r = Math.min(MAX / w, MAX / h); w = Math.round(w * r); h = Math.round(h * r); }
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      c.getContext('2d').drawImage(img, 0, 0, w, h);
-      _replaceOrigPhotoPreview = c.toDataURL('image/jpeg', 0.88);
-      if (prevImg) { prevImg.src = _replaceOrigPhotoPreview; prevImg.style.display = 'block'; }
-      if (prevNote) prevNote.textContent = '';
-      if (confirmBtn) confirmBtn.disabled = false;
-    };
-    img.onerror = () => {
-      if (prevNote) prevNote.textContent = 'Could not process photo — try another image.';
-      if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.innerHTML = 'Replace'; }
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-async function confirmReplaceOriginalPhoto() {
-  if (!_replaceOrigPhotoPreview || !currentProduct) return;
-  const confirmBtn = document.getElementById('replaceOrigConfirmBtn');
-  if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.innerHTML = '<div class="loading" style="scale:0.7;display:inline-flex"><span></span><span></span><span></span></div> Saving…'; }
-  try {
-    await db('update', 'products', { id: currentProduct.id, data: { photo: _replaceOrigPhotoPreview } });
-    const idx = inventory.findIndex(p => p.id === currentProduct.id);
-    if (idx >= 0) {
-      inventory[idx] = { ...inventory[idx], photo: _replaceOrigPhotoPreview };
-      currentProduct = inventory[idx];
-    }
-    // Refresh photo view after original photo replacement
-    _applyPhotoView(null, currentProduct);
-    closeSheet('replaceOrigPhotoConfirmSheet');
-    _replaceOrigPhotoPreview = null;
-    _invalidateMktPreview();
-    showToast('Original photo replaced ✓');
-  } catch(e) {
-    if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.innerHTML = 'Replace'; }
-    showToast('Failed to save — ' + e.message);
-  }
-}
-
-function cancelReplaceOriginalPhoto() {
-  closeSheet('replaceOrigPhotoConfirmSheet');
-  _replaceOrigPhotoPreview = null;
-}
 
 function _setFashnCategory(cat) {
   _fashnCategory = cat;
