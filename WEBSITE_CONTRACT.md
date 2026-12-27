@@ -126,7 +126,7 @@ just before every save, and never saves when it could not be read.
   - Adding a new destination type is a coordinated change.
 - `sale_campaign`: one reusable Sale Edit creative.
   - Fields: `show`, `heading`, `subheading`, `media_type`, `media_url`, `media_poster_url`,
-    `media_width`, `media_height`, `media_variants` (as for campaigns, but the Website does not read these three yet),
+    `media_width`, `media_height`, `media_variants` (as for campaigns),
     `media_crop_mobile`, `media_crop_desktop`, `theme`, `show_cta`, `cta_label`.
   - No destination (always `#/sale`), no sale reference, no discount copy.
   - Render only when `show === true` AND at least one public product is on sale.
