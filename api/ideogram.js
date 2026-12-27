@@ -6,16 +6,26 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', ADMIN_ALLOW_HEADERS);
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-  // GET: proxy an image URL to avoid CORS restrictions on Ideogram CDN
-  // Not gated: the app loads it through <img src> and Image(), which cannot
-  // send the admin header. Only the paid generation below is gated.
+  // GET: a picture through this origin, so a canvas can read it. Our own stored photos
+  // are public and load through <img src>, which cannot send the admin header. Anything
+  // else needs the PIN.
   if (req.method === 'GET') {
-    const { url } = req.query;
-    if (!url) return res.status(400).json({ error: 'Missing url param' });
+    let target;
+    try { target = new URL(req.query.url); }
+    catch { return res.status(400).json({ error: 'Missing or invalid url param' }); }
+    const storage = process.env.SUPABASE_URL && process.env.SUPABASE_URL.replace(/\/+$/, '') + '/storage/v1/object/public/';
+    const ownPhoto = !!storage && target.href.startsWith(storage);
+    if (!ownPhoto) {
+      const denied = denyAdmin(req);
+      if (denied) return res.status(denied.code).json({ error: denied.error });
+      if (target.protocol !== 'https:') return res.status(400).json({ error: 'Only https pictures can be loaded' });
+    }
     try {
-      const imgResp = await fetch(url);
+      const imgResp = await fetch(target, { redirect: ownPhoto ? 'error' : 'follow' });
+      const type = imgResp.headers.get('content-type') || '';
+      const contentType = !type || /^(application|binary)\/octet-stream/.test(type) ? 'image/png' : type;
+      if (!imgResp.ok || !contentType.startsWith('image/')) return res.status(502).json({ error: 'The picture could not be loaded.' });
       const buffer = await imgResp.arrayBuffer();
-      const contentType = imgResp.headers.get('content-type') || 'image/png';
       res.setHeader('Content-Type', contentType);
       res.setHeader('Cache-Control', 'public, max-age=3600');
       return res.status(200).send(Buffer.from(buffer));

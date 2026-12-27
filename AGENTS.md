@@ -30,7 +30,7 @@ project's Supabase database.
     through `/api/claude`, `/api/ideogram` and `/api/fashn`.
 - Access control: an admin PIN (`MERAKI_ADMIN_PIN`) gates `admin-auth`, `leads`, `inquiries` and everything using
   `denyAdmin()` (`lib/require-admin.js`), including `/api/db`. `inquiries` and `denyAdmin()` **fail closed** when
-  the PIN isn't configured.
+  the PIN isn't configured. The public signup (`POST /api/leads`) needs no PIN.
 - Vercel auto-deploys `main`, and every branch gets a preview deployment.
   **Preview deployments use the production database.**
 - Env var names: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ANTHROPIC_API_KEY`, `IDEOGRAM_API_KEY`,
@@ -218,7 +218,7 @@ Stored in `website_settings.homepage_config` (JSONB).
 ## Environment
 - Cloud sessions may be unable to reach Vercel, Supabase or the live site.
   If production can't be verified, say so and give the user exact steps to check.
-- **Run `npm test` and `npm run test:browser` before every push** (about 25 seconds each). GitHub runs both on
+- **Run `npm test` and `npm run test:browser` before every push** (about 25 and 90 seconds). GitHub runs both on
   every PR and on `main` (`.github/workflows/checks.yml`). They need no account, secret or live service.
   - `tests/support/meraki.mjs` starts the real page, `api/` handlers and migrations on an in-memory Postgres.
     Use it to check a change in a browser instead of a preview.

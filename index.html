@@ -1344,13 +1344,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
           <div id="detailViewFullRow" style="display:none;display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
           </div>
 
-          <!-- Original garment photo management -->
-          <div id="detailOriginalPhotoSection" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
-            <div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4">Original photo · used for reference and AI generation.</div>
-            <button class="btn" style="width:100%;background:var(--sand-light);color:var(--ink)" onclick="openReplaceOriginalPhotoOptions()">
-              <i class="ti ti-replace"></i> Replace original photo
-            </button>
-          </div>
         </div>
       </div><!-- end detailPhotoToolsRow -->
 
@@ -3172,8 +3165,7 @@ async function preparePersistentImage(src, {
       r.readAsDataURL(src);
     });
   } else if (typeof src === 'string' && src.startsWith('https://')) {
-    // Proxy CDN URLs through the ideogram endpoint for CORS access.
-    dataUrlSrc = '/api/ideogram?url=' + encodeURIComponent(src);
+    dataUrlSrc = await _canvasSafeImageSrc(src);
   } else if (typeof src === 'string') {
     dataUrlSrc = src;
   } else {
@@ -4495,13 +4487,18 @@ function _assetSnapshot(img) {
   };
 }
 
-// Canvas export taints on a cross-origin image, and the blur editor reads pixels
-// back to check its own work. The app already proxies remote images through its
-// own origin for exactly this reason, so the blur reuses that rather than
-// inventing a second answer. A data URL is already same-origin.
-function _canvasSafeImageSrc(url) {
+// An address for a picture that a canvas can read back: a cross-origin one taints it, so
+// remote pictures come through the app's own origin. A data URL is already same-origin.
+// Only our own stored photos can be read there without the PIN, which an <img> cannot
+// send, so anything else is fetched first and handed over as a blob.
+async function _canvasSafeImageSrc(url) {
   const u = String(url || '');
-  return /^https?:\/\//i.test(u) ? '/api/ideogram?url=' + encodeURIComponent(u) : u;
+  if (!/^https?:\/\//i.test(u)) return u;
+  const proxied = '/api/ideogram?url=' + encodeURIComponent(u);
+  if (u.includes('/storage/v1/object/public/')) return proxied;
+  const r = await adminFetch(proxied, { signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'The picture could not be loaded.');
+  return URL.createObjectURL(await r.blob());
 }
 
 // ─── PRODUCT DETAIL PHOTOS ───────────────────────────────────────────────────
@@ -4845,7 +4842,7 @@ async function blurCustomerPhoto(imageId) {
 
   let blurred;
   try {
-    blurred = await _openBlurEditor(_canvasSafeImageSrc(source.public_url));
+    blurred = await _openBlurEditor(await _canvasSafeImageSrc(source.public_url));
   } catch (e) {
     // 'cancelled' is Saima backing out, not a failure. Anything else already
     // showed its reason inside the editor — including the editor's own check
@@ -11816,6 +11813,10 @@ function buildSmartRecommendations() {
     recs.push({ type: 'info', icon: '📐', title: `${noSizes.length} item${noSizes.length > 1 ? 's' : ''} missing size info`, sub: 'Open each piece in Stock and add size counts', action: () => showScreen('stock') });
   }
 
+  if (_listError.exhibitions) {
+    recs.push({ type: 'urgent', icon: '⚠️', title: 'Exhibitions could not be loaded', sub: 'Open Show and tap Try again', action: () => showScreen('show') });
+  }
+
   // INFO: upcoming exhibitions
   const upcoming = exhibitions.filter(e => e.status === 'upcoming');
   upcoming.forEach(e => {
@@ -12881,9 +12882,6 @@ async function _runGenerateModelPhoto(targetImgId, outputDivId, btnId) {
         _lastPhase = 'dom-null-state';
         const _nullState = document.getElementById('detailModelNullState');
         if (_nullState) _nullState.style.display = 'none';
-        // Show original photo replace button now that AI exists
-        const _dop2 = document.getElementById('detailOriginalPhotoSection');
-        if (_dop2) _dop2.style.display = 'block';
         // Collapse photo tools disclosure — AI is now visible in the hero
         const _ptc = document.getElementById('detailPhotoToolsContent');
         const _ptch = document.getElementById('detailPhotoToolsChevron');
@@ -13329,8 +13327,7 @@ async function applyWatermark(imageUrl, _rid) {
     console.log('[watermark]', { rid: _rid, phase: watermarkPhase, inputType: _inputType, inputPrefix: _inputPrefix, inputLen: _inputLen, logoSrc: MERAKI_LOGO_SRC });
 
     watermarkPhase = 'build-proxy-url';
-    // If provider returns a dataUrl directly, skip the CORS proxy; otherwise proxy via Ideogram endpoint.
-    const proxied = imageUrl.startsWith('data:') ? imageUrl : '/api/ideogram?url=' + encodeURIComponent(imageUrl);
+    const proxied = await _canvasSafeImageSrc(imageUrl);
     console.log('[watermark]', { rid: _rid, phase: watermarkPhase, proxiedPrefix: proxied.slice(0, 80) });
 
     watermarkPhase = 'create-canvas';
@@ -13736,6 +13733,42 @@ function requireAppDataLoaded(actionName) {
   return true;
 }
 
+// Why each list could not be loaded, or null. Until it has loaded, an empty list means
+// "unknown", and must never read as "none yet".
+const _listError = { customers: null, exhibitions: null, leads: null };
+const _LISTS = {
+  customers:   { render: () => renderCustomers(),   load: async () => { customers = await db('select', 'customers') || []; } },
+  exhibitions: { render: () => renderExhibitions(), load: async () => { exhibitions = await db('select', 'exhibitions') || []; } },
+  leads: { render: () => renderLeads(), load: async () => {
+    const resp = await adminFetch('/api/leads');
+    const json = await resp.json();
+    if (!resp.ok) throw new Error(json.error || 'the server did not answer');
+    leads = json.data || [];
+  } },
+};
+
+async function loadList(name) {
+  try {
+    await _LISTS[name].load();
+    _listError[name] = null;
+  } catch(e) {
+    console.warn('[BOOT]', name, 'failed', e?.message || e);
+    _listError[name] = e?.message || 'the server did not answer';
+  }
+}
+
+async function retryList(name, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
+  await loadList(name);
+  _LISTS[name].render();
+}
+
+function _listErrorHtml(name) {
+  if (!_listError[name]) return '';
+  return `<div class="empty" style="padding:24px 0"><i class="ti ti-wifi-off"></i><p>Could not load ${name}: ${_esc(_listError[name])}</p>
+    <button class="btn btn-secondary btn-sm" style="margin:10px auto 0" onclick="retryList('${name}', this)">Try again</button></div>`;
+}
+
 let _bootInFlight = false;
 async function _bootLoadData() {
   if (_bootInFlight) return; // prevent concurrent duplicate boot calls
@@ -13841,34 +13874,9 @@ async function _bootLoadData() {
     console.warn('[BOOT] product images failed', e?.message || e);
   }
 
-  try {
-    const custs = await db('select', 'customers');
-    customers = custs || [];
-    console.log('[BOOT] customers loaded', customers.length);
-  } catch(e) {
-    console.warn('[BOOT] customers failed', e?.message || e);
-    customers = [];
-  }
-
-  try {
-    console.log('[BOOT] loading exhibitions');
-    const exhs = await db('select', 'exhibitions');
-    exhibitions = exhs || [];
-    console.log('[BOOT] exhibitions loaded', exhibitions.length);
-  } catch(e) {
-    console.warn('[BOOT] exhibitions failed', e?.message || e);
-    exhibitions = [];
-  }
-
-  try {
-    const resp = await adminFetch('/api/leads');
-    const json = await resp.json();
-    leads = json.data || [];
-    console.log('[BOOT] leads loaded', leads.length);
-  } catch(e) {
-    console.warn('[BOOT] leads failed', e?.message || e);
-    leads = [];
-  }
+  await loadList('customers');
+  await loadList('exhibitions');
+  await loadList('leads');
 
   window._appBootState = { loading: false, loaded: true, error: null };
   _bootInFlight = false;
@@ -14580,6 +14588,11 @@ async function saveNewCollection() {
     return;
   }
 
+  if (name.includes(',')) {
+    if (nameErr) { nameErr.textContent = COLL_COMMA; nameErr.style.display = 'block'; }
+    return;
+  }
+
   // Case-insensitive duplicate check
   const existing = allCollectionNames();
   const dupe = existing.find(n => n.toLowerCase() === name.toLowerCase());
@@ -14877,6 +14890,7 @@ async function renameCollection() {
   const oldName = currentCollection;
   const newName = document.getElementById('collRenameInput').value.trim();
   if (!newName || newName === oldName) return;
+  if (newName.includes(',')) { showToast(COLL_COMMA); return; }
   const items = inventory.filter(p => productBelongsToCollection(p, oldName));
   if (!items.length) return;
   const taken = [...collections.map(c => c.name), ...inventory.flatMap(getProductCollections)]
@@ -15078,6 +15092,10 @@ function _renderCollPickerChips() {
 // In multi mode: toggle Set membership and re-render chips.
 // In single mode: write to intake input and close (same as applyCollSuggestion).
 // Resolve val to canonical name if it matches an existing collection case-insensitively.
+// Several collections are typed and shown as one comma-separated line, so a comma inside a
+// name would split it in two.
+const COLL_COMMA = 'A collection name cannot have a comma in it.';
+
 function _collCanonical(val) {
   const lower = val.toLowerCase();
   return allCollectionNames().find(n => n.toLowerCase() === lower) || val;
@@ -15128,6 +15146,7 @@ function toggleCollPickerChip(i) {
 function applyCollPickerNew() {
   const val = (document.getElementById('collPickerNewInput').value || '').trim();
   if (!val) return;
+  if (val.includes(',')) { showToast(COLL_COMMA); return; }
   const ctx = window._collPickerCtx || { mode: 'single', targetId: 'collectionNameInput' };
   if (ctx.mode === 'multi') {
     const valLower = val.toLowerCase();
@@ -15239,7 +15258,7 @@ Respond with ONLY a JSON array of 4 strings. Example: ["Eid Glow 2026", "Raat Ki
 
     // Filter out names that already exist as collections (case-insensitive)
     const existingLower = new Set(allCollectionNames().map(n => n.toLowerCase()));
-    const filtered = names.filter(n => !existingLower.has(n.toLowerCase()));
+    const filtered = names.filter(n => !n.includes(',') && !existingLower.has(n.toLowerCase()));
     window._collSuggNames = filtered;
     sugDiv.innerHTML = filtered.length
       ? filtered.map((n, i) =>
@@ -15902,9 +15921,6 @@ function _openProductDetailUI(p) {
   if (_dmi) _dmi.src = '';
   if (_dfr) _dfr.style.display = 'none';
   if (_dmn) _dmn.style.display = _hasModelImg ? 'none' : 'block';
-  // Original photo section in management block: show replace button when model_photo exists
-  const _dop = document.getElementById('detailOriginalPhotoSection');
-  if (_dop) _dop.style.display = _hasModelImg ? 'block' : 'none';
   const _mso = document.getElementById('mktShareOutput');
   if (_mso) { _mso.style.display = 'none'; _mso.innerHTML = ''; }
   window._currentShareCardUrl = null;
@@ -17379,7 +17395,7 @@ async function _drawCatalogProductPage(W, PAGE_H, IMG_H, INFO_H, PAD, NAME_SIZE,
   let imgLoaded = false;
   if (imgSrc) {
     try {
-      const proxied = imgSrc.startsWith('data:') ? imgSrc : '/api/ideogram?url=' + encodeURIComponent(imgSrc);
+      const proxied = await _canvasSafeImageSrc(imgSrc);
       const img = await _loadImgWithTimeout(proxied, 10000);
       if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
         // The 16px of air above the photo comes out of the fit, not on top of
@@ -17684,7 +17700,7 @@ async function _printLoadPhoto(p, layout) {
   const src = _catalogImageSrc(choice, layout === 'compact' ? 1400 : null);
   if (!src) throw new Error(`"${p.name}" has no photo`);
   // The route the Digital catalog takes, so a photo that renders there renders here.
-  const url = src.startsWith('data:') ? src : '/api/ideogram?url=' + encodeURIComponent(src);
+  const url = await _canvasSafeImageSrc(src);
   let lastErr = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -18190,7 +18206,7 @@ async function _buildItemShareCard(p, opts) {
           img.src = explicitSrc;
         });
       } else {
-        imgEl = await _loadImgWithTimeout('/api/ideogram?url=' + encodeURIComponent(explicitSrc), 8000);
+        imgEl = await _loadImgWithTimeout(await _canvasSafeImageSrc(explicitSrc), 8000);
       }
     } catch(e) {
       console.error('[ShareCard] image load failed sourceType=' + sourceType, e.message);
@@ -19486,11 +19502,12 @@ let selectedOccasions = new Set();
 
 function renderCustomers() {
   const list = document.getElementById('customerList');
+  const failed = _listErrorHtml('customers');
   if (!customers.length) {
-    list.innerHTML = '<div class="empty"><i class="ti ti-users"></i><p>No customers yet. Add one to track preferences and send personalized messages.</p></div>';
+    list.innerHTML = failed || '<div class="empty"><i class="ti ti-users"></i><p>No customers yet. Add one to track preferences and send personalized messages.</p></div>';
     return;
   }
-  list.innerHTML = customers.map(c => `
+  list.innerHTML = failed + customers.map(c => `
     <div class="customer-row" onclick="openCustomerDetail('${c.id}')">
       <div class="customer-avatar">${c.name[0].toUpperCase()}</div>
       <div>
@@ -19541,12 +19558,13 @@ function renderLeads() {
   let visible = [...leads];
   const filter = LEAD_SOURCE_FILTERS[_leadsFilter];
   if (filter) visible = visible.filter(l => l.source_event === filter.source_event);
+  const failed = _listErrorHtml('leads');
   if (!visible.length) {
-    list.innerHTML = `<div class="empty" style="padding:40px 0"><i class="ti ti-user-plus"></i><p>${filter ? `No ${_esc(filter.label)} leads yet.` : 'No leads yet. Share the QR to get started.'}</p></div>`;
+    list.innerHTML = failed || `<div class="empty" style="padding:40px 0"><i class="ti ti-user-plus"></i><p>${filter ? `No ${_esc(filter.label)} leads yet.` : 'No leads yet. Share the QR to get started.'}</p></div>`;
     return;
   }
   window._leadIds = [];
-  list.innerHTML = visible.map(lead => {
+  list.innerHTML = failed + visible.map(lead => {
     const idx = window._leadIds.length;
     window._leadIds.push(lead.id);
     const sizes = Array.isArray(lead.preferred_sizes) ? lead.preferred_sizes : [];
@@ -19646,6 +19664,13 @@ function selectLeadPurchased(el, val) {
 
 let _peopleSaveBusy = false;
 
+// Where a lead added by hand is registered: the event whose list is on screen, else the
+// exhibition marked active, else nowhere in particular.
+function _manualLeadEvent() {
+  const active = exhibitions.filter(e => e.status === 'active');
+  return LEAD_SOURCE_FILTERS[_leadsFilter]?.source_event || (active.length === 1 && active[0].name) || 'Added in the App';
+}
+
 async function saveLead() {
   if (_peopleSaveBusy) { showToast('Still saving…'); return; }   // a double tap must not make two
   const name = document.getElementById('leadNameInput').value.trim();
@@ -19663,11 +19688,11 @@ async function saveLead() {
     has_purchased: _leadPurchased,
     notes: document.getElementById('leadNotesInput').value.trim() || null,
     source: 'manual',
-    source_event: "APPNA'26",
+    source_event: _manualLeadEvent(),
   };
   _peopleSaveBusy = true;
   try {
-    const resp = await fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const resp = await adminFetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const json = await resp.json();
     if (!resp.ok) throw new Error(json.error || 'Failed to save');
     const existing = leads.findIndex(l => l.id === json.data.id);
@@ -19696,16 +19721,11 @@ async function refreshLeads() {
   _leadsRefreshing = true;
   const ind = document.getElementById('leadsPtrIndicator');
   if (ind) ind.style.display = 'block';
-  try {
-    const resp = await adminFetch('/api/leads');
-    const json = await resp.json();
-    if (resp.ok) { leads = json.data || []; renderLeads(); }
-    else showToast('Refresh failed');
-  } catch(e) { showToast('Refresh failed'); }
-  finally {
-    _leadsRefreshing = false;
-    if (ind) ind.style.display = 'none';
-  }
+  await loadList('leads');
+  _leadsRefreshing = false;
+  if (ind) ind.style.display = 'none';
+  renderLeads();
+  if (_listError.leads) showToast('Refresh failed');
 }
 
 (function _initLeadsPTR() {
@@ -20028,13 +20048,14 @@ function renderExhibitions() {
     <button onclick="_setExhListFilter('archived')" style="flex:1;padding:10px;border:none;border-left:1px solid var(--border);background:${_exhListFilter==='archived'?'var(--burgundy)':'transparent'};color:${_exhListFilter==='archived'?'#fff':'var(--ink)'};font-size:13px;font-weight:600;cursor:pointer;touch-action:manipulation">Archived${archivedCount ? ' (' + archivedCount + ')' : ''}</button>
   </div>`;
 
+  const failed = _listErrorHtml('exhibitions');
   if (!visible.length) {
-    list.innerHTML = filterBar + `<div class="empty"><i class="ti ti-building-store"></i><p>${_exhListFilter === 'archived' ? 'No archived exhibitions.' : 'No exhibitions yet. Add one to track what you bring and sell.'}</p></div>`;
+    list.innerHTML = filterBar + (failed || `<div class="empty"><i class="ti ti-building-store"></i><p>${_exhListFilter === 'archived' ? 'No archived exhibitions.' : 'No exhibitions yet. Add one to track what you bring and sell.'}</p></div>`);
     return;
   }
 
   window._exhMenuIds = [];
-  list.innerHTML = filterBar + visible.map(e => {
+  list.innerHTML = filterBar + failed + visible.map(e => {
     const idx = window._exhMenuIds.length;
     window._exhMenuIds.push(e.id);
     return `<div class="exhibition-card" style="position:relative" onclick="openExhibitionDetail('${e.id}')">
@@ -22227,7 +22248,7 @@ function previewTemplate(defId) {
 
 async function _urlToDataUrl(urlOrDataUrl) {
   if (urlOrDataUrl.startsWith('data:')) return urlOrDataUrl;
-  const proxied = '/api/ideogram?url=' + encodeURIComponent(urlOrDataUrl);
+  const proxied = await _canvasSafeImageSrc(urlOrDataUrl);
   const imgEl = await loadImg(proxied);
   const canvas = document.createElement('canvas');
   canvas.width = imgEl.naturalWidth; canvas.height = imgEl.naturalHeight;
