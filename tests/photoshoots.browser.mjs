@@ -1,9 +1,12 @@
 import { chromium } from 'playwright';
 import { strict as assert } from 'node:assert';
-import { mkdir } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import sharp from 'sharp';
 import { startTestServer } from './support/photoshoot-server.mjs';
 
+const shots=await mkdtemp(path.join(os.tmpdir(),'meraki-photoshoot-check-'));
 const server=await startTestServer();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 const page=await browser.newPage({viewport:{width:390,height:844}});
@@ -61,10 +64,9 @@ try {
   assert.equal((await server.db.pg.query('SELECT description_en FROM products')).rows[0].description_en,'A lavender outfit with floral embroidery.');
   const draft=await server.db.pg.query('SELECT website_status FROM products');assert.equal(draft.rows[0].website_status,'draft');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  await mkdir('/tmp/meraki-photoshoot-check',{recursive:true});
   await page.evaluate(()=>scrollTo(0,0));
-  await page.screenshot({path:'/tmp/meraki-photoshoot-check/mobile-gallery.png',fullPage:true});
-  await page.setViewportSize({width:1280,height:900});await page.screenshot({path:'/tmp/meraki-photoshoot-check/desktop-gallery.png',fullPage:true});
+  await page.screenshot({path:path.join(shots,'mobile-gallery.png'),fullPage:true});
+  await page.setViewportSize({width:1280,height:900});await page.screenshot({path:path.join(shots,'desktop-gallery.png'),fullPage:true});
   await page.locator('#newShoot').click();
   assert.equal(await page.locator('#referencePreviews img').count(),0);
   await page.locator('#createBtn').click();await page.getByText('Choose between 1 and 12 outfit photos.').waitFor();
@@ -132,9 +134,9 @@ try {
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.evaluate(()=>scrollTo(0,0));
-  await page.screenshot({path:'/tmp/meraki-photoshoot-check/mobile-assisted.png',fullPage:true});
+  await page.screenshot({path:path.join(shots,'mobile-assisted.png'),fullPage:true});
   await page.setViewportSize({width:1280,height:900});
-  await page.screenshot({path:'/tmp/meraki-photoshoot-check/desktop-assisted.png',fullPage:true});
+  await page.screenshot({path:path.join(shots,'desktop-assisted.png'),fullPage:true});
   await page.locator('#newShoot').click();
   await page.evaluate(()=>{window._noWebp=true;});
   const safariUploads=[];
