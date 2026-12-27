@@ -58,17 +58,19 @@ export default async function handler(req, res) {
     if (payload.phone) {
       const { data: existing } = await supabase
         .from('customer_leads')
-        .select('id, notes')
+        .select('id')
         .eq('phone', payload.phone)
         .eq('source_event', payload.source_event)
         .maybeSingle();
 
       if (existing) {
-        // Preserve original notes if new submission has none
-        if (!payload.notes && existing.notes) payload.notes = existing.notes;
+        // Only what was filled in this time: an answer left blank on a second
+        // signup must not erase the one given on the first.
+        const given = Object.fromEntries(Object.entries(payload)
+          .filter(([, v]) => v !== null && !(Array.isArray(v) && !v.length)));
         const { data, error } = await supabase
           .from('customer_leads')
-          .update(payload)
+          .update(given)
           .eq('id', existing.id)
           .select()
           .single();

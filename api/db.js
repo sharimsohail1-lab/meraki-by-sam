@@ -203,7 +203,9 @@ export default async function handler(req, res) {
           console.warn('[db] column validation failed:', colErr.message);
           return res.status(400).json({ error: colErr.message });
         }
-        query = supabase.from(table).select(cols).order('created_at', { ascending: false });
+        // settings (migration 006) is the one table without created_at.
+        query = supabase.from(table).select(cols)
+          .order(table === 'settings' ? 'updated_at' : 'created_at', { ascending: false });
         if (filter) {
           Object.entries(JSON.parse(filter)).forEach(([k, v]) => { query = query.eq(k, v); });
         }

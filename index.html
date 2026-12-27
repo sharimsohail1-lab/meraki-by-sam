@@ -4200,12 +4200,10 @@ async function saveGarmentDetails(btn) {
   _gdStatus('');
   try {
     await db('update', 'products', { id: p.id, data: update });
-    const idx = inventory.findIndex(x => x.id === p.id);
-    if (idx >= 0) { inventory[idx] = { ...inventory[idx], ...update }; currentProduct = inventory[idx]; }
-    else currentProduct = { ...currentProduct, ...update };
+    _commitProductChange(p.id, update);
     if (btn) btn.innerHTML = '<i class="ti ti-check"></i> Saved ✓';
     _invalidateMktPreview();
-    setTimeout(() => { renderGarmentDetails(currentProduct); renderWebsiteSection(currentProduct); showToast('Garment details saved ✓'); }, 450);
+    setTimeout(() => { if (currentProduct?.id === p.id) { renderGarmentDetails(currentProduct); renderWebsiteSection(currentProduct); } showToast('Garment details saved ✓'); }, 450);
   } catch (e) {
     // The draft is untouched, so every chip and switch is still on screen and
     // Save can simply be pressed again.
@@ -4628,7 +4626,13 @@ async function renderProductPhotos(p, { force = false } = {}) {
 
 // Any change to a product's photos moves the hero, so the detail hero and every
 // list that shows a thumbnail are re-rendered from the refreshed cache.
-async function _refreshPhotos() {
+async function _refreshPhotos(product = currentProduct) {
+  if (product && product.id !== currentProduct?.id) {
+    // Another piece is open now: refresh the one that changed, leave the screen.
+    await getProductImages(product, { force: true });
+    renderInventory();
+    return;
+  }
   invalidateProductImages(currentProduct?.id);
   await renderProductPhotos(currentProduct, { force: true });
   if (currentProduct) { _applyPhotoView(null, currentProduct); renderWebsiteSection(currentProduct); }
@@ -4638,12 +4642,13 @@ async function _refreshPhotos() {
 
 // Prepare + upload + create the metadata row. Bytes go straight to storage.
 async function _uploadGalleryImage(file, { role = 'gallery', makePrimary = false } = {}) {
-  const set = await prepareAndUploadImageSet(currentProduct.id, file, { onProgress: _photosStatus });
+  const product = currentProduct;
+  const set = await prepareAndUploadImageSet(product.id, file, { onProgress: _photosStatus });
 
   _photosStatus('Saving…');
-  const existing = window._detailPhotos || [];
+  const existing = getProductImagesSync(product);
   const row = {
-    product_id: currentProduct.id,
+    product_id: product.id,
     image_role: role,
     // Appended to the end of the gallery. sort_order is dense, so this is the
     // next free slot.
@@ -4709,11 +4714,12 @@ async function handleGalleryUpload(input) {
   input.value = '';
   if (!file || !currentProduct || _photosBusy) return;
   _photosBusy = true;
+  const product = currentProduct;
   const btn = document.getElementById('addPhotoBtn');
   if (btn) btn.disabled = true;
   try {
     const { missing } = await _uploadGalleryImage(file);
-    await _refreshPhotos();
+    await _refreshPhotos(product);
     _photosStatus('');
     showToast(_renditionWarning(missing) || 'Photo added ✓');
   } catch (e) {
@@ -4730,6 +4736,7 @@ async function handleGalleryUpload(input) {
 // is never momentarily violated.
 async function setPhotoHero(imageId) {
   if (!currentProduct || _photosBusy) return;
+  const product = currentProduct;
 
   // Refused before anything is claimed, so a refusal cannot leave the photo
   // controls stuck mid-update.
@@ -4745,18 +4752,19 @@ async function setPhotoHero(imageId) {
   try {
     if (prev) await db('update', 'product_images', { id: prev.id, data: { is_primary: false } });
     await db('update', 'product_images', { id: imageId, data: { is_primary: true } });
-    await _refreshPhotos();
+    await _refreshPhotos(product);
     _photosStatus('');
     showToast('Hero updated ✓');
   } catch (e) {
     _photosStatus('');
     showToast('Could not set hero: ' + e.message);
-    await _refreshPhotos();
+    await _refreshPhotos(product);
   } finally { _photosBusy = false; }
 }
 
 async function setPhotoRole(imageId, role) {
   if (!currentProduct) return;
+  const product = currentProduct;
 
   // Role and hero are stored separately — image_role and is_primary — so making
   // the hero a customer photo would otherwise leave a customer's snapshot
@@ -4769,16 +4777,16 @@ async function setPhotoRole(imageId, role) {
   // public asset, but the controls to undo it only exist on customer photos.
   if (img && isFaceBlurred(img) && role !== CUSTOMER_PHOTO_ROLE) {
     showToast('Remove the blur first — a blurred photo can only be a customer photo.');
-    await _refreshPhotos();
+    await _refreshPhotos(product);
     return;
   }
 
   const takingHero = img && img.is_primary && role === CUSTOMER_PHOTO_ROLE;
   if (takingHero) {
-    const heir = _heroEligibleImages(currentProduct).find(i => i.id !== imageId);
+    const heir = _heroEligibleImages(product).find(i => i.id !== imageId);
     if (!heir) {
       showToast('This is the only photo and it leads the product. Add another photo first.');
-      await _refreshPhotos();
+      await _refreshPhotos(product);
       return;
     }
   }
@@ -4786,15 +4794,15 @@ async function setPhotoRole(imageId, role) {
   _photosStatus('Updating…');
   try {
     if (takingHero) {
-      const heir = _heroEligibleImages(currentProduct).find(i => i.id !== imageId);
+      const heir = _heroEligibleImages(product).find(i => i.id !== imageId);
       await db('update', 'product_images', { id: imageId, data: { is_primary: false } });
       await db('update', 'product_images', { id: heir.id, data: { is_primary: true } });
     }
     await db('update', 'product_images', { id: imageId, data: { image_role: role } });
-    await _refreshPhotos();
+    await _refreshPhotos(product);
     _photosStatus('');
     showToast('Saved ✓');
-  } catch (e) { _photosStatus(''); showToast('Could not update role: ' + e.message); await _refreshPhotos(); }
+  } catch (e) { _photosStatus(''); showToast('Could not update role: ' + e.message); await _refreshPhotos(product); }
 }
 
 // Blur, or blur again. The editor is the one Saima already uses on share cards:
@@ -4813,6 +4821,7 @@ async function setPhotoRole(imageId, role) {
 // the previous public asset stays exactly as it was.
 async function blurCustomerPhoto(imageId) {
   if (!currentProduct || _photosBusy) return;
+  const product = currentProduct;
   const img = (window._detailPhotos || []).find(i => i.id === imageId);
   if (!img || !isCustomerPhoto(img)) return;
 
@@ -4843,7 +4852,7 @@ async function blurCustomerPhoto(imageId) {
     // The existing pipeline, so every rendition comes from the blurred master.
     // A new namespace each time: nothing is overwritten, so no CDN or browser
     // can serve the unblurred bytes from the URL that now means "blurred".
-    const set = await prepareAndUploadImageSet(currentProduct.id, blurred,
+    const set = await prepareAndUploadImageSet(product.id, blurred,
       { onProgress: msg => _photosStatus(msg) });
 
     await db('update', 'product_images', { id: imageId, data: {
@@ -4854,13 +4863,13 @@ async function blurCustomerPhoto(imageId) {
 
     if (supersededKeys.length) await deleteImageObjects(supersededKeys, img.storage_provider);
 
-    await _refreshPhotos();
+    await _refreshPhotos(product);
     _photosStatus('');
     showToast('Face blurred ✓');
   } catch (e) {
     _photosStatus('');
     showToast('Could not save the blurred photo: ' + e.message);
-    await _refreshPhotos();
+    await _refreshPhotos(product);
   } finally { _photosBusy = false; }
 }
 
@@ -4871,6 +4880,7 @@ async function blurCustomerPhoto(imageId) {
 // write, so a null would leave the old record in place.
 async function removeCustomerPhotoBlur(imageId) {
   if (!currentProduct || _photosBusy) return;
+  const product = currentProduct;
   const img = (window._detailPhotos || []).find(i => i.id === imageId);
   if (!img || !isFaceBlurred(img)) return;
   const original = blurOriginalAsset(img);
@@ -4893,30 +4903,32 @@ async function removeCustomerPhotoBlur(imageId) {
       updated_at: new Date().toISOString(),
     }});
     await deleteImageObjects(blurredKeys, original.storage_provider);
-    await _refreshPhotos();
+    await _refreshPhotos(product);
     _photosStatus('');
     showToast('Original photo restored ✓');
   } catch (e) {
     _photosStatus('');
     showToast('Could not restore the original: ' + e.message);
-    await _refreshPhotos();
+    await _refreshPhotos(product);
   } finally { _photosBusy = false; }
 }
 
 async function setPhotoWebsite(imageId, checked) {
   if (!currentProduct) return;
+  const product = currentProduct;
   _photosStatus('Updating…');
   try {
     await db('update', 'product_images', { id: imageId, data: { show_on_website: !!checked } });
-    await _refreshPhotos();
+    await _refreshPhotos(product);
     _photosStatus('');
     showToast('Saved ✓');
-  } catch (e) { _photosStatus(''); showToast('Could not update visibility: ' + e.message); await _refreshPhotos(); }
+  } catch (e) { _photosStatus(''); showToast('Could not update visibility: ' + e.message); await _refreshPhotos(product); }
 }
 
 // Reorder writes sort_order for every image so the sequence stays dense.
 async function movePhoto(index, delta) {
   if (!currentProduct || _photosBusy) return;
+  const product = currentProduct;
   const stored = window._detailPhotos || [];
   const img = stored[index];
   if (!img) return;
@@ -4936,13 +4948,13 @@ async function movePhoto(index, delta) {
         await db('update', 'product_images', { id: reordered[i].id, data: { sort_order: i } });
       }
     }
-    await _refreshPhotos();
+    await _refreshPhotos(product);
     _photosStatus('');
     showToast('Saved ✓');
   } catch (e) {
     _photosStatus('');
     showToast('Could not save order: ' + e.message);
-    await _refreshPhotos();   // re-read so the grid matches the database
+    await _refreshPhotos(product);   // re-read so the grid matches the database
   } finally { _photosBusy = false; }
 }
 
@@ -4952,6 +4964,7 @@ async function movePhoto(index, delta) {
 // object while the row still points at it, showing the user a broken image.
 async function deletePhoto(imageId) {
   if (!currentProduct || _photosBusy) return;
+  const product = currentProduct;
   const img = (window._detailPhotos || []).find(i => i.id === imageId);
   if (!img) return;
   if (!confirm('Delete this photo? This cannot be undone.')) return;
@@ -4966,19 +4979,19 @@ async function deletePhoto(imageId) {
 
     // Re-read before repairing, so promotion and renumbering see the real
     // remaining set rather than a stale cache.
-    invalidateProductImages(currentProduct.id);
-    await getProductImages(currentProduct, { force: true });
+    invalidateProductImages(product.id);
+    await getProductImages(product, { force: true });
     // Deleting the hero must not leave a product with photos and no hero.
-    const promoted = await _ensureHero(currentProduct.id);
-    await _normalizeSortOrders(currentProduct.id);
+    const promoted = await _ensureHero(product.id);
+    await _normalizeSortOrders(product.id);
 
-    await _refreshPhotos();
+    await _refreshPhotos(product);
     _photosStatus('');
     showToast(promoted ? 'Deleted ✓ — main photo updated' : 'Deleted ✓');
   } catch (e) {
     _photosStatus('');
     showToast('Could not delete: ' + e.message);
-    await _refreshPhotos();
+    await _refreshPhotos(product);
   } finally { _photosBusy = false; }
 }
 
@@ -4997,6 +5010,7 @@ async function handleGalleryReplace(input) {
   const targetId = _replaceTargetId;
   _replaceTargetId = null;
   if (!file || !currentProduct || !targetId || _photosBusy) return;
+  const product = currentProduct;
 
   const img = (window._detailPhotos || []).find(i => i.id === targetId);
   if (!img) return;
@@ -5004,15 +5018,17 @@ async function handleGalleryReplace(input) {
   try {
     // The replacement is uploaded to a brand-new namespace before anything is
     // repointed, so the product is never without an image.
-    const set = await prepareAndUploadImageSet(currentProduct.id, file, { onProgress: _photosStatus });
+    const set = await prepareAndUploadImageSet(product.id, file, { onProgress: _photosStatus });
 
     _photosStatus('Saving…');
-    const oldKeys = imageObjectKeys(img);
+    const oldKeys = imageObjectKeys(img).concat(imageObjectKeys(blurOriginalAsset(img)));
     // Only the stored bytes change. is_primary, sort_order, image_role and
     // show_on_website are untouched, so replacing the hero yields a hero and the
     // image keeps its place in the gallery.
     await db('update', 'product_images', { id: targetId, data: {
       ...set.fields,
+      // The new picture has not been blurred, whatever the old one was.
+      blur_meta: {},
       updated_at: new Date().toISOString(),
     }});
 
@@ -5020,14 +5036,14 @@ async function handleGalleryReplace(input) {
     // bytes and is logged — it never reverts the row to the old imagery.
     await deleteImageObjects(oldKeys, img.storage_provider);
 
-    await _refreshPhotos();
+    await _refreshPhotos(product);
     _photosStatus('');
     showToast(_renditionWarning(set.missing) || 'Replaced ✓');
   } catch (e) {
     console.warn('[photos] replace failed', e);
     _photosStatus('');
     showToast('Could not replace photo: ' + e.message);
-    await _refreshPhotos();
+    await _refreshPhotos(product);
   } finally { _photosBusy = false; }
 }
 
@@ -6701,6 +6717,8 @@ function saleTogglePickProduct(id) {
 async function saveSale(btn) {
   if (_saleBusy || !_saleDraft) return;
   const d = _saleDraft;
+  // Closing the screen clears the live rules, so this save works from its own copy.
+  const rules = { ..._saleRules };
   if (d._readonly) { showToast('This sale has ended. Duplicate it to run it again.'); return; }
 
   // One check, before anything is written. Nothing partial reaches the database
@@ -6735,7 +6753,7 @@ async function saveSale(btn) {
       const next = Math.trunc(Number(price) || 0);
       if (next > 0 && next !== live) await setProductRegularPrice(productId, next);
     }
-    _saleRegulars = {};
+    if (_saleDraft === d) _saleRegulars = {};
 
     const fields = {
       name: d.name.trim(),
@@ -6748,24 +6766,31 @@ async function saveSale(btn) {
       starts_on: _saleBoundOut(d.starts_on, 'start'),
       ends_on: _saleBoundOut(d.ends_on, 'end'),
     };
+    // A sale being switched on goes live as the very last write. If the save stops
+    // halfway, it is still off, rather than live without its exclusions. The id is
+    // kept on the draft at once, so trying again finishes this sale instead of
+    // making a second one.
     let saleId = d.id;
+    const goLive = fields.enabled && !isSaleEnded(fields) &&
+      (sales || []).find(x => x.id === saleId)?.enabled !== true;
+    if (goLive) fields.enabled = false;
     if (saleId) await updateSale(saleId, fields);
     else {
       const created = await createSale({ ...fields, starts_on: d.starts_on, ends_on: d.ends_on });
       if (!created) throw new Error('The sale could not be created.');
-      saleId = created.id;
+      saleId = d.id = created.id;
     }
 
     if (d.scope_type === 'collections') await setSaleCollections(saleId, d._collectionIds);
     else await setSaleCollections(saleId, []);
 
-    const saved = (sales || []).find(x => x.id === saleId);
+    let saved = (sales || []).find(x => x.id === saleId);
 
     // A chosen-pieces sale's membership IS its rows, so anything dropped from
     // the draft leaves the sale outright — including a deliberate override,
     // because removing the piece was itself the deliberate act.
     if (d.scope_type === 'products') {
-      const wanted = new Set(Object.keys(_saleRules));
+      const wanted = new Set(Object.keys(rules));
       for (const row of saleProducts.filter(r => r.sale_id === saleId)) {
         if (!wanted.has(row.product_id)) await clearSaleProductRule(saleId, row.product_id);
       }
@@ -6773,7 +6798,8 @@ async function saveSale(btn) {
 
     // Everything the sale now covers, written in one pass, touching only the
     // rows whose values actually moved.
-    if (saved) await syncSaleParticipants(saved, _saleRules);
+    if (saved) await syncSaleParticipants(saved, rules);
+    if (goLive) saved = await updateSale(saleId, { enabled: true });
 
     // Land on the group this sale is actually in. Status is still derived the
     // same way for everyone — this only decides which tab to show, so a sale
@@ -6782,7 +6808,8 @@ async function saveSale(btn) {
     if (saved) _salesTab = saleStatus(saved);
 
     showToast('Sale saved.');
-    backToSalesList();
+    // Another sale may have been opened meanwhile; leave that one on screen.
+    if (!_saleDraft || _saleDraft === d) backToSalesList();
   } catch (e) {
     console.error('[sales] save failed:', e?.message, '| code:', e?.code || 'none', e);
     const msg = saleWriteErrorMessage(e);
@@ -7294,7 +7321,7 @@ function _renderInquiryDetail() {
   // ── Contact actions. None of these touch status. ──
   const contact = document.getElementById('inqDetailContactRow');
   if (contact) {
-    const digits = (inq.phone || '').replace(/[^\d]/g, '');
+    const digits = _waDigits(inq.phone);
     const acts = [];
     if (digits) {
       const wa = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(inquiryWhatsappMessage(inq));
@@ -7761,7 +7788,7 @@ async function loadWebsiteSettings() {
 // printed number, instead of a stored URL that only works for one of those and
 // has to be parsed to reuse. Saima can type it however she likes.
 function normalizeWhatsapp(raw) {
-  const digits = String(raw || '').replace(/[^\d]/g, '');
+  const digits = _waDigits(raw);
   return digits || null;
 }
 
@@ -9725,8 +9752,8 @@ function campaignResetCrop() {
   _campaignPaintCrop();
 }
 
-function _campaignResetAllCrops() {
-  CAMPAIGN_CROP_FRAMES.forEach(f => { _homeDraft[f.field] = _blankCrop(); });
+function _campaignResetAllCrops(draft = _homeDraft) {
+  CAMPAIGN_CROP_FRAMES.forEach(f => { draft[f.field] = _blankCrop(); });
 }
 
 function campaignSet(field, value) { _homeDraft[field] = value; }
@@ -9750,6 +9777,7 @@ function campaignClearMedia() {
 
 async function saveCampaign(btn) {
   if (_homeBusy) return;
+  if (_homeUploads.includes(_homeDraft)) { showToast('The picture or video is still uploading. Save again in a moment.'); return; }
   _homeBusy = true;
   const html = btn ? btn.innerHTML : '';
   if (btn) { btn.disabled = true; btn.innerHTML = 'Saving…'; }
@@ -9791,6 +9819,17 @@ const HOME_VIDEO_MAX_BYTES = 20 * 1024 * 1024;
 
 function _homeMediaNamespace() { return `homepage/${_uuid()}`; }
 
+// The drafts with an upload running. The file belongs to the draft it was chosen
+// for, whichever sheet is open when it arrives.
+let _homeUploads = [];
+function _homeUploadDone(draft) {
+  const i = _homeUploads.indexOf(draft);
+  if (i >= 0) _homeUploads.splice(i, 1);
+  if (_homeDraft !== draft) return;
+  _homeUploadStatus('');
+  renderCampaignEditor();
+}
+
 function _homeUploadStatus(msg) {
   const el = document.getElementById('homeCampaignUploadStatus');
   if (!el) return;
@@ -9802,6 +9841,8 @@ async function handleCampaignImage(input, role = 'media') {
   const file = input.files?.[0];
   input.value = '';
   if (!file) return;
+  const draft = _homeDraft;
+  _homeUploads.push(draft);
   _homeUploadStatus('Preparing image…');
   try {
     const poster = role === 'poster';
@@ -9809,27 +9850,24 @@ async function handleCampaignImage(input, role = 'media') {
       ? { master: await preparePersistentImage(file), renditions: [] }
       : await prepareImageRenditions(file);
     const namespace = _homeMediaNamespace();
-    _homeUploadStatus('Uploading…');
+    if (_homeDraft === draft) _homeUploadStatus('Uploading…');
     const { publicUrl } = await uploadImage({ blob: master.blob, key: imageKeyIn(namespace, role), contentType: master.mimeType });
     const { variants } = await uploadRenditions(namespace, renditions);
     if (poster) {
-      _homeDraft.media_poster_url = publicUrl;
+      draft.media_poster_url = publicUrl;
     } else {
-      Object.assign(_homeDraft, _normalizeMediaSizes(
+      Object.assign(draft, _normalizeMediaSizes(
         { media_width: master.width, media_height: master.height, media_variants: variants }, 'image'));
-      _homeDraft.media_url = publicUrl;
-      _homeDraft.media_type = 'image';
-      _homeDraft.media_poster_url = null;
+      draft.media_url = publicUrl;
+      draft.media_type = 'image';
+      draft.media_poster_url = null;
       // A new picture, so both crops are framing something that is no longer
       // there.
-      _campaignResetAllCrops();
+      _campaignResetAllCrops(draft);
     }
-    _homeUploadStatus('');
-    renderCampaignEditor();
   } catch (e) {
-    _homeUploadStatus('');
     showToast('Could not add that image: ' + e.message);
-  }
+  } finally { _homeUploadDone(draft); }
 }
 
 async function handleCampaignVideo(input) {
@@ -9842,19 +9880,18 @@ async function handleCampaignVideo(input) {
   }
   const ext = /webm/.test(file.type) ? 'webm' : 'mp4';
   const type = ext === 'webm' ? 'video/webm' : 'video/mp4';
+  const draft = _homeDraft;
+  _homeUploads.push(draft);
   _homeUploadStatus('Uploading video…');
   try {
     const key = `${_homeMediaNamespace()}/media.${ext}`;
     const { publicUrl } = await uploadImage({ blob: file, key, contentType: type });
-    _homeDraft.media_url = publicUrl;
-    _homeDraft.media_type = 'video';
-    Object.assign(_homeDraft, _normalizeMediaSizes({}, 'video'));
-    _homeUploadStatus('');
-    renderCampaignEditor();
+    draft.media_url = publicUrl;
+    draft.media_type = 'video';
+    Object.assign(draft, _normalizeMediaSizes({}, 'video'));
   } catch (e) {
-    _homeUploadStatus('');
     showToast('Could not add that video: ' + e.message);
-  }
+  } finally { _homeUploadDone(draft); }
 }
 
 // ── Featured Edit editor ────────────────────────────────────────────────────
@@ -11166,6 +11203,7 @@ async function setWebsiteAvailability(value) {
 
 async function publishProductToWebsite() {
   if (!currentProduct || _websiteBusy) return;
+  const { id } = currentProduct;
   const { blocking } = websitePublishIssues(currentProduct);
   if (blocking.length) { showToast(blocking[0]); renderWebsiteSection(currentProduct); return; }
 
@@ -11183,7 +11221,7 @@ async function publishProductToWebsite() {
   // to remember. A piece the operator removed by hand stays removed; this is
   // best-effort and never blocks the publish that already succeeded.
   if (okSave) {
-    try { await noteProductPublished(currentProduct.id); }
+    try { await noteProductPublished(id); }
     catch (e) {
       console.warn('[home] could not add to New Arrivals', e.message);
       showToast('Published, but not added to New Arrivals. Add it from Website Home.');
@@ -12391,8 +12429,9 @@ async function _doSaveProduct() {
 
   // Register the collection chosen at intake so it can carry publishing state,
   // and record the membership. Visible by default, like every other new one.
+  let _collectionsProblem = null;
   try { await saveProductCollections(saved, getProductCollections(saved)); }
-  catch (e) { console.warn('[collections] intake membership not recorded:', e.message); }
+  catch (e) { console.warn('[collections] intake membership not recorded:', e.message); _collectionsProblem = e.message; }
   buildSmartRecommendations();
 
   // Photos go up one at a time so a single failure does not lose the rest.
@@ -12436,10 +12475,13 @@ async function _doSaveProduct() {
   }
 
   if (_failed.length) showToast(`Saved, but ${_failed.length} photo${_failed.length > 1 ? 's' : ''} did not upload: ${_failed.join(', ')} — add them from Photos`);
+  else if (_collectionsProblem) showToast('Saved, but ' + _collectionsProblem, 6000);
   else if (_missingRenditions.length) showToast(_renditionWarning(_missingRenditions));
   else if (!_previewSku || _previewSku === _sku) showToast('Saved to inventory ✓');
 
   _intakeSaveInProgress = false;
+  btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save to Inventory';
+  btn.disabled = false;
   resetIntake();
   openProductDetail(saved.id);
 }
@@ -12658,6 +12700,10 @@ async function _runGenerateModelPhoto(targetImgId, outputDivId, btnId) {
   let _lastPhase = 'init';
   if (btnId === 'genModelBtn') _isGeneratingModelPhoto = true;
   setLoading(btnId, true, '');
+  // Up to two minutes pass before the picture arrives, so what it was made for is
+  // fixed here. uploadedPhotos is a new object for every new intake.
+  const _forProduct = currentProduct;
+  const _forIntake = uploadedPhotos;
   const _genStatusEl = document.getElementById('detailModelStatus');
   if (btnId === 'detailModelBtn' && _genStatusEl) {
     _genStatusEl.textContent = 'Generating model photo… This may take up to 2 minutes.';
@@ -12725,6 +12771,17 @@ async function _runGenerateModelPhoto(targetImgId, outputDivId, btnId) {
     const _wmEqualsUrl = watermarked === url;
     console.log('[genModelPhoto]', { rid: _rid, phase: _lastPhase, type: _wmType, prefix: _wmPrefix, len: _wmLen, isJpeg: _wmIsJpeg, isPng: _wmIsPng, isHttps: _wmIsHttps, isOriginalUrl: _wmEqualsUrl });
 
+    const _onScreen = btnId === 'detailModelBtn'
+      ? currentProduct?.id === _forProduct?.id
+      : uploadedPhotos === _forIntake;
+    if (!_onScreen) {
+      if (btnId === 'detailModelBtn' && _forProduct) {
+        await saveModelImageToStorage(_forProduct.id, watermarked);
+        renderInventory();
+        showToast(`Model photo added to ${_forProduct.name} ✓`);
+      }
+    } else {
+
     _lastPhase = 'img-src-assign';
     const img = document.getElementById(targetImgId);
     console.log('[genModelPhoto]', { rid: _rid, phase: _lastPhase, targetImgId, imgExists: !!img, valueType: _wmType, valuePrefix: _wmPrefix, valueLen: _wmLen });
@@ -12739,14 +12796,16 @@ async function _runGenerateModelPhoto(targetImgId, outputDivId, btnId) {
 
     _lastPhase = 'output-div-show';
     document.getElementById(outputDivId).style.display = 'block';
-    if (currentAnalysis) currentAnalysis._modelPhotoUrl = watermarked;
+    // Not from Product Detail: an unfinished new piece would be saved with this
+    // piece's photo.
+    if (currentAnalysis && btnId !== 'detailModelBtn') currentAnalysis._modelPhotoUrl = watermarked;
 
     if (btnId === 'detailModelBtn' && currentProduct) {
       try {
         _lastPhase = 'db-save-start';
         const _savePrefix = typeof watermarked === 'string' ? watermarked.slice(0, 40) : String(watermarked);
         console.log('[genModelPhoto]', { rid: _rid, phase: _lastPhase, productId: currentProduct.id, target: 'product_images/model', modelPhotoType: _wmType, modelPhotoPrefix: _savePrefix, modelPhotoLen: _wmLen, isHttps: _wmIsHttps, isDataUrl: _wmIsJpeg || _wmIsPng });
-        await saveModelImageToStorage(currentProduct.id, watermarked);
+        await saveModelImageToStorage(_forProduct.id, watermarked);
         _lastPhase = 'db-save-done';
         console.log('[genModelPhoto]', { rid: _rid, phase: _lastPhase });
 
@@ -12811,6 +12870,7 @@ async function _runGenerateModelPhoto(targetImgId, outputDivId, btnId) {
       b.textContent = uploadCount > 1 ? `View reference (${uploadCount} zones)` : 'View reference';
       b.title = uploadCount > 1 ? 'Shows all uploaded zones. Ideogram only receives the front photo.' : 'The garment photo sent to Ideogram.';
     });
+    }
   } catch(e) {
     console.error('[genModelPhoto] OUTER-CATCH', {
       rid: _rid,
@@ -13937,6 +13997,7 @@ let stockFilter = 'all';
 let stockView = 'items';
 let collFilter = 'active'; // 'active' | 'archived'
 let archivedCollectionNames = new Set(); // loaded from settings table
+let _archivedCollectionsLoaded = false;
 
 function setStockView(view, btn) {
   stockView = view;
@@ -14273,7 +14334,10 @@ async function saveCollAddPieces(btn) {
 // ── Collection Archive / Restore / Delete ─────────────────────────────────────
 
 async function _saveArchivedCollections() {
-  await saveSetting('archived_collections', JSON.stringify([...archivedCollectionNames]));
+  // The whole list is written at once, so a list that never loaded would erase it.
+  // Unlike saveSetting, a failure is thrown: the caller tells Saima.
+  if (!_archivedCollectionsLoaded) throw new Error('the archived list has not loaded. Close and reopen the app.');
+  await db('upsert', 'settings', { data: { key: 'archived_collections', value: JSON.stringify([...archivedCollectionNames]), updated_at: new Date().toISOString() } });
 }
 
 async function archiveCollection(btn) {
@@ -14341,8 +14405,7 @@ async function deleteCollection() {
     }
 
     // Remove from archived names if present
-    archivedCollectionNames.delete(currentCollection);
-    await _saveArchivedCollections();
+    if (archivedCollectionNames.delete(currentCollection)) await _saveArchivedCollections();
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-trash"></i> Yes, Delete Collection'; }
     closeSheet('deleteCollectionSheet');
     closeSheet('collectionDetailSheet');
@@ -15634,7 +15697,8 @@ function openProductDetail(id, opts) {
         if (currentProduct?.id === id) {
           currentProduct = inventory.find(x => x.id === id) || currentProduct;
           _showDetailHydrating(false);
-          _openProductDetailUI(currentProduct);
+          // Closed while loading: redrawing would pop the sheet open again.
+          if (document.getElementById('productDetailSheet').classList.contains('open')) _refillDetailKeepingEdits(currentProduct);
         }
       })
       .catch(e => {
@@ -15646,6 +15710,37 @@ function openProductDetail(id, opts) {
         }
       })
       .finally(() => { if (_hydratingProductId === id) _hydratingProductId = null; });
+  }
+}
+
+function _detailSnapshot(p) {
+  return {
+    size_inventory: JSON.stringify(normalizeSizeInventory(getSizeInventory(p) || {})),
+    price: String(p.price || ''),
+    notes: (p.notes || '').trim(),
+    collection_names: JSON.stringify(getProductCollections(p).sort())
+  };
+}
+
+// The full row arrives a moment after the piece opens and redraws the form.
+// Anything typed or tapped in that moment is put back on top of it.
+function _refillDetailKeepingEdits(p) {
+  const fields = ['detailPriceInput', 'detailNotesInput', 'detailCollectionInput', 'reservedForInput']
+    .map(id => document.getElementById(id)).filter(Boolean);
+  const shown = window._detailShownValues || {};
+  const typed = fields.filter(el => el.value !== shown[el.id]).map(el => [el, el.value]);
+  const label = document.getElementById('detailCollectionLabel');
+  const labelWas = label && [label.textContent, label.style.color];
+  const sizesTouched = window._sizeStateDirty['detailSizeGrid'] ? window._sizeStates['detailSizeGrid'] : null;
+  _openProductDetailUI(p);
+  typed.forEach(([el, value]) => {
+    el.value = value;
+    if (el.id === 'detailCollectionInput' && label) [label.textContent, label.style.color] = labelWas;
+  });
+  if (sizesTouched) {
+    window._sizeStates['detailSizeGrid'] = sizesTouched;
+    window._sizeStateDirty['detailSizeGrid'] = true;
+    renderSizeSteppers('detailSizeGrid', sizesTouched);
   }
 }
 
@@ -15737,17 +15832,32 @@ function _openProductDetailUI(p) {
   if (archBtn) { archBtn.style.display = p.is_archived ? 'none' : 'block'; archBtn.disabled = false; archBtn.innerHTML = '<i class="ti ti-archive"></i> Archive Product'; }
   if (restBtn) { restBtn.style.display = p.is_archived ? 'block' : 'none'; restBtn.disabled = false; restBtn.innerHTML = '<i class="ti ti-archive-off"></i> Restore Product'; }
   // Capture snapshot for pending-change detection
-  window._detailOrigSnapshot = {
-    size_inventory: JSON.stringify(normalizeSizeInventory(getSizeInventory(p) || {})),
-    price: String(p.price || ''),
-    notes: (p.notes || '').trim(),
-    collection_names: JSON.stringify(getProductCollections(p).sort())
-  };
+  window._detailOrigSnapshot = _detailSnapshot(p);
+  window._detailShownValues = Object.fromEntries(['detailPriceInput', 'detailNotesInput', 'detailCollectionInput', 'reservedForInput']
+    .map(id => [id, document.getElementById(id)?.value]));
   openSheet('productDetailSheet');
+}
+
+// Applies a finished save to the piece it was made on. Another piece may have
+// been opened while the request ran, so the open piece is only touched when it
+// is the same one. Returns whether it still is.
+function _commitProductChange(id, data) {
+  const idx = inventory.findIndex(x => x.id === id);
+  if (idx >= 0) inventory[idx] = { ...inventory[idx], ...data };
+  const open = currentProduct?.id === id;
+  if (open) currentProduct = idx >= 0 ? inventory[idx] : { ...currentProduct, ...data };
+  return open;
+}
+
+function _paintStatusButtons(status) {
+  ['available','reserved','sold'].forEach(s => {
+    document.getElementById({available:'statusBtnAvail',reserved:'statusBtnRes',sold:'statusBtnSold'}[s]).className = 'status-btn' + (status === s ? ' active-' + s : '');
+  });
 }
 
 async function updateProductStatus(status) {
   if (!currentProduct) return;
+  const { id } = currentProduct;
   try {
     const update = { status };
     if (status === 'sold') update.sold_at = new Date().toISOString();
@@ -15757,17 +15867,12 @@ async function updateProductStatus(status) {
     }
     if (status === 'reserved') {
       document.getElementById('reservedForRow').style.display = 'block';
-      update.reserved_for = document.getElementById('reservedForInput').value || null;
+      update.reserved_for = document.getElementById('reservedForInput').value.trim();
     } else {
       document.getElementById('reservedForRow').style.display = 'none';
     }
-    await db('update', 'products', { id: currentProduct.id, data: update });
-    const idx = inventory.findIndex(p => p.id === currentProduct.id);
-    inventory[idx] = { ...inventory[idx], ...update };
-    currentProduct = inventory[idx];
-    ['available','reserved','sold'].forEach(s => {
-      document.getElementById({available:'statusBtnAvail',reserved:'statusBtnRes',sold:'statusBtnSold'}[s]).className = 'status-btn' + (status === s ? ' active-' + s : '');
-    });
+    await db('update', 'products', { id, data: update });
+    if (_commitProductChange(id, update)) _paintStatusButtons(status);
     renderInventory();
     _invalidateMktPreview();
     showToast('Status updated');
@@ -15858,24 +15963,29 @@ async function _confirmSizeSold() {
 async function _markSizeAsSold(size, qty) {
   if (!currentProduct) return;
   qty = Math.max(1, parseInt(qty) || 1);
-  const inv = normalizeSizeInventory(getSizeInventory(currentProduct));
-  inv[size] = Math.max(0, (inv[size] || 0) - qty);
-  const newStatus = deriveStatusFromInventory(currentProduct, inv);
-  const total = orderedSizeKeys(inv).reduce((sum, s) => sum + _safeSizeQty(inv[s]), 0);
-  const update = {
-    size_inventory: JSON.stringify(inv),
-    status: newStatus,
-    sold_at: newStatus === 'sold' ? new Date().toISOString() : (newStatus === 'available' ? null : currentProduct.sold_at)
-  };
+  const { id } = currentProduct;
   try {
-    await db('update', 'products', { id: currentProduct.id, data: update });
-    const idx = inventory.findIndex(p => p.id === currentProduct.id);
-    inventory[idx] = { ...inventory[idx], ...update };
-    currentProduct = inventory[idx];
-    initDetailSizeSteppers(currentProduct);
-    ['available','reserved','sold'].forEach(s => {
-      document.getElementById({available:'statusBtnAvail',reserved:'statusBtnRes',sold:'statusBtnSold'}[s]).className = 'status-btn' + (newStatus === s ? ' active-' + s : '');
-    });
+    // Counted down from the stock in the database, not from this screen: another
+    // phone may have sold some since the piece was loaded.
+    const fresh = (await db('select', 'products', { filter: { id }, columns: 'id,status,sold_at,size_inventory' }))?.[0];
+    if (!fresh) throw new Error('This piece no longer exists.');
+    const inv = normalizeSizeInventory(getSizeInventory(fresh));
+    if (_safeSizeQty(inv[size]) < qty) {
+      if (_commitProductChange(id, fresh)) { initDetailSizeSteppers(currentProduct); _paintStatusButtons(fresh.status); }
+      renderInventory();
+      showToast(`Only ${_safeSizeQty(inv[size])} left in size ${size}. Nothing was changed.`, 5000);
+      return;
+    }
+    inv[size] = _safeSizeQty(inv[size]) - qty;
+    const newStatus = deriveStatusFromInventory(fresh, inv);
+    const total = orderedSizeKeys(inv).reduce((sum, s) => sum + _safeSizeQty(inv[s]), 0);
+    const update = {
+      size_inventory: JSON.stringify(inv),
+      status: newStatus,
+      sold_at: newStatus === 'sold' ? new Date().toISOString() : (newStatus === 'available' ? null : fresh.sold_at)
+    };
+    await db('update', 'products', { id, data: update });
+    if (_commitProductChange(id, update)) { initDetailSizeSteppers(currentProduct); _paintStatusButtons(newStatus); }
     renderInventory();
     _invalidateMktPreview();
     showToast(total === 0 ? 'Inventory updated — item marked Sold Out' : `Inventory updated · ${total} remaining`);
@@ -15917,6 +16027,7 @@ async function openMarkAllSoldConfirm() {
 
 async function _confirmMarkAllSold(btn) {
   if (!currentProduct) return;
+  const { id } = currentProduct;
   if (btn) { btn.disabled = true; btn.innerHTML = '<div class="loading" style="scale:0.7;display:inline-flex"><span></span><span></span><span></span></div> Marking sold…'; }
   closeSheet('markAllSoldSheet');
   // Write the canonical numeric set at zero. For a legacy product this is the
@@ -15929,14 +16040,8 @@ async function _confirmMarkAllSold(btn) {
     sold_at: new Date().toISOString()
   };
   try {
-    await db('update', 'products', { id: currentProduct.id, data: update });
-    const idx = inventory.findIndex(p => p.id === currentProduct.id);
-    inventory[idx] = { ...inventory[idx], ...update };
-    currentProduct = inventory[idx];
-    initDetailSizeSteppers(currentProduct);
-    ['available','reserved','sold'].forEach(s => {
-      document.getElementById({available:'statusBtnAvail',reserved:'statusBtnRes',sold:'statusBtnSold'}[s]).className = 'status-btn' + ('sold' === s ? ' active-sold' : '');
-    });
+    await db('update', 'products', { id, data: update });
+    if (_commitProductChange(id, update)) { initDetailSizeSteppers(currentProduct); _paintStatusButtons('sold'); }
     renderInventory();
     _invalidateMktPreview();
     showToast('All inventory cleared — marked Sold Out');
@@ -15948,7 +16053,7 @@ async function _confirmMarkAllSold(btn) {
 
 function _collectProductDetailDraft() {
   const price = parseInt(document.getElementById('detailPriceInput').value) || null;
-  const notes = (document.getElementById('detailNotesInput').value || '').trim() || null;
+  const notes = (document.getElementById('detailNotesInput').value || '').trim();
   const _collRaw = document.getElementById('detailCollectionInput').value.trim();
   const _collArr = _collRaw ? _collRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
   const collection_name = _collArr[0] || null;
@@ -15962,12 +16067,11 @@ function _collectProductDetailDraft() {
   const hasSizes = SIZE_ORDER.some(s => detailSizeState[s] > 0);
   const hadSizesBefore = !!getSizeInventory(currentProduct);
 
-  // Protect a legacy product whose size grid the user never touched: omit
-  // size_inventory entirely so a price/notes/collection edit leaves the stored
-  // letter quantities alone. Touching any stepper opts into the numeric reset.
+  // An untouched size grid is never written: a price/notes/collection edit would
+  // otherwise put back stock another phone has sold since, and would drop a legacy
+  // product's letter quantities. Touching any stepper opts into writing sizes.
   const gridTouched = !!window._sizeStateDirty['detailSizeGrid'];
   const isLegacy = hasLegacySizeKeys(currentProduct);
-  const protectLegacy = !gridTouched && isLegacy;
 
   // Guard against an accidental wipe: the grid was touched but ended back at all
   // zeroes, which would replace real letter stock with an empty numeric object and
@@ -15975,11 +16079,14 @@ function _collectProductDetailDraft() {
   // Mark All Sold Out action instead.
   const blockLegacyWipe = gridTouched && isLegacy && !hasSizes;
 
-  const size_inventory = protectLegacy
+  const size_inventory = !gridTouched
     ? undefined
     : ((hasSizes || hadSizesBefore) ? JSON.stringify(detailSizeState) : null);
 
-  return { price, notes, collection_name, collection_names, _collArr, size_inventory, detailSizeState, protectLegacy, blockLegacyWipe };
+  const reserved_for = currentProduct.status === 'reserved'
+    ? document.getElementById('reservedForInput').value.trim() : undefined;
+
+  return { price, notes, reserved_for, collection_name, collection_names, _collArr, size_inventory, detailSizeState, gridTouched, blockLegacyWipe };
 }
 
 function _hasPendingProductDetailChanges() {
@@ -15989,9 +16096,9 @@ function _hasPendingProductDetailChanges() {
   if (String(draft.price || '') !== snap.price) return true;
   if ((draft.notes || '') !== snap.notes) return true;
   if (JSON.stringify(draft._collArr.slice().sort()) !== snap.collection_names) return true;
-  // A protected legacy product is not writing sizes at all, so its untouched
-  // grid must not register as a pending change.
-  if (!draft.protectLegacy) {
+  if (draft.reserved_for !== undefined && draft.reserved_for !== (currentProduct.reserved_for || '')) return true;
+  // An untouched grid is not written, so it is not a pending change.
+  if (draft.gridTouched) {
     const draftSizeKey = JSON.stringify(normalizeSizeInventory(draft.size_inventory ? JSON.parse(draft.size_inventory) : {}));
     if (draftSizeKey !== snap.size_inventory) return true;
   }
@@ -16001,6 +16108,7 @@ function _hasPendingProductDetailChanges() {
 async function saveProductEdits(opts) {
   if (!currentProduct) return;
   if (_saveInProgress) return Promise.reject(new Error('Save already in progress'));
+  const product = currentProduct;
   _saveInProgress = true;
 
   const silent = opts?.silent === true;
@@ -16008,7 +16116,7 @@ async function saveProductEdits(opts) {
   if (!silent && btn) { btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader-2"></i> Saving…'; }
 
   const draft = _collectProductDetailDraft();
-  const { price, notes, collection_name, collection_names, size_inventory, detailSizeState, protectLegacy, blockLegacyWipe } = draft;
+  const { price, notes, reserved_for, collection_name, collection_names, size_inventory, detailSizeState, gridTouched, blockLegacyWipe } = draft;
 
   // Refuse the whole save — atomic — until the size state is resolved. Nothing is
   // written, so the stored letter inventory and every entered value survive.
@@ -16021,31 +16129,36 @@ async function saveProductEdits(opts) {
     return;
   }
 
-  let status = currentProduct.status;
-  let sold_at = currentProduct.sold_at;
-  const _writeSizes = !protectLegacy && !opts?.skipSizes;
-  // Only re-derive status when we are actually writing sizes. A protected legacy
-  // product keeps whatever status its stored letter inventory implies.
-  if (_writeSizes && size_inventory !== null) {
-    status = deriveStatusFromInventory(currentProduct, detailSizeState);
-    if (status === 'sold' && currentProduct.status !== 'sold') sold_at = new Date().toISOString();
-    if (status === 'available' && currentProduct.status === 'sold') sold_at = null;
+  // An empty price cannot be stored, so saying "saved" would leave the old price
+  // live. A silent save (before marking sold) keeps the old one and carries on.
+  if (!(price > 0) && product.price && !silent) {
+    _saveInProgress = false;
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Changes'; }
+    showToast('Enter a price. To take the piece off the website, use Hide instead.', 5000);
+    return;
   }
 
-  // size_inventory is omitted entirely when protected, so the stored letter
-  // quantities are left exactly as they are.
-  const _payload = { price, notes, collection_name, collection_names, status, sold_at };
-  if (_writeSizes) _payload.size_inventory = size_inventory;
+  const _payload = { notes, collection_name, collection_names };
+  if (price > 0) _payload.price = price;
+  if (reserved_for !== undefined) _payload.reserved_for = reserved_for;
+  // Status follows the sizes, so it is only written together with them.
+  const _writeSizes = gridTouched && !opts?.skipSizes;
+  if (_writeSizes) {
+    _payload.size_inventory = size_inventory;
+    if (size_inventory !== null) {
+      const status = deriveStatusFromInventory(product, detailSizeState);
+      _payload.status = status;
+      if (status === 'sold' && product.status !== 'sold') _payload.sold_at = new Date().toISOString();
+      if (status === 'available' && product.status === 'sold') _payload.sold_at = null;
+    }
+  }
 
   try {
-    await db('update', 'products', { id: currentProduct.id, data: _payload });
-    const idx = inventory.findIndex(p => p.id === currentProduct.id);
-    inventory[idx] = { ...inventory[idx], ..._payload };
-    currentProduct = inventory[idx];
-    ['available','reserved','sold'].forEach(s => {
-      document.getElementById({available:'statusBtnAvail',reserved:'statusBtnRes',sold:'statusBtnSold'}[s]).className = 'status-btn' + (status === s ? ' active-' + s : '');
-    });
-    if (_writeSizes) {
+    await db('update', 'products', { id: product.id, data: _payload });
+    const stillOpen = _commitProductChange(product.id, _payload);
+    const saved = inventory.find(p => p.id === product.id) || { ...product, ..._payload };
+    if (stillOpen) _paintStatusButtons(saved.status);
+    if (stillOpen && _writeSizes) {
       // The numeric inventory is now the stored truth — grid is clean again and
       // the legacy notice no longer applies.
       window._sizeStateDirty['detailSizeGrid'] = false;
@@ -16053,32 +16166,34 @@ async function saveProductEdits(opts) {
       _renderLegacySizeNotice(currentProduct);
       renderWebsiteSection(currentProduct);
     }
-    const _masr2 = document.getElementById('markAllSoldRow');
-    if (_masr2) _masr2.style.display = getSizeInventory(currentProduct) ? 'block' : 'none';
-    const _sor2 = document.getElementById('detailSizeSoldOutRow');
-    if (_sor2) _sor2.style.display = getSizeInventory(currentProduct) ? 'block' : 'none';
+    if (stillOpen) {
+      const _masr2 = document.getElementById('markAllSoldRow');
+      if (_masr2) _masr2.style.display = getSizeInventory(currentProduct) ? 'block' : 'none';
+      const _sor2 = document.getElementById('detailSizeSoldOutRow');
+      if (_sor2) _sor2.style.display = getSizeInventory(currentProduct) ? 'block' : 'none';
+    }
     // Reconcile the join table against the membership just saved. Removing a
     // collection here takes its visibility row with it; adding one starts
     // visible. Existing exposure choices are untouched.
-    try { await saveProductCollections(currentProduct, getProductCollections(currentProduct)); }
-    catch (e) { console.warn('[collections] reconcile after save failed:', e.message); }
-    renderProductCollectionVisibility(currentProduct);
+    let _collectionsProblem = null;
+    try { await saveProductCollections(saved, getProductCollections(saved)); }
+    catch (e) { console.warn('[collections] reconcile after save failed:', e.message); _collectionsProblem = e.message; }
 
     _invalidateMktPreview();
-    // The regular price is an input to every sale rule that follows the
-    // campaign default, so the card has to be recomputed, not left as it was.
-    renderDetailSaleCard(currentProduct);
+    // Checked again: the piece may have been closed while collections were saving.
+    if (currentProduct?.id === product.id) {
+      renderProductCollectionVisibility(currentProduct);
+      // The regular price is an input to every sale rule that follows the
+      // campaign default, so the card has to be recomputed, not left as it was.
+      renderDetailSaleCard(currentProduct);
+      // Refresh snapshot so subsequent checks start clean
+      window._detailOrigSnapshot = _detailSnapshot(currentProduct);
+    }
     renderCollections();
-    // Refresh snapshot so subsequent checks start clean
-    window._detailOrigSnapshot = {
-      size_inventory: JSON.stringify(normalizeSizeInventory(getSizeInventory(currentProduct) || {})),
-      price: String(currentProduct.price || ''),
-      notes: (currentProduct.notes || '').trim(),
-      collection_names: JSON.stringify(getProductCollections(currentProduct).sort())
-    };
+    renderInventory();
     if (!silent) {
       if (btn) { btn.innerHTML = '<i class="ti ti-check"></i> Saved ✓'; }
-      showToast('Changes saved');
+      showToast(_collectionsProblem ? 'Saved, but ' + _collectionsProblem : 'Changes saved', _collectionsProblem ? 6000 : undefined);
       setTimeout(() => { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Changes'; } }, 1600);
     } else {
       if (btn) { btn.disabled = false; }
@@ -16114,6 +16229,7 @@ function _invalidateMktPreview() {
 async function archiveProduct(btn) {
   if (!currentProduct) return;
   if (!confirm('Archive this product? It will be hidden from active Stock, catalogs, and collection pickers, but you can restore it later from Stock → Archived.')) return;
+  const product = currentProduct;
   const defaultHTML = btn ? btn.innerHTML : '';
   if (btn) { btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader-2"></i> Archiving…'; }
   try {
@@ -16124,22 +16240,19 @@ async function archiveProduct(btn) {
     // Hidden rather than draft, because hidden is the reversible state that
     // remembers the piece was once published — restoring and republishing keeps
     // the original first-published date. website_published_at is untouched.
-    const wasPublished = websiteStatus(currentProduct) === 'published';
+    const wasPublished = websiteStatus(product) === 'published';
     const data = { is_archived: true };
     if (wasPublished) data.website_status = 'hidden';
 
-    await db('update', 'products', { id: currentProduct.id, data });
-    currentProduct.is_archived = true;
-    if (wasPublished) currentProduct.website_status = 'hidden';
-    const _ai = inventory.findIndex(x => x.id === currentProduct.id);
-    if (_ai >= 0) inventory[_ai] = { ...inventory[_ai], ...data };
+    await db('update', 'products', { id: product.id, data });
+    const stillOpen = _commitProductChange(product.id, data);
 
     const restBtn = document.getElementById('restoreProductBtn');
-    if (btn) { btn.style.display = 'none'; btn.disabled = false; btn.innerHTML = defaultHTML; }
-    if (restBtn) { restBtn.style.display = 'block'; restBtn.disabled = false; }
+    if (btn && stillOpen) { btn.style.display = 'none'; btn.disabled = false; btn.innerHTML = defaultHTML; }
+    if (restBtn && stillOpen) { restBtn.style.display = 'block'; restBtn.disabled = false; }
     renderInventory();
     renderCollections();
-    renderWebsiteSection(currentProduct);
+    if (stillOpen) renderWebsiteSection(currentProduct);
     showToast(wasPublished ? 'Product archived and hidden from the website' : 'Product archived');
   } catch(e) {
     if (btn) { btn.disabled = false; btn.innerHTML = defaultHTML; }
@@ -16149,22 +16262,21 @@ async function archiveProduct(btn) {
 
 async function restoreProduct(btn) {
   if (!currentProduct) return;
+  const { id } = currentProduct;
   const defaultHTML = btn ? btn.innerHTML : '';
   if (btn) { btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader-2"></i> Restoring…'; }
   try {
     // Restoring does NOT republish. The piece comes back hidden, and putting it
     // back on the website stays a deliberate tap in the Website section — the
     // same rule as everywhere else here.
-    await db('update', 'products', { id: currentProduct.id, data: { is_archived: false } });
-    currentProduct.is_archived = false;
-    const _ri = inventory.findIndex(x => x.id === currentProduct.id);
-    if (_ri >= 0) inventory[_ri] = { ...inventory[_ri], is_archived: false };
+    await db('update', 'products', { id, data: { is_archived: false } });
+    const stillOpen = _commitProductChange(id, { is_archived: false });
     const archBtn = document.getElementById('archiveProductBtn');
-    if (btn) { btn.style.display = 'none'; btn.disabled = false; btn.innerHTML = defaultHTML; }
-    if (archBtn) { archBtn.style.display = 'block'; archBtn.disabled = false; }
+    if (btn && stillOpen) { btn.style.display = 'none'; btn.disabled = false; btn.innerHTML = defaultHTML; }
+    if (archBtn && stillOpen) { archBtn.style.display = 'block'; archBtn.disabled = false; }
     renderInventory();
     renderCollections();
-    renderWebsiteSection(currentProduct);
+    if (stillOpen) renderWebsiteSection(currentProduct);
     showToast('Product restored');
   } catch(e) {
     if (btn) { btn.disabled = false; btn.innerHTML = defaultHTML; }
@@ -16174,11 +16286,11 @@ async function restoreProduct(btn) {
 
 async function deleteProduct() {
   if (!currentProduct) return;
+  const deletedId = currentProduct.id;
   const btn = document.getElementById('confirmDeleteProductBtn');
   if (btn) { btn.disabled = true; btn.innerHTML = '<div class="loading"><span></span><span></span><span></span></div>'; }
   try {
-    await db('delete', 'products', { id: currentProduct.id });
-    const deletedId = currentProduct.id;
+    await db('delete', 'products', { id: deletedId });
     inventory = inventory.filter(p => p.id !== deletedId);
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-trash"></i> Yes, Delete Permanently'; }
     closeSheet('deleteProductSheet');
@@ -16261,7 +16373,8 @@ async function savePkgEdit(edId, key, productId) {
   try {
     await db('update', 'products', { id: productId, data: { [key]: newVal } });
     const idx = inventory.findIndex(p => p.id === productId);
-    if (idx >= 0) { inventory[idx][key] = newVal; currentProduct = inventory[idx]; }
+    if (idx >= 0) inventory[idx][key] = newVal;
+    if (idx >= 0 && currentProduct?.id === productId) currentProduct = inventory[idx];
     document.getElementById('pkg-text-' + edId).textContent = newVal;
     document.getElementById(edId).style.display = 'none';
     showToast('Saved');
@@ -18370,12 +18483,13 @@ Create all of the following in this EXACT JSON format (no markdown, no extra tex
     // Update in-memory record
     const idx = inventory.findIndex(x => x.id === p.id);
     Object.assign(inventory[idx], update);
-    currentProduct = inventory[idx];
+    const stillOpen = currentProduct?.id === p.id;
+    if (stillOpen) currentProduct = inventory[idx];
 
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-package"></i> Regenerate Marketing Copy'; }
-    if (output) output.innerHTML = buildPackageHTML(currentProduct);
+    if (output && stillOpen) output.innerHTML = buildPackageHTML(currentProduct);
     // Update share caption reference if card is already shown
-    window._shareTexts[0] = currentProduct.whatsapp_listing || currentProduct.caption_en || '';
+    if (stillOpen) window._shareTexts[0] = currentProduct.whatsapp_listing || currentProduct.caption_en || '';
     showToast('Marketing copy saved ✓');
     buildSmartRecommendations();
   } catch(e) {
@@ -18752,14 +18866,12 @@ async function _applyAmendChanges(btn) {
         update.name = window._amendSelectedName;
       }
       await db('update', 'products', { id: p.id, data: update });
-      const idx = inventory.findIndex(x => x.id === p.id);
-      inventory[idx] = { ...inventory[idx], ...update };
-      currentProduct = inventory[idx];
+      const stillOpen = _commitProductChange(p.id, update);
       // Refresh Product Detail DOM
-      _renderDetailDesc(currentProduct);
+      if (stillOpen) _renderDetailDesc(currentProduct);
       const _dm = document.getElementById('detailMeta');
-      if (_dm) _dm.innerHTML = [currentProduct.garment_type, currentProduct.season, currentProduct.category, currentProduct.colors].filter(Boolean).map(m => `<span class="meta-chip">${m}</span>`).join('');
-      if (update.name) {
+      if (_dm && stillOpen) _dm.innerHTML = [currentProduct.garment_type, currentProduct.season, currentProduct.category, currentProduct.colors].filter(Boolean).map(m => `<span class="meta-chip">${m}</span>`).join('');
+      if (update.name && stillOpen) {
         const _dn = document.getElementById('detailName');
         if (_dn) _dn.textContent = currentProduct.name;
       }
@@ -18954,11 +19066,7 @@ Return ONLY valid JSON (no markdown):
       description_source: 'ai'
     };
 
-    try {
-      await db('update', 'products', { id: p.id, data: update });
-    } catch (saveErr) {
-      console.warn('[BioRegen] DB save failed, updating state only:', saveErr.message);
-    }
+    await db('update', 'products', { id: p.id, data: update });
 
     _commitDescription(p.id, update);
 
@@ -19095,18 +19203,18 @@ async function _saveChangedName() {
     const previousName = p.name || '';
     await db('update', 'products', { id: p.id, data: { name } });
     const idx = inventory.findIndex(x => x.id === p.id);
-    if (idx >= 0) { inventory[idx] = { ...inventory[idx], name }; currentProduct = inventory[idx]; }
+    const stillOpen = _commitProductChange(p.id, { name });
 
     // The address follows the name only when the app made it up in the first
     // place. An address Saima typed is a decision and is left alone.
     //
     // Nothing is lost either way: the old address keeps pointing at this piece,
     // which is exactly what the storefront's alias resolution is for.
-    try { await _reslugAfterRename(currentProduct || inventory[idx], previousName, name); }
+    try { await _reslugAfterRename(inventory[idx] || { ...p, name }, previousName, name); }
     catch (e) { console.warn('[slug] rename kept the old address', e?.message || e); }
     // Update all visible name elements without full re-render
     const detailNameEl = document.getElementById('detailName');
-    if (detailNameEl) detailNameEl.textContent = name;
+    if (detailNameEl && stillOpen) detailNameEl.textContent = name;
     closeSheet('changeNameSheet');
     renderHome();
     renderInventory();
@@ -19287,24 +19395,24 @@ function renderLeads() {
     const sizes = Array.isArray(lead.preferred_sizes) ? lead.preferred_sizes : [];
     const interests = Array.isArray(lead.interests) ? lead.interests : [];
     const phone = lead.phone || '';
-    const waPhone = phone.replace(/\D/g, '');
+    const waPhone = _waDigits(phone);
     return `<div class="exh-item-card" style="padding:14px">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px">
-        <div style="font-weight:600;font-size:15px">${lead.name}</div>
+        <div style="font-weight:600;font-size:15px">${_esc(lead.name)}</div>
         <button onclick="deleteLeadPrompt(window._leadIds[${idx}])" style="background:none;border:none;padding:4px;cursor:pointer;color:var(--muted);font-size:16px;touch-action:manipulation"><i class="ti ti-trash"></i></button>
       </div>
-      ${phone ? `<div style="font-size:13px;color:var(--muted);margin-bottom:3px">${_fmtPhone(phone)}${lead.state ? ' · ' + _fmtState(lead.state) : ''}</div>` : (lead.state ? `<div style="font-size:13px;color:var(--muted);margin-bottom:3px">${_fmtState(lead.state)}</div>` : '')}
-      ${lead.email ? `<div style="font-size:13px;color:var(--muted);margin-bottom:3px">${lead.email}</div>` : ''}
-      ${sizes.length ? `<div style="font-size:12px;color:var(--muted);margin-bottom:3px">Sizes: ${sizes.join(', ')}</div>` : ''}
-      ${lead.preferred_contact ? `<div style="font-size:12px;color:var(--muted);margin-bottom:3px">Contact: ${lead.preferred_contact}</div>` : ''}
-      ${interests.length ? `<div style="font-size:12px;color:var(--muted);margin-bottom:3px">Interests: ${interests.join(', ')}</div>` : ''}
+      ${phone ? `<div style="font-size:13px;color:var(--muted);margin-bottom:3px">${_esc(_fmtPhone(phone))}${lead.state ? ' · ' + _esc(_fmtState(lead.state)) : ''}</div>` : (lead.state ? `<div style="font-size:13px;color:var(--muted);margin-bottom:3px">${_esc(_fmtState(lead.state))}</div>` : '')}
+      ${lead.email ? `<div style="font-size:13px;color:var(--muted);margin-bottom:3px">${_esc(lead.email)}</div>` : ''}
+      ${sizes.length ? `<div style="font-size:12px;color:var(--muted);margin-bottom:3px">Sizes: ${_esc(sizes.join(', '))}</div>` : ''}
+      ${lead.preferred_contact ? `<div style="font-size:12px;color:var(--muted);margin-bottom:3px">Contact: ${_esc(lead.preferred_contact)}</div>` : ''}
+      ${interests.length ? `<div style="font-size:12px;color:var(--muted);margin-bottom:3px">Interests: ${_esc(interests.join(', '))}</div>` : ''}
       ${lead.has_purchased !== null && lead.has_purchased !== undefined ? `<div style="font-size:12px;color:var(--muted);margin-bottom:3px">Purchased: ${lead.has_purchased ? 'Yes' : 'No'}</div>` : ''}
-      ${lead.notes ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-style:italic">"${lead.notes}"</div>` : ''}
-      <div style="font-size:11px;font-weight:600;color:var(--burgundy);margin-bottom:10px">Registered at: ${lead.source_event || 'Unknown'}</div>
+      ${lead.notes ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-style:italic">"${_esc(lead.notes)}"</div>` : ''}
+      <div style="font-size:11px;font-weight:600;color:var(--burgundy);margin-bottom:10px">Registered at: ${_esc(lead.source_event || 'Unknown')}</div>
       ${phone ? `<div style="display:flex;gap:8px">
-        <button onclick="navigator.clipboard.writeText('${phone}');showToast('Phone copied')" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;cursor:pointer;touch-action:manipulation"><i class="ti ti-copy"></i> Copy</button>
+        <button onclick="navigator.clipboard.writeText(leads.find(l => l.id === window._leadIds[${idx}]).phone);showToast('Phone copied')" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;cursor:pointer;touch-action:manipulation"><i class="ti ti-copy"></i> Copy</button>
         <a href="https://wa.me/${waPhone}" target="_blank" style="flex:1;padding:8px;border:1px solid #25D366;border-radius:8px;background:#fff;font-size:12px;cursor:pointer;text-decoration:none;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:4px;touch-action:manipulation"><i class="ti ti-brand-whatsapp" style="color:#25D366"></i> WhatsApp</a>
-        <a href="sms:${phone}" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;cursor:pointer;text-decoration:none;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:4px;touch-action:manipulation"><i class="ti ti-message"></i> Text</a>
+        <a href="sms:${_esc(phone)}" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;cursor:pointer;text-decoration:none;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:4px;touch-action:manipulation"><i class="ti ti-message"></i> Text</a>
       </div>` : ''}
     </div>`;
   }).join('');
@@ -19325,6 +19433,13 @@ const US_STATES = [
 ];
 const _STATE_MAP = Object.fromEntries(US_STATES);
 function _fmtState(s) { return _STATE_MAP[s] || s || ''; }
+
+// Digits for a wa.me link. Ten digits is a US number typed without its country
+// code, which wa.me would read as a number in another country.
+function _waDigits(phone) {
+  const d = String(phone || '').replace(/\D/g, '');
+  return d.length === 10 ? '1' + d : d;
+}
 
 function _fmtPhone(p) {
   const d = (p || '').replace(/\D/g, '');
@@ -19372,7 +19487,10 @@ function selectLeadPurchased(el, val) {
   el.classList.add('selected');
 }
 
+let _peopleSaveBusy = false;
+
 async function saveLead() {
+  if (_peopleSaveBusy) return;   // a double tap must not make two
   const name = document.getElementById('leadNameInput').value.trim();
   const phone = document.getElementById('leadPhoneInput').value.trim();
   const state = document.getElementById('leadStateInput').value;
@@ -19390,6 +19508,7 @@ async function saveLead() {
     source: 'manual',
     source_event: "APPNA'26",
   };
+  _peopleSaveBusy = true;
   try {
     const resp = await fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const json = await resp.json();
@@ -19400,6 +19519,7 @@ async function saveLead() {
     renderLeads();
     showToast(json.updated ? 'Lead updated' : 'Lead saved');
   } catch(e) { showToast('Error: ' + e.message); }
+  finally { _peopleSaveBusy = false; }
 }
 
 async function deleteLeadPrompt(id) {
@@ -19507,6 +19627,7 @@ function toggleOccasion(el, occ) {
 }
 
 async function saveCustomer() {
+  if (_peopleSaveBusy) return;   // a double tap must not make two
   const name = document.getElementById('custNameInput').value.trim();
   if (!name) { showToast('Name is required'); return; }
   const data = {
@@ -19518,6 +19639,7 @@ async function saveCustomer() {
     preferred_occasions: Array.from(selectedOccasions).join(', ') || null,
     notes: document.getElementById('custNotesInput').value.trim() || null,
   };
+  _peopleSaveBusy = true;
   try {
     const rows = await db('insert', 'customers', { data });
     customers.unshift(rows[0]);
@@ -19532,6 +19654,7 @@ async function saveCustomer() {
     document.querySelectorAll('#custSizePills .size-pill, #custBudgetPills .size-pill, #custOccasionChips .chip').forEach(p => p.classList.remove('selected'));
     showToast('Customer saved');
   } catch(e) { showToast('Error: ' + e.message); }
+  finally { _peopleSaveBusy = false; }
 }
 
 function openCustomerDetail(id) {
@@ -19704,6 +19827,7 @@ function renderImportResult(d) {
 }
 
 async function saveImportedCustomer() {
+  if (_peopleSaveBusy) return;   // a double tap must not make two
   if (!importedCustomerData) return;
   const d = importedCustomerData;
   const name = d.name || 'Unknown Customer';
@@ -19717,6 +19841,7 @@ async function saveImportedCustomer() {
     notes: [d.notes, d.items_discussed ? 'Items discussed: ' + d.items_discussed : null].filter(Boolean).join('\n\n') || null,
     language: d.language || 'en',
   };
+  _peopleSaveBusy = true;
   try {
     const rows = await db('insert', 'customers', { data });
     customers.unshift(rows[0]);
@@ -19731,6 +19856,7 @@ async function saveImportedCustomer() {
     document.getElementById('importResult').style.display = 'none';
     document.getElementById('importFileInput').value = '';
   } catch(e) { showToast('Error saving: ' + e.message); }
+  finally { _peopleSaveBusy = false; }
 }
 
 // ─── SHOW / EXHIBITIONS ───────────────────────────────────────────────────────
@@ -19843,6 +19969,7 @@ async function _confirmDeleteExhibition(id) {
 }
 
 async function saveExhibition() {
+  if (_peopleSaveBusy) return;   // a double tap must not make two
   const name = document.getElementById('exhNameInput').value.trim();
   if (!name) { showToast('Name is required'); return; }
   const data = {
@@ -19851,6 +19978,7 @@ async function saveExhibition() {
     location: document.getElementById('exhLocationInput').value.trim() || null,
     status: 'upcoming',
   };
+  _peopleSaveBusy = true;
   try {
     const rows = await db('insert', 'exhibitions', { data });
     exhibitions.unshift(rows[0]);
@@ -19861,6 +19989,7 @@ async function saveExhibition() {
     document.getElementById('exhLocationInput').value = '';
     showToast('Exhibition saved');
   } catch(e) { showToast('Error: ' + e.message); }
+  finally { _peopleSaveBusy = false; }
 }
 
 async function openExhibitionDetail(id) {
@@ -21008,11 +21137,15 @@ async function saveExhItem() {
       price_usd: parseFloat(document.getElementById('exhItemPriceInput').value) || null,
       cost_pkr: parseFloat(document.getElementById('exhItemCostInput').value) || null,
       size_inventory: { ..._exhAddSizes },
-      notes: document.getElementById('exhItemNotesInput').value.trim() || null,
+      notes: document.getElementById('exhItemNotesInput').value.trim(),
       updated_at: new Date().toISOString(),
     };
     const editId = document.getElementById('exhItemEditId').value;
     if (editId) {
+      // Untouched sizes are left out: this form may have been open while another
+      // phone was selling from the same item.
+      const opened = _exhItem?.size_inventory || {};
+      if (Object.keys(_exhAddSizes).every(s => (Number(_exhAddSizes[s]) || 0) === (Number(opened[s]) || 0))) delete data.size_inventory;
       await db('update', 'exh_items', { id: editId, data });
       // Update photo cache if photo changed; strip from row
       if (data.photo) { _exhPhotoCache[editId] = data.photo; }
@@ -21307,15 +21440,30 @@ async function _confirmVoidExhSale(saleId) {
   if (!sale) return;
   if (!sale.item_id && sale.product_id) return _voidExhProductSale(sale);
   try {
-    await db('update', 'exh_sales', { id: saleId, data: { voided: true } });
-    // Add quantity back to item inventory
-    const item = exhItems.find(i => i.id === sale.item_id);
+    // As in _voidExhProductSale: read both rows fresh, return the stock first and
+    // take it back if the void fails, so stock and sales can never disagree.
+    const saleRow = (await db('select', 'exh_sales', { filter: { id: saleId } }))?.[0];
+    if (!saleRow || saleRow.voided) {
+      exhSales = exhSales.filter(s => s.id !== saleId);
+      _renderExhContent();
+      showToast('This sale was already voided');
+      return;
+    }
+    const item = (await db('select', 'exh_items', { filter: { id: sale.item_id }, columns: 'id,size_inventory' }))?.[0];
+    const setStock = size_inventory => db('update', 'exh_items', { id: item.id, data: { size_inventory, updated_at: new Date().toISOString() } });
     if (item) {
-      const newInv = { ...(item.size_inventory || {}) };
-      newInv[sale.size] = (Number(newInv[sale.size]) || 0) + (Number(sale.quantity) || 1);
-      await db('update', 'exh_items', { id: item.id, data: { size_inventory: newInv, updated_at: new Date().toISOString() } });
+      const oldInv = item.size_inventory || {};
+      const newInv = { ...oldInv, [sale.size]: (Number(oldInv[sale.size]) || 0) + (Number(sale.quantity) || 1) };
+      await setStock(newInv);
+      try { await db('update', 'exh_sales', { id: saleId, data: { voided: true } }); }
+      catch (e) {
+        await setStock(oldInv).catch(re => console.warn('[EXH VOID] stock rollback failed', re.message));
+        throw e;
+      }
       const idx = exhItems.findIndex(i => i.id === item.id);
       if (idx >= 0) exhItems[idx] = { ...exhItems[idx], size_inventory: newInv };
+    } else {
+      await db('update', 'exh_sales', { id: saleId, data: { voided: true } });
     }
     exhSales = exhSales.filter(s => s.id !== saleId);
     _renderExhContent();
@@ -21558,6 +21706,12 @@ let activeModelTemplateId = localStorage.getItem('activeModelTemplateId') || nul
 async function loadAppSettings() {
   try {
     const rows = await db('select', 'settings', {}) || [];
+    const archRow = rows.find(r => r.key === 'archived_collections');
+    if (archRow?.value) {
+      try { archivedCollectionNames = new Set(JSON.parse(archRow.value)); } catch(_) {}
+    }
+    _archivedCollectionsLoaded = true;
+    if (archivedCollectionNames.size) renderCollections();
     const active = rows.find(r => r.key === 'activeModelTemplateId');
     if (active?.value) {
       activeModelTemplateId = active.value;
@@ -21569,11 +21723,7 @@ async function loadAppSettings() {
         if (row?.image) localStorage.setItem('fashnModelPhoto', row.image);
       }
     }
-    const archRow = rows.find(r => r.key === 'archived_collections');
-    if (archRow?.value) {
-      try { archivedCollectionNames = new Set(JSON.parse(archRow.value)); } catch(_) {}
-    }
-  } catch(e) { /* settings table may not exist yet */ }
+  } catch(e) { console.warn('[settings] load failed:', e.message); }
 }
 
 async function saveSetting(key, value) {
