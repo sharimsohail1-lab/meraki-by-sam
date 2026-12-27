@@ -10117,12 +10117,13 @@ function websiteAvailabilityLabel(v) {
 
 // What the website says today, which follows stock where the choice above cannot.
 // Same rule as publicAvailability() there. A piece whose sizes were never entered is
-// not known to be sold out, so it is never called that.
+// sold out only when it is marked sold.
 function websiteShownAvailability(p) {
   const v = p?.website_availability || null, inv = getSizeInventory(p);
   if (!v || v === 'made_to_order' || getAvailableSizeLabels(p).length) return v;
   if (v === 'both') return 'made_to_order';
-  return inv && Object.keys(inv).length && Object.values(inv).every(n => parseInt(n, 10) <= 0) ? 'sold_out' : v;
+  const counts = Object.values(inv || {});
+  return (counts.length ? counts.every(n => parseInt(n, 10) <= 0) : p.status === 'sold') ? 'sold_out' : v;
 }
 
 // The storefront gallery: website-visible images in order. Independent of the
@@ -10377,7 +10378,7 @@ function renderWebsiteSection(p) {
   const availHelp = document.getElementById('websiteAvailHelp');
   if (availHelp) {
     availHelp.textContent = websiteShownAvailability(p) === 'sold_out'
-      ? 'Every size is sold, so the website says Sold out. Customers can still ask about it.'
+      ? 'This piece is sold, so the website says Sold out. Customers can still ask about it.'
       : WEBSITE_AVAILABILITY.find(a => a.value === p.website_availability)?.help
       || 'Choose how customers can buy this piece. This is never guessed from stock.';
   }
@@ -14578,6 +14579,7 @@ async function updateProductStatus(status) {
     await db('update', 'products', { id, data: update });
     if (_commitProductChange(id, update)) {
       _paintStatusButtons(status);
+      renderWebsiteSection(currentProduct); // with no sizes recorded, the status decides what the website says
       if ('reserved_for' in update && window._detailOrigSnapshot) window._detailOrigSnapshot.reserved_for = update.reserved_for;
     }
     renderInventory();

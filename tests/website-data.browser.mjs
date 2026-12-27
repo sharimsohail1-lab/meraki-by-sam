@@ -163,19 +163,20 @@ try {
     assert.deepEqual(await namesInApp(member), []);
     if (site) assert.deepEqual(await namesOnSite(member), []);
   });
-  await check('selling the last size reads as sold out in both, and no sizes recorded does not', async () => {
-    const seen = async (availability, sizes) => {
-      await pg.query('UPDATE products SET website_availability = $2, size_inventory = $3::jsonb WHERE id = $1', [noted, availability, sizes]);
+  await check('selling the last size reads as sold out in both, and with no sizes recorded the status decides', async () => {
+    const seen = async (availability, sizes, status = 'available') => {
+      await pg.query('UPDATE products SET website_availability = $2, size_inventory = $3::jsonb, status = $4 WHERE id = $1', [noted, availability, sizes, status]);
       await open();
       const inApp = await page.evaluate(id => buildPublicProductPayload(inventory.find(p => p.id === id)).availability, noted);
       if (site) assert.equal((await siteReads('products')).products.find(p => p.id === noted).availability, inApp);
       return inApp;
     };
     const text = JSON.stringify(JSON.stringify({ 38: 0, 40: 0 }));   // the App stores sizes as text
-    for (const [availability, sizes, expected] of [['ready_now', '{"38":0,"40":0}', 'sold_out'], ['ready_now', text, 'sold_out'],
+    for (const [availability, sizes, expected, status] of [['ready_now', '{"38":0,"40":0}', 'sold_out'], ['ready_now', text, 'sold_out'],
       ['ready_now', '{"38":0,"40":1}', 'ready_now'], ['ready_now', '{}', 'ready_now'], ['ready_now', null, 'ready_now'],
-      ['ready_now', '{"38":null}', 'ready_now'], ['both', '{"38":0}', 'made_to_order'], ['made_to_order', '{"38":0}', 'made_to_order']]) {
-      assert.equal(await seen(availability, sizes), expected, `${availability} ${sizes}`);
+      ['ready_now', '{"38":null}', 'ready_now'], ['both', '{"38":0}', 'made_to_order'], ['made_to_order', '{"38":0}', 'made_to_order'],
+      ['ready_now', null, 'sold_out', 'sold'], ['ready_now', '{"38":1}', 'ready_now', 'sold'], ['both', null, 'made_to_order', 'sold'], ['ready_now', null, 'ready_now', 'reserved']]) {
+      assert.equal(await seen(availability, sizes, status), expected, `${availability} ${sizes} ${status}`);
     }
   });
 
