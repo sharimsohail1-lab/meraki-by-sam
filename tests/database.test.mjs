@@ -165,4 +165,7 @@ test('selling at an exhibition never oversells or loses stock', async () => {
   assert.deepEqual(await now(), [{ 8: 0, 10: 1 }, 'available', 1]);
   assert.equal((await sell('10', 1)).status, 200);
   assert.deepEqual(await now(), [{ 8: 0, 10: 0 }, 'sold', 2]);
+  const held = await product({ size_inventory: { 8: 1 }, status: 'reserved' });
+  assert.equal((await app.call('exhibition-sell-product', { exhibitionId: show.id, productId: held.id, size: '8', quantity: 1, soldPriceUsd: 150 })).status, 200);
+  assert.equal((await products()).find(r => r.id === held.id).status, 'reserved', 'reserved stays reserved with no stock left');
 });
