@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
@@ -553,10 +554,110 @@ test('WhatsApp links to US customers carry the country code, and lead text shows
 test('a second signup does not erase what the first one said', async () => {
   const send = body => fetch(app.origin + '/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
   await send({ name: 'Sana', phone: '7325550134', state: 'NJ', email: 's@example.com', preferred_sizes: ['40'], interests: ['Eid'], has_purchased: true });
-  const again = await send({ name: 'Sana K', phone: '7325550134', preferred_sizes: ['42'] });
-  assert.equal(again.updated, true);
+  await send({ name: 'Sana K', phone: '7325550134', preferred_sizes: ['42'] });
   assert.deepEqual(await app.sql('SELECT name, state, email, preferred_sizes, interests, has_purchased FROM customer_leads'),
     [{ name: 'Sana K', state: 'NJ', email: 's@example.com', preferred_sizes: ['42'], interests: ['Eid'], has_purchased: true }]);
+});
+
+test('the same number typed differently is one person, and only the App gets their record back', async () => {
+  const send = (body, headers = {}) => fetch(app.origin + '/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) }).then(r => r.json());
+  await send({ name: 'Sana', phone: '(732) 555-0134', notes: 'private note' });
+  const again = await send({ name: 'Sana', phone: '+1 732.555.0134', state: 'NJ' });
+  assert.equal(again.data.notes, null); assert.equal('updated' in again, false);
+  await send({ name: 'Sana', phone: '17325550134', source_event: 'Diwali 2026' });       // another event is another signup
+  await send({ name: 'Mina', phone: '+92 300 5550134' }); await send({ name: 'Mina', phone: '0092 3005550134', state: 'NY' });
+  await send({ name: 'Zoya', phone: '9732555013' });
+  await send({ name: 'Sana', phone: '7325550134', source: 'manual', source_event: 'Salon Rack 2026', notes: 'x' });   // no PIN: its own event only
+  assert.deepEqual(await app.sql('SELECT name, phone, state, notes, source_event AS at FROM customer_leads ORDER BY created_at'), [
+    { name: 'Sana', phone: '(732) 555-0134', state: 'NJ', notes: 'private note', at: "APPNA'26" },
+    { name: 'Sana', phone: '17325550134', state: null, notes: null, at: 'Diwali 2026' },
+    { name: 'Mina', phone: '+92 300 5550134', state: 'NY', notes: null, at: "APPNA'26" },
+    { name: 'Zoya', phone: '9732555013', state: null, notes: null, at: "APPNA'26" },
+    { name: 'Sana', phone: '7325550134', state: null, notes: 'x', at: 'Salon Rack 2026' }]);
+  const list = headers => fetch(app.origin + '/api/leads', { headers }).then(r => r.status);
+  assert.deepEqual([await list({}), await list({ 'x-meraki-pin': app.pin })], [401, 200]);
+  delete process.env.MERAKI_ADMIN_PIN;
+  try { assert.equal(await list({}), 500); assert.ok((await send({ name: 'Hina', phone: '7325550199' })).data.id); }
+  finally { process.env.MERAKI_ADMIN_PIN = app.pin; }
+});
+
+test('a lead added in the App is registered where it was taken, and an earlier signup is updated', async () => {
+  await app.sql(`INSERT INTO customer_leads (name, phone, source, source_event) VALUES ('Sana', '(732) 555-0134', 'qr', 'Salon Rack 2026')`);
+  page = await openApp(browser, app);
+  await page.evaluate(() => showScreen('people'));
+  const add = async (name, phone) => {
+    await page.evaluate(() => openAddLeadSheet());
+    await page.fill('#leadNameInput', name); await page.fill('#leadPhoneInput', phone); await page.selectOption('#leadStateInput', 'NJ');
+    await page.evaluate(() => saveLead());
+    await page.waitForFunction(() => !document.getElementById('addLeadSheet').classList.contains('open'));
+  };
+  await add('Sana K', '7325550134');
+  await add('Ali', '7325550134'); await add('Mina', '7325550135');
+  await page.evaluate(() => _setLeadsFilter('diwali')); await add('Zoya', '7325550136');
+  await page.evaluate(() => { _setLeadsFilter('all'); exhibitions = [{ id: 'x', name: 'Edison Mela', status: 'active' }]; }); await add('Hina', '7325550137');
+  assert.deepEqual(await app.sql('SELECT name, source, source_event AS at FROM customer_leads ORDER BY created_at'), [
+    { name: 'Sana K', source: 'qr', at: 'Salon Rack 2026' }, { name: 'Ali', source: 'manual', at: 'Added in the App' }, { name: 'Mina', source: 'manual', at: 'Added in the App' },
+    { name: 'Zoya', source: 'manual', at: 'Diwali 2026' }, { name: 'Hina', source: 'manual', at: 'Edison Mela' }]);
+});
+
+test('lists that could not be loaded say so, and Try again loads them', async () => {
+  await app.sql(`INSERT INTO customers (name) VALUES ('Sana')`); await app.sql(`INSERT INTO customer_leads (name, phone) VALUES ('Mina', '7325550134')`);
+  await app.sql(`INSERT INTO exhibitions (name, status) VALUES ('Edison Mela', 'upcoming')`); await piece('Piece A');
+  const lists = ['customers', 'customer_leads', 'exhibitions'];
+  app.intercept = q => !q.api && lists.includes(q.table) ? 'connection lost' : undefined;
+  page = await openApp(browser, app);
+  assert.match(await page.locator('#smartRecommendations').textContent(), /Exhibitions could not be loaded/);
+  const check = async (list, open, name) => {
+    await page.evaluate(open);
+    const text = await page.locator(list).textContent();
+    assert.match(text, /connection lost/); assert.doesNotMatch(text, /yet/);
+    app.intercept = null; await page.locator(list).getByText('Try again').click();
+    await page.waitForFunction(([l, n]) => document.querySelector(l).textContent.includes(n), [list, name]);
+    assert.doesNotMatch(await page.locator(list).textContent(), /Could not load/);
+  };
+  await check('#leadsList', () => { showScreen('people'); }, 'Mina');
+  await check('#customerList', () => _setPeopleTab('contacts'), 'Sana');
+  await check('#exhibitionList', () => { showScreen('show'); }, 'Edison Mela');
+});
+
+test('a collection name with a comma is refused', async () => {
+  const a = await piece('Piece A', { collection_name: 'Eid', collection_names: '["Eid"]' });
+  page = await openApp(browser, app);
+  await page.evaluate(id => { openNewCollectionSheet(); toggleNewCollPiece(id); document.getElementById('newCollNameInput').value = 'Eid, 2027'; return saveNewCollection(); }, a.id);
+  assert.match(await page.locator('#newCollNameError').textContent(), /comma/);
+  await page.evaluate(() => { closeSheet('newCollectionSheet'); openCollectionDetail('Eid'); document.getElementById('collRenameInput').value = 'Eid, 2027'; return renameCollection(); });
+  await toast('comma');
+  assert.deepEqual(await page.evaluate(() => {
+    openCollectionPicker({ context: 'detail', mode: 'multi', targetId: 'detailCollectionInput' });
+    document.getElementById('collPickerNewInput').value = 'Eid, 2027'; applyCollPickerNew(); return [..._collPickerSelected];
+  }), []);
+  assert.equal((await one('SELECT collection_names AS c FROM products')).c, '["Eid"]');
+});
+
+test('pictures for canvas work load for the App, and no other address does without the PIN', async () => {
+  const outside = http.createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'text/plain' }); r.end('private'); });
+  await new Promise(r => outside.listen(0, '127.0.0.1', r));
+  const get = (url, headers) => fetch(`${app.origin}/api/ideogram?url=${encodeURIComponent(url)}`, { headers });
+  const key = 'products/a/b/master.webp', photo = `${app.origin}/storage/v1/object/public/product-images/${key}`;
+  app.files.set(key, { type: 'image/png', bytes: await picture('#123456') });
+  try {
+    for (const url of [`http://127.0.0.1:${outside.address().port}/`, `${app.origin}/rest/v1/customers`, `${app.origin}/storage/v1/object/public/../../../../rest/v1/customers`, 'https://example.com/a.png'])
+      assert.equal((await get(url)).status, 401, url);
+    assert.equal((await get('nonsense')).status, 400);
+    assert.equal((await get(`http://127.0.0.1:${outside.address().port}/`, { 'x-meraki-pin': app.pin })).status, 400);
+    assert.equal((await get(photo)).headers.get('content-type'), 'image/png');
+    assert.equal((await get(photo + 'x')).status, 502);
+  } finally { outside.close(); }
+  // This process is the server, so the outside picture host is answered here.
+  const real = globalThis.fetch, made = await picture('#654321');
+  globalThis.fetch = (u, o) => String(u) === 'https://pictures.example/made.png' ? Promise.resolve(new Response(made, { headers: { 'content-type': 'binary/octet-stream' } })) : real(u, o);
+  try {
+    page = await openApp(browser, app);
+    assert.deepEqual(await page.evaluate(urls => Promise.all(urls.map(async src => {
+      const i = await loadImg(await _canvasSafeImageSrc(src)), c = document.createElement('canvas'); c.width = c.height = 1;
+      c.getContext('2d').drawImage(i, 0, 0); return [...c.getContext('2d').getImageData(0, 0, 1, 1).data];
+    })), [photo, 'https://pictures.example/made.png']), [[18, 52, 86, 255], [101, 67, 33, 255]]);
+  } finally { globalThis.fetch = real; }
 });
 
 test('a rewritten description that could not be saved is not reported as saved', async () => {

@@ -170,4 +170,5 @@ just before every save, and never saves when it could not be read.
 
 ## 7. Leads
 - `signup.html` (served from this repo) posts to `/api/leads`.
-  It upserts on `phone` + `source_event`.
+  It updates the earlier signup with the same number (however it is typed) and `source_event`, else adds one.
+  Without the PIN the reply repeats only what was sent, plus the `id`.

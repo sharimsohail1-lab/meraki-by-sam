@@ -41,10 +41,10 @@ export async function startApp() {
       if (['select', 'columns', 'on_conflict'].includes(k)) continue;
       if (k === 'limit') { limit = ' LIMIT ' + Number(v); continue; }
       if (k === 'order') { order = ' ORDER BY ' + v.split(',').map(o => { const [c, d] = o.split('.'); return ident(c) + (d === 'desc' ? ' DESC' : ' ASC'); }).join(','); continue; }
-      const [, op, value] = v.match(/^(eq|neq|in|is|gte|lte)\.(.*)$/s) || [];
+      const [, op, value] = v.match(/^(eq|neq|in|is|gte|lte|like)\.(.*)$/s) || [];
       if (op === 'in') where.push(`${ident(k)}::text = ANY(${bind(value.slice(1, -1).split(',').map(s => s.replace(/^"|"$/g, '')))})`);
       else if (op === 'is') where.push(`${ident(k)} IS ${value === 'null' ? 'NULL' : value === 'true' ? 'TRUE' : 'FALSE'}`);
-      else if (op) where.push(`${ident(k)} ${{ eq: '=', neq: '<>', gte: '>=', lte: '<=' }[op]} ${bind(value)}`);
+      else if (op) where.push(`${ident(k)} ${{ eq: '=', neq: '<>', gte: '>=', lte: '<=', like: 'LIKE' }[op]} ${bind(value)}`);
       else throw new Error(`Unsupported filter ${k}=${v}`);
     }
     const cond = where.length ? ' WHERE ' + where.join(' AND ') : '';
@@ -89,13 +89,14 @@ export async function startApp() {
       if (url.pathname === `/storage/v1/object/${BUCKET}`) { JSON.parse(raw).prefixes.forEach(k => files.delete(k)); return json([]); }
       if (url.pathname.startsWith('/api/')) {
         const name = url.pathname.slice(5);
-        if (['claude', 'ideogram', 'fashn', 'migrate'].includes(name)) return json({ error: 'Not available in tests' }, 503);
+        // Fetching a picture is the App's own work; making one is a paid call.
+        if (['claude', 'fashn', 'migrate'].includes(name) || (name === 'ideogram' && req.method !== 'GET')) return json({ error: 'Not available in tests' }, 503);
         req.query = Object.fromEntries(url.searchParams); req.body = raw.length ? JSON.parse(raw) : undefined;
         calls.push({ name, method: req.method, body: req.body });
         const failure = await app.intercept?.({ api: name, method: req.method, body: req.body });
         if (failure && !failure.lost) return json({ error: failure }, 500);
         const { default: handler } = await import(new URL(`api/${name}.js`, root));
-        res.status = c => { res.statusCode = c; return res; };
+        res.status = c => { res.statusCode = c; return res; }; res.send = b => res.end(b);
         if (failure?.lost) { res.json = () => json({ error: failure.lost }, 500); return await handler(req, res); }
         res.json = v => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(v)); return res; };
         return await handler(req, res);
