@@ -156,6 +156,67 @@ try {
     assert.deepEqual(await namesInApp(member), []);
     if (site) assert.deepEqual(await namesOnSite(member), []);
   });
+  await check('selling the last size reads as sold out in both, and no sizes recorded does not', async () => {
+    const seen = async (availability, sizes) => {
+      await pg.query('UPDATE products SET website_availability = $2, size_inventory = $3::jsonb WHERE id = $1', [noted, availability, sizes]);
+      await open();
+      const inApp = await page.evaluate(id => buildPublicProductPayload(inventory.find(p => p.id === id)).availability, noted);
+      if (site) assert.equal((await siteReads('products')).products.find(p => p.id === noted).availability, inApp);
+      return inApp;
+    };
+    const text = JSON.stringify(JSON.stringify({ 38: 0, 40: 0 }));   // the App stores sizes as text
+    for (const [availability, sizes, expected] of [['ready_now', '{"38":0,"40":0}', 'sold_out'], ['ready_now', text, 'sold_out'],
+      ['ready_now', '{"38":0,"40":1}', 'ready_now'], ['ready_now', '{}', 'ready_now'], ['ready_now', null, 'ready_now'],
+      ['ready_now', '{"38":null}', 'ready_now'], ['both', '{"38":0}', 'made_to_order'], ['made_to_order', '{"38":0}', 'made_to_order']]) {
+      assert.equal(await seen(availability, sizes), expected, `${availability} ${sizes}`);
+    }
+  });
+
+  // Archiving. One live collection holding one piece, with whatever points at it.
+  const shelf = (await row(`INSERT INTO collections (name) VALUES ('Shelf') RETURNING id`)).id;
+  const shelved = await piece('shelved', { collections: ['Shelf'] });
+  await pg.query('INSERT INTO product_collections (product_id, collection_id) VALUES ($1, $2)', [shelved, shelf]);
+  const shelfShown = async () => (await row('SELECT show_on_website FROM collections WHERE id = $1', shelf)).show_on_website;
+  const useHome = config => pg.query('UPDATE website_settings SET homepage_config = $1', [JSON.stringify(config)]);
+  const press = fn => page.evaluate(async f => {
+    window._asked = []; window.confirm = m => { window._asked.push(m); return true; };
+    openCollectionDetail('Shelf'); await window[f](null); return window._asked[0] || '';
+  }, fn);
+
+  await check('a collection the live campaign opens is not archived', async () => {
+    await open();
+    await useHome({ campaigns: [{ ...home.campaigns[0], show_cta: true, cta_label: 'See it', cta_destination_type: 'collection', cta_destination_ref: shelf }] });
+    assert.equal(await press('archiveCollection'), '');
+    assert.match(await toast(), /Not archived.*homepage campaign/);
+    assert.equal(await shelfShown(), true);
+  });
+  await check('archiving hides the collection, keeps its piece and its sale, and says so', async () => {
+    await useHome({ featured_edit: { show: true, source_type: 'collection', source_ref: shelf } });
+    await pg.query(`WITH s AS (INSERT INTO sales (name, enabled, scope_type, default_discount_percent) VALUES ('Shelf sale', true, 'collections', 20) RETURNING id) INSERT INTO sale_collections (sale_id, collection_id) SELECT id, $1 FROM s`, [shelf]);
+    await open();
+    const asked = await press('archiveCollection');
+    assert.match(asked, /comes off the website[^]*Featured section[^]*disappear[^]*“Shelf sale” carries on/);
+    assert.equal(await shelfShown(), false);
+    if (site) {
+      const seen = (await siteReads('products')).products.find(p => p.id === shelved);
+      assert.deepEqual([seen.collection_names, seen.pricing.salePrice], [[], 80]);
+    }
+  });
+  await check('restoring does not publish it', async () => {
+    await press('restoreCollection');
+    assert.match(await toast(), /restored\. Still hidden from the website/);
+    assert.equal(await shelfShown(), false);
+    assert.equal(await page.evaluate(() => archivedCollectionNames.has('Shelf')), false);
+  });
+  await check('an archived collection that is still public is marked', async () => {
+    await pg.query('UPDATE collections SET show_on_website = true WHERE id = $1', [shelf]);
+    await open();
+    assert.match(await page.evaluate(() => {
+      archivedCollectionNames.add('Shelf'); collFilter = 'archived'; renderCollections();
+      return document.getElementById('collectionsGrid').textContent;
+    }), /Archived, still on the website/);
+  });
+
   if (site) await check('with no size in stock, "both" reads as made to order', async () => {
     const seen = async () => (await siteReads('products')).products.find(p => p.id === both).availability;
     assert.equal(await seen(), 'made_to_order');

@@ -7660,6 +7660,14 @@ function renderCollectionWebsiteControl(name) {
     </label>`;
 }
 
+async function _writeCollectionLive(name, visible) {
+  const c = await ensureCollection(name);
+  if (!c) throw new Error('Could not find that collection');
+  await db('update', 'collections', { id: c.id, data: { show_on_website: !!visible, updated_at: new Date().toISOString() } });
+  c.show_on_website = !!visible;
+  renderCollectionWebsiteControl(name);
+}
+
 // Collection-level switch, from the collection detail sheet.
 async function setCollectionWebsiteVisibility(name, visible, btn) {
   const n = String(name || '').trim();
@@ -7674,11 +7682,7 @@ async function setCollectionWebsiteVisibility(name, visible, btn) {
 
   if (btn) btn.disabled = true;
   try {
-    const c = await ensureCollection(n);
-    if (!c) throw new Error('Could not find that collection');
-    await db('update', 'collections', { id: c.id, data: { show_on_website: !!visible, updated_at: new Date().toISOString() } });
-    c.show_on_website = !!visible;
-    renderCollectionWebsiteControl(n);
+    await _writeCollectionLive(n, visible);
     if (currentProduct) renderWebsiteSection(currentProduct);
     showToast(visible ? 'Collection is on the website ✓' : 'Collection hidden from the website ✓');
   } catch (e) {
@@ -10605,6 +10609,16 @@ function websiteAvailabilityLabel(v) {
   return WEBSITE_AVAILABILITY.find(a => a.value === v)?.label || null;
 }
 
+// What the website says today, which follows stock where the choice above cannot.
+// Same rule as publicAvailability() there. A piece whose sizes were never entered is
+// not known to be sold out, so it is never called that.
+function websiteShownAvailability(p) {
+  const v = p?.website_availability || null, inv = getSizeInventory(p);
+  if (!v || v === 'made_to_order' || getAvailableSizeLabels(p).length) return v;
+  if (v === 'both') return 'made_to_order';
+  return inv && Object.keys(inv).length && Object.values(inv).every(n => parseInt(n, 10) <= 0) ? 'sold_out' : v;
+}
+
 // The storefront gallery: website-visible images in order. Independent of the
 // internal hero, which Saima may deliberately keep off the website.
 // The studio gallery the storefront already renders. Customer photos are
@@ -10684,7 +10698,7 @@ function buildPublicProductPayload(p) {
     price: p.price ?? null,
     collection_names: getProductCollections(p),
 
-    availability: p.website_availability || null,
+    availability: websiteShownAvailability(p),
     // Labels only. Quantities are internal and never cross this boundary.
     sizes: getAvailableSizeLabels(p),
 
@@ -10819,7 +10833,7 @@ function _websiteSummaryText(p) {
   if (status === 'published') {
     return [
       'Published in app',
-      websiteAvailabilityLabel(p.website_availability),
+      websiteShownAvailability(p) === 'sold_out' ? 'Sold out' : websiteAvailabilityLabel(websiteShownAvailability(p)),
       `${visible} photo${visible === 1 ? '' : 's'}`,
     ].filter(Boolean).join(' · ');
   }
@@ -10863,7 +10877,9 @@ function renderWebsiteSection(p) {
   }
   const availHelp = document.getElementById('websiteAvailHelp');
   if (availHelp) {
-    availHelp.textContent = WEBSITE_AVAILABILITY.find(a => a.value === p.website_availability)?.help
+    availHelp.textContent = websiteShownAvailability(p) === 'sold_out'
+      ? 'Every size is sold, so the website says Sold out. Customers can still ask about it.'
+      : WEBSITE_AVAILABILITY.find(a => a.value === p.website_availability)?.help
       || 'Choose how customers can buy this piece. This is never guessed from stock.';
   }
 
@@ -10921,7 +10937,7 @@ function renderWebsiteSection(p) {
       (() => {
         // Exactly what the storefront will show, including the global fallback.
         const eff = effectiveFulfillment(p);
-        if (!eff.text) return '';
+        if (!eff.text || payload.availability === 'sold_out') return '';
         const tag = eff.source === 'global'
           ? ' <span style="color:var(--muted);font-size:11px">(website default)</span>'
           : '';
@@ -13987,7 +14003,7 @@ function renderCollections() {
         <div class="collection-thumb-row">${thumbs || '<div class="collection-thumb-placeholder">📦</div>'}</div>
         <div class="collection-info">
           <div class="collection-name-text">${name}</div>
-          <div class="collection-sub">${items.length} piece${items.length !== 1 ? 's' : ''} · <span style="color:#7a4500">Archived</span></div>
+          <div class="collection-sub">${items.length} piece${items.length !== 1 ? 's' : ''} · <span style="color:#7a4500">Archived${isCollectionLive(name) ? ', still on the website' : ''}</span></div>
         </div>
         <i class="ti ti-chevron-right" style="color:var(--muted);font-size:16px;flex-shrink:0"></i>
       </div>`;
@@ -14276,25 +14292,46 @@ async function _saveArchivedCollections() {
   await saveSetting('archived_collections', JSON.stringify([...archivedCollectionNames]));
 }
 
+// What else on the website changes, or does not, when this collection comes off it.
+// A running campaign is not here: it blocks the archive, as it blocks hiding.
+function _archiveSideEffects(name) {
+  const id = collectionByName(name)?.id;
+  if (!id || !isCollectionLive(name)) return '';
+  const f = getHomepageConfig().featured_edit, notes = [];
+  if (f.show && f.source_type === 'collection' && f.source_ref === id) notes.push('The Featured section on the homepage shows this collection, so that section will disappear.');
+  else if (f.show && f.cta_destination_type === 'collection' && f.cta_destination_ref === id) notes.push('The button in the Featured section opens this collection, so the button will disappear.');
+  (sales || []).filter(x => x.scope_type === 'collections' && isSaleActive(x) && saleCollectionIds(x.id).includes(id))
+    .forEach(x => notes.push(`The sale “${x.name}” carries on. Its pieces keep their sale prices.`));
+  return notes.map(n => '\n\n' + n).join('');
+}
+
+// Archiving takes the collection off the website too. Its pieces stay public.
 async function archiveCollection(btn) {
   if (!currentCollection) return;
-  if (!confirm(`Archive "${currentCollection}"? Products stay in Stock, but this collection will be hidden from active views and Add New Piece. It stays on the website unless you turn off Show on website. You can restore it later.`)) return;
+  const name = currentCollection;
+  try { await readWebsiteSettings(); }   // what the homepage uses may have changed on another phone
+  catch (e) { showToast('Could not check the homepage, so nothing was archived: ' + e.message); return; }
+  const locked = isCollectionLive(name) ? campaignCollectionLock(name) : null;
+  if (locked) { showToast('Not archived. ' + locked, 6000); return; }
+  if (!confirm(`Archive "${name}"? The collection comes off the website and out of your active views and Add New Piece. Its pieces stay in Stock and on the website. You can restore it later.${_archiveSideEffects(name)}`)) return;
   const defaultHTML = btn ? btn.innerHTML : '';
   if (btn) { btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader-2"></i> Archiving…'; }
+  let hidden = false;
   try {
-    archivedCollectionNames.add(currentCollection);
+    if (isCollectionLive(name)) { await _writeCollectionLive(name, false); hidden = true; }
+    archivedCollectionNames.add(name);
     await _saveArchivedCollections();
     if (btn) { btn.innerHTML = '<i class="ti ti-check"></i> Archived ✓'; }
     setTimeout(() => {
       closeSheet('collectionDetailSheet');
       if (btn) { btn.disabled = false; btn.innerHTML = defaultHTML; }
       renderCollections();
-      showToast(`"${currentCollection}" archived`);
+      showToast(`"${name}" archived and off the website`);
     }, 700);
   } catch(e) {
-    archivedCollectionNames.delete(currentCollection);
+    archivedCollectionNames.delete(name);
     if (btn) { btn.disabled = false; btn.innerHTML = defaultHTML; }
-    showToast('Could not archive: ' + e.message);
+    showToast((hidden ? 'It is off the website, but could not be archived: ' : 'Could not archive: ') + e.message, 6000);
   }
 }
 
@@ -14310,7 +14347,8 @@ async function restoreCollection(btn) {
     if (btn) { setTimeout(() => { btn.style.display = 'none'; btn.disabled = false; btn.innerHTML = defaultHTML; }, 600); }
     if (archCollBtn) { setTimeout(() => { archCollBtn.style.display = 'block'; }, 600); }
     renderCollections();
-    showToast(`"${currentCollection}" restored`);
+    // Never published by restoring. The switch for it is on this same sheet.
+    showToast(`"${currentCollection}" restored` + (isCollectionLive(currentCollection) ? '' : '. Still hidden from the website: tick Show on website to bring it back.'), 6000);
   } catch(e) {
     archivedCollectionNames.add(currentCollection);
     if (btn) { btn.disabled = false; btn.innerHTML = defaultHTML; }
