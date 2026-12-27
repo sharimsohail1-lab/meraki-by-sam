@@ -782,3 +782,87 @@ test('opening an exhibition reads it in two requests and shows stock as it is no
   h.release(); await page.evaluate(() => window.opening);
   assert.equal(await page.evaluate(i => inventory.find(p => p.id === i).price, a.id), 250);
 });
+
+test('the suggested exhibition price follows a sale that is running, and says why', async () => {
+  const a = await piece('Piece A', { price: 150 }), b = await piece('Piece B', { price: 90 });
+  const [{ id: show }] = await app.sql(`INSERT INTO exhibitions (name, status) VALUES ('Edison Mela', 'active') RETURNING id`);
+  await app.sql('INSERT INTO exhibition_items (exhibition_id, product_id) VALUES ($1, $2), ($1, $3)', [show, a.id, b.id]);
+  await app.sql(`INSERT INTO exh_items (exhibition_id, name, price_usd, size_inventory) VALUES ($1, 'Lawn suit', 80, '{"M":4}')`, [show]);
+  await app.sql(`INSERT INTO sales (name, enabled, scope_type, default_discount_percent, starts_on, ends_on) VALUES
+    ('Draft', false, 'sitewide', 50, '-infinity', 'infinity'), ('Ended', true, 'sitewide', 60, '-infinity', '2020-01-01'), ('Later', true, 'sitewide', 70, '2999-01-01', 'infinity')`);
+  page = await openApp(browser, app);
+  await page.evaluate(i => openExhTracker(i), show); await page.waitForFunction(() => exhLinks.length === 2);
+  const open = async card => {
+    asked(); await page.locator(card).getByText('Log Sale').click(); await page.waitForFunction(() => document.getElementById('logExhSaleSheet').classList.contains('open'));
+    const seen = [await page.inputValue('#exhSalePriceInput'), await page.locator('#exhSaleWhy').innerText(), asked().length];
+    return seen;
+  };
+  const cardA = `[data-exh-product-id="${a.id}"]`, cardB = `[data-exh-product-id="${b.id}"]`;
+  const close = () => page.evaluate(() => closeSheet('logExhSaleSheet'));
+  assert.deepEqual(await open(cardA), ['150', '', 1], 'draft, ended and future sales have no effect');
+  await page.click('#exhSaleSize_38'); await page.locator('#logExhSaleSheet .btn-primary').click(); await toast('Sale logged');
+
+  // Started on another phone while this one has the App open. The narrower sale wins, as everywhere else.
+  await app.sql(`INSERT INTO sales (name, enabled, scope_type, default_discount_percent) VALUES ('Eid <b>', true, 'sitewide', 15)`);
+  const [{ id: picks }] = await app.sql(`INSERT INTO sales (name, enabled, scope_type) VALUES ('Picks', true, 'products') RETURNING id`);
+  await app.sql(`INSERT INTO sale_products (sale_id, product_id, pricing_mode, sale_price, discount_percent, regular_price_snapshot) VALUES ($1, $2, 'sale_price', 120, 20, 150)`, [picks, a.id]);
+  assert.deepEqual(await open(cardB), ['76', 'On sale in Eid <b>: 15% off the regular $90', 1]); await close();
+  assert.deepEqual(await open(cardA), ['120', 'On sale in Picks: 20% off the regular $150', 1]);
+  await page.click('#exhSaleSize_40'); await page.fill('#exhSalePriceInput', '100');
+  await page.locator('#logExhSaleSheet .btn-primary').click(); await toast('Sale logged');
+  await page.waitForFunction(() => exhSales.length === 2);
+  assert.deepEqual((await app.sql('SELECT sold_price_usd::float AS p FROM exh_sales ORDER BY created_at')).map(r => r.p), [150, 100]);
+
+  // A price she set herself on an exhibition item, and one whose sale could not be read again.
+  const own = await open('[data-exh-item-id]'); assert.deepEqual([Number(own[0]), own[1]], [80, '']); await close();
+  await app.sql('DELETE FROM sales');
+  assert.deepEqual(await open(cardB), ['90', '', 1]); await close();
+
+  // A sale on a collection the piece was put in on another phone.
+  const [{ id: eid }] = await app.sql(`INSERT INTO collections (name) VALUES ('Eid edit') RETURNING id`);
+  await app.sql(`UPDATE products SET collection_name = 'Eid edit', collection_names = '["Eid edit"]' WHERE id = $1`, [b.id]);
+  await app.sql('INSERT INTO product_collections (product_id, collection_id) VALUES ($1, $2)', [b.id, eid]);
+  const [{ id: edit }] = await app.sql(`INSERT INTO sales (name, enabled, scope_type, default_discount_percent) VALUES ('Edit sale', true, 'collections', 10) RETURNING id`);
+  await app.sql('INSERT INTO sale_collections (sale_id, collection_id) VALUES ($1, $2)', [edit, eid]);
+  assert.deepEqual(await open(cardB), ['81', 'On sale in Edit sale: 10% off the regular $90', 1]); await close();
+  assert.deepEqual((await open(cardA)).slice(0, 2), ['150', '']); await close();
+  // Asking never changes the lists the Sales screen saves from, and without an answer those are used.
+  assert.deepEqual(await page.evaluate(() => [sales.map(s => s.name).sort(), saleProducts.length, saleCollections.length, collections.length]), [['Draft', 'Ended', 'Later'], 0, 0, 0]);
+  app.intercept = q => q.table === 'sales' ? 'connection lost' : undefined;
+  assert.deepEqual((await open(cardB)).slice(0, 2), ['90', '']); await close();
+  app.intercept = null; await app.sql('DELETE FROM sales');
+  await app.sql(`INSERT INTO sales (name, enabled, scope_type, default_discount_percent) VALUES ('Eid', true, 'sitewide', 15)`);
+  await page.evaluate(() => { lang = 'ur'; applyTranslations(); });
+  assert.deepEqual((await open(cardB)).slice(0, 2), ['76', 'سیل: Eid۔ اصل قیمت $90 سے 15% کم']);
+});
+
+test('the sold price is for each piece, and several pieces show the total too', async () => {
+  const { e } = await exhibition();
+  page = await openApp(browser, app);
+  await page.evaluate(id => openExhTracker(id), e); await page.waitForFunction(() => exhItems.length === 1);
+  await page.locator('[data-exh-item-id]').getByText('Log Sale').click();
+  const label = page.locator('#t-exhPriceEach'), total = page.locator('#exhSaleTotal'), more = page.locator('#logExhSaleSheet').getByText('+', { exact: true });
+  await label.waitFor();
+  assert.equal(await label.textContent(), 'Sold price for each piece (USD)');
+  assert.equal(await total.isVisible(), false);
+  await more.click(); assert.equal(await total.innerText(), '2 × $80 = $160');
+  await page.fill('#exhSalePriceInput', '79.5'); await more.click(); assert.equal(await total.innerText(), '3 × $79.5 = $238.5');
+  await page.fill('#exhSalePriceInput', ''); assert.equal(await total.isVisible(), false);
+  await page.fill('#exhSalePriceInput', '75'); await page.locator('#logExhSaleSheet .btn-primary').click(); await toast('Sale logged');
+  assert.deepEqual(await one('SELECT quantity, sold_price_usd::float AS p FROM exh_sales'), { quantity: 3, p: 75 });
+  const tab = name => page.evaluate(t => { _exhTrackerTab = t; _renderExhContent(); return document.getElementById('exhTrackerContent').innerText; }, name);
+  assert.match(await tab('sales'), /Size M · 3 × \$75 = \$225/);
+  assert.match(await tab('summary'), /\$225\.00/);
+  await page.evaluate(() => { closeExhTracker(); lang = 'ur'; applyTranslations(); });
+  assert.equal(await label.textContent(), 'ہر پیس کی قیمتِ فروخت (USD)');
+});
+
+test('a reserved piece with no stock left stays reserved', async () => {
+  const a = await piece('Piece A', { size_inventory: { 38: 1 }, status: 'reserved', reserved_for: 'Ayesha' });
+  page = await openApp(browser, app);
+  await openDetail(a.id);
+  await page.evaluate(() => _markSizeAsSold('38', 1));
+  assert.equal((await sizes(a.id))['38'], 0);
+  assert.deepEqual(await one('SELECT status, reserved_for FROM products WHERE id = $1', [a.id]), { status: 'reserved', reserved_for: 'Ayesha' });
+  assert.equal(await page.evaluate(i => isProductSoldOut(inventory.find(p => p.id === i)), a.id), false);
+});

@@ -1891,8 +1891,11 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     </div>
 
     <!-- Sold price -->
-    <div class="field-label">Sold Price USD</div>
-    <input type="number" id="exhSalePriceInput" class="field-input" placeholder="e.g. 95" min="0" step="1" style="margin-bottom:14px">
+    <div class="field-label" id="t-exhPriceEach">Sold price for each piece (USD)</div>
+    <input type="number" id="exhSalePriceInput" class="field-input" placeholder="e.g. 95" min="0" step="1" oninput="_paintExhSaleQty()">
+    <div id="exhSaleTotal" style="display:none;font-size:15px;font-weight:600;margin-top:8px"></div>
+    <div id="exhSaleWhy" style="display:none;font-size:12px;color:var(--muted);margin-top:6px"></div>
+    <div style="height:14px"></div>
 
     <!-- Payment method -->
     <div class="field-label">Payment <span style="font-weight:400;color:var(--muted)">(skip = Unaccounted)</span></div>
@@ -2383,6 +2386,8 @@ const T = {
     updateStatus: 'Update Status', generateContent: 'Generate Content',
     addCustomer: 'Add Customer', newExhibition: 'New Exhibition',
     exhItems: 'Items at This Exhibition',
+    exhPriceEach: 'Sold price for each piece (USD)',
+    exhOnSale: 'On sale in {sale}: {percent} off the regular {price}', exhASale: 'a sale',
     selectToBring: 'Select items to bring',
     navHome: 'Home', navAdd: 'Add', navStock: 'Stock',
     navPeople: 'People', navShow: 'Show',
@@ -2420,6 +2425,8 @@ const T = {
     updateStatus: 'حالت تبدیل کریں', generateContent: 'مواد بنائیں',
     addCustomer: 'گاہک شامل کریں', newExhibition: 'نئی نمائش',
     exhItems: 'اس نمائش کی چیزیں',
+    exhPriceEach: 'ہر پیس کی قیمتِ فروخت (USD)',
+    exhOnSale: 'سیل: {sale}۔ اصل قیمت {price} سے {percent} کم', exhASale: 'جاری ہے',
     selectToBring: 'ساتھ لے جانے کی چیزیں چنیں',
     navHome: 'گھر', navAdd: 'شامل', navStock: 'ذخیرہ',
     navPeople: 'لوگ', navShow: 'نمائش',
@@ -11080,6 +11087,7 @@ function applyTranslations() {
     't-saveSettings': t.saveSettings, 't-updateStatus': t.updateStatus,
     't-addCustomer': t.addCustomer,
     't-newExhibition': t.newExhibition, 't-exhItems': t.exhItems,
+    't-exhPriceEach': t.exhPriceEach,
     't-selectToBring': t.selectToBring,
     't-nav-home': t.navHome, 't-nav-add': t.navAdd, 't-nav-stock': t.navStock,
     't-nav-people': t.navPeople, 't-nav-show': t.navShow,
@@ -19495,7 +19503,7 @@ function _exhSalesHTML() {
       ${thumb}
       <div style="flex:1;min-width:0">
         <div style="font-weight:600;font-size:14px;margin-bottom:2px">${itemName}</div>
-        <div style="font-size:12px;color:var(--muted)">Size ${s.size} × ${s.quantity || 1} · <strong>$${s.sold_price_usd || 0}</strong> · ${s.payment_method || 'Unaccounted'}</div>
+        <div style="font-size:12px;color:var(--muted)">Size ${s.size} · <strong><bdi dir="ltr">${_exhSaleAmount(s.sold_price_usd, s.quantity)}</bdi></strong> · ${s.payment_method || 'Unaccounted'}</div>
         <div style="font-size:11px;color:var(--muted);margin-top:2px">${timeStr}</div>
       </div>
       <button onclick="voidExhSale('${s.id}')" style="padding:6px 10px;background:#fff;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--muted);cursor:pointer;touch-action:manipulation;flex-shrink:0;align-self:center">Void</button>
@@ -19943,8 +19951,7 @@ async function openLogExhSale(itemId) {
   _exhSaleQty = 1;
   _exhSelectedPayment = '';
   document.getElementById('logExhSaleTitle').textContent = 'Log Sale — ' + item.name;
-  document.getElementById('exhSaleQtyDisplay').textContent = '1';
-  document.getElementById('exhSalePriceInput').value = item.price_usd || '';
+  _suggestExhPrice(item.price_usd);
   document.getElementById('exhSaleNotesInput').value = '';
   // Reset payment buttons
   document.querySelectorAll('.exh-pay-btn').forEach(b => {
@@ -20027,10 +20034,25 @@ async function openLogExhSaleProduct(productId, btnEl) {
   if (btn) { btn.disabled = true; btn.innerHTML = 'Checking…'; }
 
   // Re-read the product so the size buttons reflect current stock, not a stale card.
-  let product = null;
+  let product = null, pricing = null;
   try {
-    const rows = await db('select', 'products', { filter: { id: productId }, columns: 'id,sku,name,status,sold_at,price,size_inventory' });
-    product = Array.isArray(rows) ? rows[0] : null;
+    const ofProduct = { product_id: productId };
+    const [rows, ...rules] = await Promise.all(dbTogether(() => [
+      db('select', 'products', { filter: { id: productId }, columns: EXH_PRODUCT_COLS + ',is_archived,collection_name,collection_names' }),
+      ...[
+        db('select', 'sales', { columns: SALE_COLS }),
+        db('select', 'sale_collections', { columns: SALE_COLL_COLS }),
+        db('select', 'sale_products', { filter: ofProduct, columns: SALE_PROD_COLS }),
+        db('select', 'collections', { columns: COLLECTION_COLS }),
+        db('select', 'product_collections', { filter: ofProduct, columns: PRODUCT_COLLECTION_COLS }),
+      ].map(read => read.catch(() => null)),
+    ]));
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (row) {
+      if (rules.every(Array.isArray)) pricing = _pricingFromRows(row, rules);
+      const { is_archived, collection_name, collection_names, ...stock } = row;
+      product = stock;
+    }
   } catch (e) {
     console.warn('[EXH PRODUCT SALE] inventory check failed', e);
   } finally {
@@ -20050,8 +20072,8 @@ async function openLogExhSaleProduct(productId, btnEl) {
   _exhSelectedPayment = '';
 
   document.getElementById('logExhSaleTitle').textContent = 'Log Sale — ' + product.name;
-  document.getElementById('exhSaleQtyDisplay').textContent = '1';
-  document.getElementById('exhSalePriceInput').value = product.price || '';
+  if (!pricing) pricing = productPricing(product);
+  _suggestExhPrice(pricing.isOnSale ? pricing.salePrice : product.price, pricing);
   document.getElementById('exhSaleNotesInput').value = '';
   document.querySelectorAll('.exh-pay-btn').forEach(b => {
     b.style.background = '#fff'; b.style.borderColor = 'var(--border)'; b.style.fontWeight = '400';
@@ -20071,6 +20093,42 @@ async function openLogExhSaleProduct(productId, btnEl) {
     if (available.length === 1) selectExhSaleSize(available[0]);
   }
   openSheet('logExhSaleSheet');
+}
+
+// productPricing() on rows read a moment ago, since a sale may have been changed on another
+// device. The lists in memory are put back: a sale may be in the middle of being saved.
+function _pricingFromRows(product, rules) {
+  const kept = [sales, saleCollections, saleProducts, collections, productCollections, collectionsLoaded];
+  [sales, saleCollections, saleProducts, collections, productCollections, collectionsLoaded] = [...rules, true];
+  try { return productPricing(product); }
+  finally { [sales, saleCollections, saleProducts, collections, productCollections, collectionsLoaded] = kept; }
+}
+
+// The price the sheet opens with. She can type any other.
+function _suggestExhPrice(price, pricing) {
+  document.getElementById('exhSalePriceInput').value = price || '';
+  const why = document.getElementById('exhSaleWhy'), t = T[lang], onSale = !!pricing?.isOnSale;
+  why.style.display = onSale ? 'block' : 'none';
+  why.innerHTML = '';
+  if (onSale) {
+    const parts = { sale: pricing.saleCampaignName || t.exhASale, percent: pricing.discountPercent + '%', price: '$' + pricing.regularPrice };
+    why.innerHTML = t.exhOnSale.replace(/{(\w+)}/g, (_, k) => `<bdi>${_esc(parts[k])}</bdi>`);
+  }
+  _paintExhSaleQty();
+}
+
+// sold_price_usd is the price of one piece. Every total multiplies it by the quantity.
+function _exhSaleAmount(price, qty) {
+  const each = Number(price) || 0;
+  return qty > 1 ? `${qty} × $${each} = $${Math.round(each * qty * 100) / 100}` : `$${each}`;
+}
+
+function _paintExhSaleQty() {
+  document.getElementById('exhSaleQtyDisplay').textContent = _exhSaleQty;
+  const price = parseFloat(document.getElementById('exhSalePriceInput').value);
+  const total = document.getElementById('exhSaleTotal');
+  total.style.display = _exhSaleQty > 1 && price > 0 ? 'block' : 'none';
+  total.innerHTML = `<bdi dir="ltr">${_exhSaleAmount(price, _exhSaleQty)}</bdi>`;
 }
 
 // Remaining stock for the currently selected size, whichever mode we are in.
@@ -20094,13 +20152,13 @@ function selectExhSaleSize(size) {
   // Clamp qty to remaining for this size
   const maxQty = _exhSaleStockFor(size) || 1;
   _exhSaleQty = Math.min(_exhSaleQty, maxQty);
-  document.getElementById('exhSaleQtyDisplay').textContent = _exhSaleQty;
+  _paintExhSaleQty();
 }
 
 function _exhSaleQtyChange(delta) {
   const maxQty = _exhSaleSize ? (_exhSaleStockFor(_exhSaleSize) || 99) : 99;
   _exhSaleQty = Math.max(1, Math.min(maxQty, _exhSaleQty + delta));
-  document.getElementById('exhSaleQtyDisplay').textContent = _exhSaleQty;
+  _paintExhSaleQty();
 }
 
 function selectExhPayment(method) {
@@ -20278,7 +20336,7 @@ function openExhPhotoLightbox(idx, source) {
     const item = exhItems.find(i => i.id === sale.item_id);
     const soldProduct = (!item && sale.product_id) ? inventory.find(p => p.id === sale.product_id) : null;
     photo = item ? _getExhItemPhoto(item) : soldProduct ? largeImageSrc(getPrimaryProductImage(soldProduct)) : null;
-    caption = `${item?.name || soldProduct?.name || 'Unknown'} · Size ${sale.size} × ${sale.quantity || 1} · $${sale.sold_price_usd || 0}`;
+    caption = `${item?.name || soldProduct?.name || 'Unknown'} · Size ${sale.size} · ${_exhSaleAmount(sale.sold_price_usd, sale.quantity)}`;
   }
   if (!photo) return;
   const lb = document.getElementById('exhPhotoLightbox');
