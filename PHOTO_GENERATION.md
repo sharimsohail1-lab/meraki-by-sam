@@ -10,6 +10,7 @@ Read this guide alongside the shoot's saved feedback and original photos before 
 - Covering the chest never means closing the neckline. If the source photo shows a narrow open slit, keep it open, with skin or the underlayer visible in it as in the source. Don't fill it with the garment's black (or any garment color) and don't bridge it with trim.
 - Compare the neckline of the **front** with the source at full size before sending it: opening, trim, and the size and position of beads and drops. Every later photo and video copies the front, so a neckline mistake there spreads through the whole set.
 - For a neckline or embroidery close-up, use a tight crop of the original as the edit base, and leave the generated front out of the inputs. If the first repair still redraws the stitching, stop generating and offer the exact crop of the original as the photo. If that crop is under about 700 px wide it will look soft at 1080 × 1920, so ask for a closer source photo as well.
+- A neckline close-up shows the whole embroidery, not part of it. Before generating, find the highest and lowest points of the neckline and chest work in the source photo. Frame wide enough to include all of it with a margin of plain fabric, and keep hair and dupatta off it.
 
 ## Posing, expression, camera and shoes
 
@@ -17,7 +18,9 @@ Read this guide alongside the shoot's saved feedback and original photos before 
 
 - Give the model a simple action to settle into, such as shifting her weight, taking a small step, or turning gently. Keep knees soft, shoulders relaxed and hands naturally asymmetrical. Hold the garment's true silhouette and keep hands and hair clear of the details being sold. [The Diversity Agency posing guide](https://www.thediversity.agency/booked/modelling-advice/502-model-poses-and-your-first-photoshoot-a-beginners-guide)
 - Vary eye line and expression while keeping the approved identity. Use a warm smile with soft eyes for one view, a quiet off-camera look for another, and a relaxed neutral expression where it suits the composition. Inspect the set for repeated stares, the same smile, or visibly stiff hands and shoulders. [Neil Kirk fashion photography retrospective](https://www.digitalcameraworld.com/photography/books/the-vogue-photographer-who-never-let-his-models-stand-still-neil-kirk-spent-decades-capturing-supermodels-mid-stride-mid-leap-and-mid-laugh)
-- Plan the requested views together. For the standard set, start with a complete front hero, move laterally and closer for the three-quarter side, use a tight neckline crop and a wider true-back view, then shoot the lower half slightly lower and the sleeve close from an oblique angle. If the shoot calls for a full-body side view, move back enough to show the whole head and both shoes. Keep the approved location and lighting, and change which part of the room is visible as the camera moves. Change at least two of pose, eye line, camera distance, and camera angle between adjacent frames.
+- The other photos tend to copy the front's head angle and gaze. Write down which way she looks in the front, then give each other photo its own direction: the opposite side, into the camera, down at her hand, or face out of frame. No more than two photos in a set may look the same way. A copied gaze counts as a failed candidate.
+- Plan the requested views together. For the standard set, start with a complete front hero, move laterally and closer for the three-quarter side, use a neckline close-up that holds the whole embroidery and a wider true-back view, then shoot the lower half slightly lower and the sleeve close from an oblique angle. If the shoot calls for a full-body side view, move back enough to show the whole head and both shoes. Keep the approved location and lighting, and change which part of the room is visible as the camera moves. Change at least two of pose, eye line, camera distance, and camera angle between adjacent frames.
+- A location is a whole place, not one spot. When it has a main feature such as a staircase, use it for some photos and the area around it for others: the floor in front, an archway, a landing, beside a lamp. Don't put her on the same steps twice.
 - Style footwear for the outfit. Choose a quiet color and a refined shape that supports the garment. For embroidered shalwar kameez, try tonal or champagne khussa flats unless Mama has chosen footwear for this outfit. Her choice always wins over this default, and her newest footwear note wins over an earlier one. Exclude flip-flops and house slippers even if they appear in the source photos. Check the full pair at normal size for matching design, believable fit and clean silhouettes. Keep the approved pair across the shoot. [Dawn’s guide to khussas](https://images.dawn.com/news/1182857)
 
 ## Review before returning a photo
@@ -25,6 +28,7 @@ Read this guide alongside the shoot's saved feedback and original photos before 
 1. Check the requested view against the actual image. Compare the framing with the approved front and nearby shots. When the brief calls for another angle, check that the camera position and visible background are different. A new pose or prop alone can still leave the camera view unchanged.
 2. Inspect the model at full size. Trace each visible arm from shoulder to elbow to wrist, including where it overlaps the body, furniture, or a prop. Check that the hand connects naturally, the visible fingers are plausible, and a hand holding a book has credible contact with it.
 3. Compare the garment details in view with the source photos and confirmed notes. Apply each note to the part it describes. A plain back panel can still have embroidered sleeves. In a neckline detail, keep hair, hands, and accessories clear of the actual trim, opening, and surrounding embroidery.
+   Measure openings and lengths as a share of the garment (for example, the slit against the line from the neckline to the hem) in both the source and the candidate. Don't judge them by eye or trust a spoken estimate alone.
 4. If a candidate misses a requested view, repeats a composition the owner asked to vary, or has a visible anatomy or garment defect, make one targeted repair and check again. If the issue remains, report it before importing the photo for review.
 
 ## Corrections
@@ -91,6 +95,12 @@ just one of them.
 
 - Mama asked for gold heels for this outfit. A later automatic note suggested champagne khussa flats, and both reached the generator. When notes conflict, follow the newest note from Mama, and never let the default footwear above override her choice.
 - A note about a pose detail (a hand resting on the console) was applied to two shots without saying which. Apply a note only to the shot it was written for, unless it says otherwise.
+
+### Royal Navy Velvet · lessons
+
+- The center slit was described as 10–12 inches. On the hanger photo it runs about 38% of the line from the V to the hem, roughly 14 inches. The first front showed about 17%, roughly 6–7 inches. Give the generator the share of the garment as well as the inches.
+- Sharim asked for a mix of staircase and floor photos, the entire embroidery in the neckline close-up, and a different gaze from the front in the others.
+- Mama's own generated pictures softened the crystals and paled the turquoise leaves. The hanger photo is the garment reference. Hers are for styling only.
 
 ### Black and Gold Embroidered Suit · lessons
 
