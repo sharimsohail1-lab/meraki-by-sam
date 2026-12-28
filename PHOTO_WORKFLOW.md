@@ -24,9 +24,9 @@ That one message is the only one Sharim needs to send. After it, everything runs
 - Her replies are picked up automatically.
 
 - When every photo is approved, the Stock draft, the local folder, both videos and the ready-to-send
-  email folder are done automatically, and Mama is asked for the price.
+  email folder are done automatically, and Mama is asked for the price, which goes into Stock when she answers.
 
-Sharim only steps in to send the email, set the price Mama gives and publish. Save to Stock assigns the SKU automatically (the app's `MRK-FS-<yy>-NNN` numbering).
+Sharim only steps in to send the email and publish. Save to Stock assigns the SKU automatically (the app's `MRK-FS-<yy>-NNN` numbering).
 
 No new chats are created after that. Each later step posts in a chat that already exists:
 
@@ -50,8 +50,8 @@ or the continuation is recorded and handed off.
 | 7 | Finalize: Stock draft + `~/Meraki/images/<Outfit>/` | "Mama replied" task |
 | 8 | Two videos in Gemini → Mama (no choice asked) | "Mama replied" task, with `scripts/gemini-video.mjs` |
 | 9 | Email folder for Saima: final photos and distinct videos | "Mama replied" task prepares it, Sharim sends it |
-| 10 | Ask Mama the price and pass her answer to Sharim | "Mama replied" task, or the chat that made the videos |
-| 11 | Set the price, publish | Sharim |
+| 10 | Ask Mama the price and save her answer in Stock | "Mama replied" task, or the chat that made the videos |
+| 11 | Publish | Sharim |
 | 12 | Finish: delete everything except the garment photos, finished photos and videos | "Mama replied" task, after the email is sent and the price is set |
 
 ## Who does what
@@ -59,7 +59,7 @@ or the continuation is recorded and handed off.
 | Who | Role |
 |---|---|
 | **Mama** (WhatsApp contact "Mama US") | Sends the garment photos, chooses the background and mood, and reviews every photo. **Her explicit approval counts as owner approval** of that exact version. |
-| **Sharim** | Starts one chat per new outfit. Sets the price and publishes. Can step in at any point in the "Mama replied" chat (see "Sharim steps in"). His decision is final. |
+| **Sharim** | Starts one chat per new outfit. Publishes. Can step in at any point in the "Mama replied" chat (see "Sharim steps in"). His decision is final. |
 | **Outfit T3 chat** (any provider) | Steps 1–2. It cannot generate images. |
 | **Reply watcher** (`meraki-whatsapp-watch` user service) | Local and free. While something is waiting on Mama, it checks her chat **every 2 minutes for the first 20 minutes** after our last message, then **every 5 minutes until 8 hours** after that message. It wakes the "Mama replied" task when she writes. If she hasn't replied after 8 hours, it stops checking that outfit and the "no reply from Mama" task tells Sharim in his chat. Each new message restarts both windows. To restart the 8-hour cutoff by hand, run `node scripts/whatsapp-review.mjs resume <id>`. It never sends anything. |
 | **T3 task "Meraki Photo Studio — Mama replied"** | Woken by the watcher, and by Sharim typing in its chat. Reads her new messages and applies steps 3–10. Runs on Claude Opus 5.6, medium effort, never on Codex (see "Models and usage"). |
@@ -81,7 +81,7 @@ or the continuation is recorded and handed off.
 - Never write other WhatsApp automation. Never use another browser or profile to message anyone. Never search or open any other chat, group or tab, and never forward anything.
 - Silence, emoji-only replies, or messages about other topics are **not** approval.
 - Approve only the newest version of a shot (`approve` refuses older ones).
-- Never publish, set prices, or send anything outside Mama's chat. Stock saves are unpublished drafts.
+- Never publish, or send anything outside Mama's chat. Stock saves are unpublished drafts. The only price to save is the one Mama or Sharim gave (step 10): never estimate one.
 - Don't use Gemini for photos. Its weekly limits are for video.
 - **Once every photo is approved, never ask Mama to approve again.** Videos and the email follow on their own.
 - **Never ask Mama to choose between videos.** Every finished video is kept, sent and emailed.
@@ -319,7 +319,11 @@ This catches late feedback before five more photos are made.
    photo. Add it to `versions.json` with its Stock image ID. `finalize-local` keeps the entry on later runs.
 4. `node scripts/whatsapp-review.mjs close <shoot>`. The watcher stops checking for this outfit. Do this even
    when another chat finished the shoot, or the watcher keeps waiting on Mama.
-5. Tell Sharim the draft `<SKU>` (printed by `save-stock`) is ready and needs a price, then publish.
+5. **Fabric.** If Mama or Sharim said what the outfit is made of, at intake or later, save it:
+   `node $ENV scripts/photoshoot-assist.mjs set-details <shoot> --fabric "Velvet"`. Separate several with commas. It fills
+   Fabric in the App's Garment Details. Save only what you were told. Never guess the fabric from a photo, and
+   don't ask Mama just for this.
+   Then tell Sharim the draft `<SKU>` (printed by `save-stock`) is ready.
 6. Go straight on to step 8. Don't ask Mama anything.
 
 **If Sharim doesn't want an approved photo shown** (for example a plain back customers may not like), run
@@ -345,7 +349,14 @@ Sharim. Carry any video direction recorded for this shoot into its brief.
 | `editorial-cuts` | `02-side`, `03-neckline`, `04-back` | Three clean cuts between those compositions |
 | `editorial-cuts-no-back` | `02-side`, `03-neckline`, `05-bottom` | Three clean cuts, never showing the back |
 | `continuous-take` | `01-front`, `05-bottom`, `06-sleeves` | One uninterrupted shot from the front pose, down to the hem and back up |
-| `continuous-floor` | `02-side`, `05-bottom`, `01-front` | Only when Sharim asks. One uninterrupted shot: she turns to the camera and walks slowly across the floor. The side photo must be full-length on a level floor |
+| `continuous-floor` | `02-side`, `05-bottom`, `01-front` | An extra, for some locations only (see below). One uninterrupted shot: she turns to the camera and walks slowly across the floor |
+
+**When `continuous-floor` applies.** It exists for locations with two different levels or areas, such as a grand
+staircase with a hall below it. There `continuous-take` happens on the stairs, because it starts from the front
+photo, so this adds the same outfit moving on the floor. In an ordinary one-level location (studio, room, garden,
+courtyard), `continuous-take` is already on the floor and this would only repeat it: don't make it or offer it. Even with
+stairs it isn't one of the two default videos. Make it only when Sharim asks. `02-side` must be a full-length photo taken on the
+floor, not on the stairs, because the video starts from it.
 
 **A back that must not be shown.** Without `04-back.jpg`, every prompt forbids showing her from behind. If
 `videos/back-reference.jpg` exists, Gemini also gets it as a private fourth photo so it doesn't invent a design.
@@ -448,13 +459,16 @@ Always do this before a shoot is finished. Sharim's rule, Dec 28.
    > امی، <Outfit> کی تصویریں اور ویڈیوز مکمل ہو گئی ہیں۔ اس سوٹ کی قیمت کتنے ڈالر رکھنی ہے؟
 
    Skip it only if Sharim has already given the price or set it in Stock.
-2. When she answers, `ack` it, `close <shoot>`, and tell Sharim the price, the outfit and its SKU. If the amount or
-   currency is unclear, `ask` her once. Her answer is about the price only: don't repeat steps 7–9.
-3. **Sharim sets the price and publishes.** Never set it yourself unless he asks for that exact price.
+2. When she answers, save it: `node $ENV scripts/photoshoot-assist.mjs set-details <shoot> --price <dollars>`. Whole US
+   dollars only. It refuses once the item is on the website.
+   - If the amount or currency is unclear (a range, rupees, "same as last time"), `ask` her once. Never pick a number.
+   - If Sharim gave a different price, his is final.
+3. `ack` her message, `close <shoot>`, and tell Sharim the outfit, SKU and the price saved. Her answer is about the price
+   only: don't repeat steps 7–9.
 
-## 11. Price and publish (Sharim)
+## 11. Publish (Sharim)
 
-Sharim sets Mama's price on the Stock draft and publishes it.
+Sharim checks the Stock draft and publishes it. Never publish it for him.
 
 ## 12. Finish: keep only what Sharim wants
 
@@ -475,7 +489,7 @@ Do the final check below before running it.
 - [ ] The Stock draft has the front as hero, and every image loads.
 - [ ] Every distinct video is in `videos/`, plays, and is listed in `videos.json`.
 - [ ] The outfit is closed in WhatsApp review (`waiting` no longer lists it).
-- [ ] Mama was asked the price, and Sharim has set it in Stock.
+- [ ] Mama's price is in Stock, and so is the fabric if anyone told us.
 - [ ] Sharim has been told what is still open: publish, anything skipped.
 
 **Stock holds photos only.** There is no place for product videos in the App or the shared database yet, so

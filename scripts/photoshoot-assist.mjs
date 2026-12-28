@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { assistedStep, LOOK_OPTIONS } from '../lib/photoshoot-core.mjs';
 import { imageSet } from '../lib/photoshoot-images.mjs';
 import { createStore, postHook, shotOf, UUID } from './shoot-store.mjs';
-import { acceptedVersions, assertFinished, checkStock, findProduct, saveStock } from './shoot-stock.mjs';
+import { acceptedVersions, assertFinished, checkStock, findProduct, saveStock, setDetails } from './shoot-stock.mjs';
 
 const IMAGES = () => process.env.MERAKI_IMAGES_DIR || path.join(os.homedir(), 'Meraki/images');
 const exists = file => access(file).then(() => true, () => false);
@@ -254,7 +254,7 @@ export async function finishShoot(id, store, api, { dryRun = false, noVideos = f
 
   // Owner rule: Mama is asked for the price before a shoot is over, and finishing deletes her answer.
   const { data:[product] } = await api('/api/db', { table:'products', action:'select', columns:'id,price', filter:JSON.stringify({ id:job.product_id }) });
-  if (!(product?.price > 0) && !noPrice) throw new Error('This outfit has no price in Stock yet. Ask Mama with whatsapp-review.mjs ask-price, and Sharim sets it. If Sharim says to finish without one, add --no-price. Nothing was deleted.');
+  if (!(product?.price > 0) && !noPrice) throw new Error('This outfit has no price in Stock yet. Ask Mama with whatsapp-review.mjs ask-price, then save her answer with set-details. If Sharim says to finish without one, add --no-price. Nothing was deleted.');
 
   const remove = [];
   const add = async file => { if (await exists(file)) remove.push(file); };
@@ -294,6 +294,7 @@ add-references <shoot> <photo> ...: add garment photos, for example a back view 
 retry <shoot>: ask the generator again
 cancel <shoot>: stop a shoot. Its files stay until deleted by hand
 save-stock <shoot>: save the approved photos to Stock as a draft and check them
+set-details <shoot> [--price <dollars>] [--fabric "Velvet, Chiffon"]: save Mama's price and the fabric you were told to the unpublished Stock draft
 finalize-local <shoot>: put the approved photos in ~/Meraki/images/<Outfit>/
 finish <shoot> [--dry-run] [--no-videos] [--no-price]: the shoot is over. Keeps the garment photos, finished photos and videos, and deletes the rest for good
 watch: retry or report a stuck photo (run by the local timer)
@@ -323,6 +324,7 @@ async function main() {
   if (shoot && command === 'retry') { const { job, generator } = await store.retry(id); return print({ id, revision:job.revision, generator }); }
   if (shoot && command === 'cancel') { await store.cancel(id); return print({ id, cancelled:true }); }
   if (shoot && command === 'save-stock') return print(await saveStock(id, store, createAppClient()));
+  if (shoot && command === 'set-details') return print(await setDetails(id, store, createAppClient(), { price:flag('price'), fabric:flag('fabric') }));
   if (shoot && command === 'finalize-local') return print(await finalizeLocal(id, store));
   if (shoot && command === 'finish') return print(await finishShoot(id, store, createAppClient(), { dryRun:args.includes('--dry-run'), noVideos:args.includes('--no-videos'), noPrice:args.includes('--no-price') }));
   throw new Error('Unknown command. Use --help.');

@@ -25,6 +25,8 @@ export const STYLES = {
     caption:'cuts between the side view, the neckline and the lower half' },
   'continuous-take': { refs:['01-front.jpg', '05-bottom.jpg', '06-sleeves.jpg'],
     caption:'one continuous shot, moving from the full outfit down to the hem and back up' },
+  // Only for a location with stairs or a second level, and only when Sharim asks. In a one-level room
+  // continuous-take is already on the floor. See PHOTO_WORKFLOW.md step 8.
   'continuous-floor': { refs:['02-side.jpg', '05-bottom.jpg', '01-front.jpg'],
     caption:'one continuous shot, walking slowly across the floor' },
 };

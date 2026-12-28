@@ -97,7 +97,40 @@ export async function saveStock(id, store, api) {
   const check = await checkStock(await store.get(id), api);
   return { id, productId:product.id, sku:product.sku, ...check, note:job.existing_product
     ? `Added to ${product.sku}, hidden from the website. The owner chooses which to show.`
-    : `Unpublished draft ${product.sku}. The SKU is assigned automatically. The owner sets the price before publishing.` };
+    : `Unpublished draft ${product.sku}. The SKU is assigned automatically. Next: set-details for the fabric if you were told it, and for the price once Mama answers.` };
+}
+
+// The price Mama gave and the fabric we were told. Written the way the App's Garment Details screen writes
+// it: garment_details is the record, and the fabric column is its copy for the website.
+const LEGACY_DETAILS = ['fabric', 'pieces', 'color', 'made', 'care'];
+export async function setDetails(id, store, api, { price, fabric } = {}) {
+  const job = await store.get(id);
+  if (!job.product_id) throw new Error('This shoot is not in Stock yet. Run save-stock first.');
+  if (price === undefined && fabric === undefined) throw new Error('Give --price, --fabric or both.');
+  const columns = `id,sku,price,website_status,garment_details,${LEGACY_DETAILS.join(',')}`;
+  const read = async () => (await select(api, 'products', columns, { id:job.product_id }))[0];
+  const before = await read();
+  if (!before) throw new Error('The Stock item for this shoot is missing.');
+  if (before.website_status === 'published') throw new Error(`${before.sku} is already on the website, so its price and details are Sharim's to change. Nothing was saved.`);
+  const data = {};
+  if (price !== undefined) {
+    if (!/^[1-9]\d{0,3}$/.test(price)) throw new Error('Give the price as whole US dollars, for example 135. Nothing was saved.');
+    data.price = Number(price);
+  }
+  if (fabric !== undefined) {
+    const values = [...new Map(fabric.split(',').map(v => v.trim()).filter(Boolean).map(v => [v.toLowerCase(), v[0].toUpperCase() + v.slice(1)])).values()];
+    if (!values.length) throw new Error('Give at least one fabric. Nothing was saved.');
+    // An item from before structured details keeps them only in the old columns.
+    const details = Object.keys(before.garment_details || {}).length ? { ...before.garment_details }
+      : Object.fromEntries(LEGACY_DETAILS.filter(k => before[k]).map(k => [k, { values:[before[k]], show:true }]));
+    const show = details.fabric?.show !== false;
+    details.fabric = { values, show };
+    Object.assign(data, { garment_details:details, fabric:show ? values.join(', ') : '' });
+  }
+  await update(api, 'products', before.id, data);
+  const after = await read();
+  if ((data.price && after.price !== data.price) || (data.garment_details && after.garment_details?.fabric?.values?.join() !== data.garment_details.fabric.values.join())) throw new Error('Stock does not show the change after saving. Check the item in the App.');
+  return { sku:after.sku, price:after.price, was:before.price, fabric:after.garment_details?.fabric?.values || [], website_status:after.website_status };
 }
 
 // Reads Stock back: every approved photo is there and loads.

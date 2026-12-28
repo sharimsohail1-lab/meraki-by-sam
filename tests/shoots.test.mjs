@@ -14,7 +14,7 @@ process.env.MERAKI_ASSIST_OUTPUT = path.join(tmp, 'work');
 process.env.MERAKI_IMAGES_DIR = path.join(tmp, 'Meraki/images');
 process.env.MERAKI_GENERATE_HOOK = path.join(tmp, 'no-webhook');
 const { createStore } = await import('../scripts/shoot-store.mjs');
-const { saveStock, findProduct } = await import('../scripts/shoot-stock.mjs');
+const { saveStock, findProduct, setDetails } = await import('../scripts/shoot-stock.mjs');
 const { addFeedback, approveVersion, checkStuck, createShoot, finalizeLocal, finishShoot, prepareStep, returnImage, status, STUCK_RETRY_AFTER } = await import('../scripts/photoshoot-assist.mjs');
 const { intakeId } = await import('../scripts/whatsapp-review.mjs');
 const { assistedStep } = await import('../lib/photoshoot-core.mjs');
@@ -154,7 +154,16 @@ test('a whole shoot: create, redo, approve, Stock draft, folder, finish', async 
   app.uploads.set(missing, size);
   await assert.rejects(() => finishShoot(id, store, app.api), /no price in Stock/);
   assert.ok(await there(store.dir(id)));
-  await app.db.pg.exec(`UPDATE products SET price = 120 WHERE id = '${id}'`);
+  // Mama's price and the fabric go to Stock, and other details stay.
+  await app.db.pg.exec(`UPDATE products SET care = 'Dry clean only' WHERE id = '${id}'`);
+  for (const price of ['0', '-5', '12.50', '$120', 'abc']) await assert.rejects(() => setDetails(id, store, app.api, { price }), /whole US dollars/);
+  assert.deepEqual(await setDetails(id, store, app.api, { fabric:'velvet, Chiffon, Velvet' }), { sku:saved.sku, price:0, was:0, fabric:['Velvet', 'Chiffon'], website_status:'draft' });
+  assert.equal((await setDetails(id, store, app.api, { price:'120' })).price, 120);
+  const [detailed] = (await app.db.pg.query(`SELECT * FROM products WHERE id='${id}'`)).rows;
+  assert.deepEqual([detailed.fabric, detailed.garment_details], ['Velvet, Chiffon', { care:{ values:['Dry clean only'], show:true }, fabric:{ values:['Velvet', 'Chiffon'], show:true } }]);
+  await app.db.pg.exec(`UPDATE products SET website_status = 'published' WHERE id = '${id}'`);
+  await assert.rejects(() => setDetails(id, store, app.api, { price:'90' }), /already on the website/);
+  await app.db.pg.exec(`UPDATE products SET website_status = 'draft' WHERE id = '${id}'`);
   await put('videos/back-reference.jpg', 'private');
   const done = await finishShoot(id, store, app.api);
   assert.deepEqual(done.keptButUnrecognised, ['email-to-mama']);
