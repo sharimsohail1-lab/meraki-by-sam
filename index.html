@@ -988,7 +988,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 </div>
 
 <!-- MODEL TEMPLATE LIBRARY SHEET -->
-<div class="sheet-overlay" id="modelTemplateSheet" onclick="closeSheetOutside(event,'modelTemplateSheet')">
+<div class="sheet-overlay" id="modelTemplateSheet" style="z-index:400" onclick="closeSheetOutside(event,'modelTemplateSheet')">
   <div class="sheet" style="height:85vh">
     <div class="sheet-head">
       <div class="sheet-title">Model Templates</div>
@@ -11671,25 +11671,9 @@ async function generateModelPhoto(targetImgId = 'modelPhotoImg', outputDivId = '
     // Open the picker immediately with a loading state so the user sees feedback
     // right away, before the network call for templates completes.
     _openFashnPickerLoading(targetImgId, outputDivId, btnId);
-    let loadErr = null;
-    try {
-      await loadModelTemplates();
-    } catch(e) {
-      loadErr = e;
-    }
-    if (loadErr || !modelTemplates.some(r => r.image)) {
-      // Close loading sheet, restore button, show error
-      const _grid = document.getElementById('fashnPickerGrid');
-      if (_grid) _grid.innerHTML = '';
-      closeSheet('fashnPickerSheet');
-      const _fbtn = document.getElementById(btnId);
-      if (_fbtn) {
-        const _fhtml = btnId === 'detailModelBtn'
-          ? '<i class="ti ti-user"></i> Generate AI Model Photo'
-          : '<i class="ti ti-user"></i> <span id="t-genModel">' + (T[lang]?.genModel || 'Generate AI Model Photo') + '</span>';
-        setLoading(btnId, false, _fhtml);
-      }
-      showToast(loadErr ? 'Could not load models — try again' : 'There are no model photos yet.' + (SHOW_PHOTO_SETUP ? ' Add one in Settings → Manage Model Templates.' : ''));
+    if (!await loadModelTemplates() && !modelTemplates.some(r => r.image)) {
+      _cancelFashnPicker();
+      showToast('Could not load the model photos. Try again.');
       return;
     }
     // Templates loaded — replace loading state with actual grid
@@ -12353,8 +12337,9 @@ async function init() {
   }
   applyTranslations();
   if (!SHOW_PHOTO_SETUP) document.querySelectorAll('.photo-setup').forEach(el => el.remove());
-  // Old versions kept an API key on the phone. Nothing reads it any more.
+  // Old versions kept API keys on the phone. Nothing reads them any more.
   localStorage.removeItem('meraki_claude_key');
+  localStorage.removeItem('meraki_ideogram_key');
 
   // The unlock flag alone is not enough: a device remembered before the
   // credential was stored, or one where the credential write failed, would boot
@@ -19962,13 +19947,16 @@ async function openModelTemplateSheet() {
 const MODEL_TEMPLATE_LIST_COLS = 'id,def_id,name,category,group_name,subtype,pose_notes,source_provider,is_default,status,image,created_at';
 
 async function loadModelTemplates() {
+  let loaded = true;
   try {
     const rows = await db('select', 'model_templates', { columns: MODEL_TEMPLATE_LIST_COLS }) || [];
     modelTemplates = rows;
   } catch(e) {
+    loaded = false;
     console.warn('[templates] DB not ready:', e.message);
   }
   renderModelTemplates();
+  return loaded;
 }
 
 // ── Auto-rotate: no-repeat pool of approved CFS templates ────────────────────
@@ -20012,6 +20000,9 @@ function renderModelTemplates() {
   const approvedCount = cfsDefs.filter(d => modelTemplates.find(r => r.def_id === d.defId && r.status === 'approved' && r.image)).length;
   const generatedCount = cfsDefs.filter(d => modelTemplates.find(r => r.def_id === d.defId && r.image)).length;
 
+  // FASHN puts clothes on a model photo that already exists, so it cannot make one.
+  const canGenerate = activeImageGenProvider !== 'fashn';
+
   const renderDef = (def) => {
     const row = modelTemplates.find(r => r.def_id === def.defId);
     const img = row?.image || null;
@@ -20022,7 +20013,7 @@ function renderModelTemplates() {
     const statusBadge = status ? _statusBadge(status) : '';
     const approveBtn = (row && status !== 'approved') ? `<button class="line-btn" onclick="setTemplateStatus('${row.id}','${def.defId}','approved')">Approve</button>` : '';
     const rejectBtn = (row && status !== 'rejected') ? `<button class="line-btn" onclick="setTemplateStatus('${row.id}','${def.defId}','rejected')">Reject</button>` : '';
-    const makeBtn = `<button class="line-btn" onclick="generateModelTemplate('${def.defId}')">${row ? 'Replace' : 'Generate'}</button>`;
+    const makeBtn = canGenerate ? `<button class="line-btn" onclick="generateModelTemplate('${def.defId}')">${row ? 'Replace' : 'Generate'}</button>` : '';
     const uploadBtn = `<label class="line-btn">Upload<input type="file" accept="image/*" style="display:none" onchange="uploadModelTemplate('${def.defId}',this)"></label>`;
     return `<div style="padding:12px 0;border-top:1px solid var(--border);display:flex;gap:12px;align-items:flex-start">
       ${thumb}
@@ -20039,7 +20030,7 @@ function renderModelTemplates() {
     <div class="group-title" style="margin:0">Classic Front Stand Group</div>
     <div class="meta-line"><span>${approvedCount} approved</span><span>${generatedCount} of ${cfsDefs.length} generated</span></div>
     <div class="note" style="margin:8px 0 12px">Clothing must stay plain: no embroidery, prints, dupatta, jewelry or decorative plackets.</div>
-    ${missing ? `<button class="btn btn-secondary" onclick="generateAllMissingCFS()">Generate ${missing} missing</button>` : ''}
+    ${missing && canGenerate ? `<button class="btn btn-secondary" onclick="generateAllMissingCFS()">Generate ${missing} missing</button>` : ''}
     ${cfsDefs.map(renderDef).join('')}`;
 
   const otherSection = otherDefs.length ? `
@@ -20178,20 +20169,22 @@ async function uploadModelTemplate(defId, input) {
       reader.readAsDataURL(file);
     });
   }
-  const existing = modelTemplates.find(r => r.def_id === defId);
-  if (existing) await db('delete', 'model_templates', { id: existing.id });
-  await db('insert', 'model_templates', { data: {
-    def_id: defId,
-    name: def.name,
-    group_name: def.group || 'other',
-    subtype: def.subtype || null,
-    pose_notes: def.poseNotes,
-    prompt: def.prompt,
-    image: dataUrl,
-    source_provider: 'upload',
-    status: 'approved',
-    is_default: false
-  }});
+  try {
+    const existing = modelTemplates.find(r => r.def_id === defId);
+    if (existing) await db('delete', 'model_templates', { id: existing.id });
+    await db('insert', 'model_templates', { data: {
+      def_id: defId,
+      name: def.name,
+      group_name: def.group || 'other',
+      subtype: def.subtype || null,
+      pose_notes: def.poseNotes,
+      prompt: def.prompt,
+      image: dataUrl,
+      source_provider: 'upload',
+      status: 'approved',
+      is_default: false
+    }});
+  } catch (e) { showToast('Could not save the model photo: ' + e.message, 5000); return; }
   showToast('Uploaded and approved');
   await loadModelTemplates();
 }
@@ -20251,8 +20244,10 @@ function _renderFashnPickerGrid() {
   const approved = modelTemplates.filter(r => r.image && r.status === 'approved');
   const cfsApproved = _getApprovedCFSTemplates();
 
-  if (!approved.length && !cfsApproved.length) {
-    el.innerHTML = `<div class="empty-note">No model photo is approved yet.${SHOW_PHOTO_SETUP ? ' Approve one in Settings → Manage Model Templates.' : ''}</div>`;
+  document.getElementById('fashnPickerConfirmBtn').style.display = approved.length ? '' : 'none';
+  if (!approved.length) {
+    el.innerHTML = `<div class="empty-note">A model photo is needed first.</div>
+      <button class="btn btn-primary" onclick="_addModelPhoto()">Add a model photo</button>`;
     return;
   }
 
@@ -20287,6 +20282,12 @@ function _renderFashnPickerGrid() {
   el.innerHTML = autoRow + (autoRow && templateRows ? '<div style="margin:8px 0;font-size:11px;color:var(--muted);text-align:center">— or pick a specific template —</div>' : '') + templateRows;
 }
 
+// The one way in to Model Templates while Settings does not show it.
+function _addModelPhoto() {
+  _cancelFashnPicker();
+  openModelTemplateSheet();
+}
+
 function _fashnPickerSelect(defId) {
   _fashnPickerSelected = defId;
   _renderFashnPickerGrid();
@@ -20310,7 +20311,10 @@ async function _confirmFashnPicker() {
     await loadModelTemplates();
     defIdToUse = getNextCFSTemplate();
     if (!defIdToUse) {
-      showToast('No approved Classic Front Stand templates.' + (SHOW_PHOTO_SETUP ? ' Approve some in Settings → Manage Model Templates.' : ''));
+      // The list offers what is left, or a way to add one.
+      _fashnPickerSelected = null;
+      _renderFashnPickerGrid();
+      if (modelTemplates.some(r => r.image && r.status === 'approved')) showToast('No model photo is left to rotate. Choose one from the list.');
       _fashnPickerConfirming = false;
       if (_confirmBtn) { _confirmBtn.disabled = false; _confirmBtn.innerHTML = 'Generate with Selected'; }
       return;

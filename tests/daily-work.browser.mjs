@@ -1104,9 +1104,9 @@ test('Settings has no photo setup or API key, and a model photo is still made th
   await app.sql(`DELETE FROM model_templates`);
   await app.sql(`INSERT INTO model_templates (def_id, name, image, status) VALUES ('cfs-test', 'Test', $1, 'approved')`, [picture]);
   page = await openApp(browser, app);
-  await page.evaluate(() => { localStorage.setItem('meraki_claude_key', 'old'); localStorage.setItem('imageGenProvider', 'ideogram'); });
+  await page.evaluate(() => { localStorage.setItem('meraki_claude_key', 'old'); localStorage.setItem('meraki_ideogram_key', 'old'); localStorage.setItem('imageGenProvider', 'ideogram'); });
   await page.reload(); await page.waitForFunction(() => window._appBootState?.loaded); await page.waitForLoadState('networkidle');
-  assert.deepEqual(await page.evaluate(() => [localStorage.getItem('meraki_claude_key'), localStorage.getItem('imageGenProvider'), activeImageGenProvider, productTryOnProvider]), [null, 'ideogram', 'ideogram', 'fashn']);
+  assert.deepEqual(await page.evaluate(() => [localStorage.getItem('meraki_claude_key'), localStorage.getItem('meraki_ideogram_key'), localStorage.getItem('imageGenProvider'), activeImageGenProvider, productTryOnProvider]), [null, null, 'ideogram', 'ideogram', 'fashn']);
 
   await page.locator('.settings-btn').click();
   const settings = await page.locator('#settingsModal').innerText();
@@ -1129,5 +1129,70 @@ test('Settings has no photo setup or API key, and a model photo is still made th
   await page.locator('#fashnPickerConfirmBtn').click();
   await page.waitForFunction(() => document.getElementById('detailModelImg')?.src.startsWith('data:image/'), null, { timeout: 20000 });
   assert.equal(sent.length, 1); assert.ok(sent[0].includes('model_image') && sent[0].includes('garment_image'));
+  await app.sql(`DELETE FROM model_templates`);
+});
+
+test('a piece can get a model photo on a new phone when none is approved', async () => {
+  const p = await piece('Piece A', { ideogram_prompt: 'A woman in a suit' });
+  const upload = await file(), picture = 'data:image/png;base64,' + upload.buffer.toString('base64');
+  const template = (def, status) => app.sql(`INSERT INTO model_templates (def_id, name, image, status) VALUES ($1, 'Test', $2, $3)`, [def, picture, status]);
+  await app.sql(`DELETE FROM model_templates`);
+  page = await openApp(browser, app);
+  assert.deepEqual(await page.evaluate(() => [localStorage.getItem('fashnModelPhoto'), activeImageGenProvider]), [null, 'fashn']);
+  // The photo services are answered here, so nothing is generated or paid for.
+  let sent = 0;
+  await page.route(/\/api\/(fashn|ideogram)/, async r => {
+    if (r.request().method() === 'POST') { sent++; return r.fulfill({ json: { id: 'pred_test' } }); }
+    return r.fulfill({ json: { status: 'completed', output_url: picture } });
+  });
+  await openDetail(p.id);
+  await page.evaluate(s => { selectFashnGarmentImage = () => ({ slot: 'front', src: s }); }, picture);
+  const generate = () => page.evaluate(() => { generateDetailModelPhoto(); });
+  const add = page.locator('#fashnPickerGrid').getByRole('button', { name: 'Add a model photo' }), sheet = page.locator('#modelTemplateSheet.open');
+  const open = id => page.locator(`#${id}.open`).count();
+
+  // None at all, then one that is not approved.
+  for (const status of [null, 'needs_review']) {
+    if (status) await template('cfs-01', status);
+    await generate(); await add.waitFor();
+    assert.equal(await page.locator('#fashnPickerConfirmBtn').isVisible(), false);
+    await add.click(); await sheet.waitFor();
+    assert.equal(await open('fashnPickerSheet'), 0);
+    assert.equal(await page.locator('#detailModelBtn').isEnabled(), true);
+    // FASHN cannot make a model photo, so only what works is offered. The click proves the sheet is above the piece.
+    assert.equal(await sheet.getByRole('button', { name: /Generate|Replace/ }).count(), 0);
+    if (!status) await sheet.getByRole('button', { name: 'Close' }).click();
+  }
+  await sheet.getByRole('button', { name: 'Reject' }).first().waitFor();
+
+  await sheet.locator('input[type=file]').first().setInputFiles(upload);
+  await page.waitForFunction(() => modelTemplates.some(t => t.status === 'approved'));
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  assert.equal(sent, 0);
+  await generate();
+  await page.locator('#fashnPickerGrid img').last().click();
+  await page.locator('#fashnPickerConfirmBtn').click();
+  await page.waitForFunction(() => document.getElementById('detailModelImg')?.src.startsWith('data:image/'), null, { timeout: 20000 });
+  assert.equal(sent, 1, 'got past "FASHN needs a model photo"');
+
+  // Rotation was chosen before, and the last Classic Front Stand photo was rejected on another phone meanwhile.
+  await page.evaluate(() => { activeModelTemplateId = 'cfs-auto'; });
+  await page.waitForFunction(() => !document.getElementById('detailModelBtn').disabled);
+  await generate(); await page.locator('#fashnPickerGrid img').first().waitFor();
+  await page.evaluate(() => { _fashnPickerSelected = 'cfs-auto'; });
+  await app.sql(`UPDATE model_templates SET status = 'rejected'`);
+  await page.locator('#fashnPickerConfirmBtn').click();
+  await add.waitFor(); await add.click(); await sheet.waitFor();
+  assert.equal(sent, 1);
+  await sheet.getByRole('button', { name: 'Close' }).click();
+
+  // A failed load is not the same as having none.
+  await page.evaluate(() => { modelTemplates = []; });
+  app.intercept = q => q.table === 'model_templates' ? 'connection lost' : undefined;
+  await generate();
+  await page.waitForFunction(() => /Could not load the model photos/.test(document.querySelector('.toast')?.textContent || ''));
+  assert.equal(await open('fashnPickerSheet'), 0);
+  assert.equal(await page.locator('#detailModelBtn').isEnabled(), true);
+  app.intercept = null;
   await app.sql(`DELETE FROM model_templates`);
 });
