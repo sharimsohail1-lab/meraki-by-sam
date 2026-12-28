@@ -74,6 +74,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .btn-green { background: var(--emerald); color: white; }
 .btn-red { background: #B71C1C; color: white; }
 .btn-sm { padding: 0 14px; min-height: 44px; font-size: 13px; width: auto; margin-bottom: 0; border-radius: 8px; white-space: nowrap; }
+.btn-plain { background: #fff; color: var(--ink); border: 1px solid var(--border); }
 .btn-quiet-danger { background: none; color: #8a1f1f; }
 /* Small controls look small but answer to a full 44px touch. */
 .line-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 18px; background: #fff; color: var(--ink); font-size: 13px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
@@ -86,6 +87,15 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .tab-pills { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
 .tab-pill { position: relative; min-height: 36px; padding: 0 14px; border-radius: 20px; font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: white; color: var(--muted); font-family: 'Inter', sans-serif; }
 .tab-pill.active { background: var(--burgundy); color: white; border-color: var(--burgundy); }
+
+/* Two or three views of the same screen */
+.seg { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; margin-bottom: 14px; }
+.seg button { flex: 1; min-width: 0; min-height: 44px; padding: 0 4px; border: none; background: none; color: var(--ink); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button.active { background: var(--burgundy); color: #fff; }
+
+input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--burgundy); }
+.check-row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; color: var(--ink); cursor: pointer; }
 
 /* Status pills */
 .status-pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
@@ -124,7 +134,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .sheet-overlay { display: none; position: fixed; inset: 0; background: rgba(28,20,16,0.75); z-index: 300; align-items: flex-end; justify-content: center; }
 .bio-edit-cta { display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 20px;border-radius:999px;border:1.5px solid rgba(122,35,55,0.35);background:#fff8f2;color:#7a2337;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 2px 10px rgba(122,35,55,0.10); }
 .bio-edit-cta:active { transform:translateY(1px); }
-.change-name-btn { background:none;border:none;font-size:12px;color:var(--burgundy);cursor:pointer;padding:2px 8px;font-weight:600;text-decoration:underline;flex-shrink:0; }
 .sheet-overlay.open { display: flex; }
 .sheet-overlay.exh-top { z-index: 901; }
 /* A sheet opened from inside a full-screen .catalog-overlay (z-index 2000).
@@ -136,26 +145,12 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .sheet-title { font-family: 'Playfair Display', serif; font-size: 17px; color: var(--burgundy); margin-bottom: 14px; }
 
 /* HOME */
-.greeting-card { background: linear-gradient(135deg, var(--burgundy) 0%, var(--burgundy-mid) 100%); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; color: white; }
-.greeting-text { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--gold-light); }
-.greeting-date { font-size: 11px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+.greeting-card { margin: 4px 0 16px; }
+.greeting-text { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--burgundy); }
+.greeting-date { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
 .quick-btn { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 12px; color: var(--ink); font-weight: 500; }
 .quick-btn i { font-size: 26px; color: var(--burgundy); }
-
-/* Nudge banner on product detail sheet */
-.detail-nudge { font-size: 12px; padding: 9px 12px; border-radius: 8px; margin-bottom: 10px; line-height: 1.5; }
-.detail-nudge.nudge-price { background: #FFF3E0; color: #E65100; }
-.detail-nudge.nudge-pkg { background: var(--gold-pale); color: #8B6914; }
-.detail-nudge.nudge-old { background: #F3E5F5; color: #6A1B9A; }
-.detail-nudge.nudge-share { background: #E3F2FD; color: #1565C0; }
-
-/* Nudge chip on stock card */
-.nudge-chip { display: inline-block; font-size: 9px; padding: 2px 7px; border-radius: 20px; font-weight: 500; margin-top: 3px; }
-.nudge-price { background: #FFF3E0; color: #E65100; }
-.nudge-share { background: #E3F2FD; color: #1565C0; }
-.nudge-pkg { background: var(--gold-pale); color: #8B6914; }
-.nudge-old { background: #F3E5F5; color: #6A1B9A; }
 
 /* Collection catalog cover */
 .coll-catalog-cover { background: var(--burgundy); padding: 28px 20px 22px; text-align: center; }
@@ -197,17 +192,13 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .import-field-input { width:100%; border:none; outline:none; font-size:13px; font-family:'Inter',sans-serif; color:var(--ink); background:transparent; padding:0; }
 
 /* Smart Recommendations */
-.rec-list { display: flex; flex-direction: column; gap: 8px; }
-.rec-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: border-color 0.15s; }
-.rec-card:active { border-color: var(--burgundy); }
-.rec-icon { font-size: 22px; flex-shrink: 0; width: 36px; text-align: center; }
-.rec-body { flex: 1; min-width: 0; }
-.rec-title { font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.4; }
-.rec-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-.rec-arrow { color: var(--muted); font-size: 16px; flex-shrink: 0; }
-.rec-card.urgent { border-left: 3px solid var(--burgundy); }
-.rec-card.info { border-left: 3px solid var(--gold); }
-.rec-card.good { border-left: 3px solid var(--emerald-mid); }
+.rec-list { background: white; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.rec-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: none; background: none; text-align: left; cursor: pointer; font-size: 14px; line-height: 1.4; color: var(--ink); }
+.rec-row + .rec-row { border-top: 1px solid var(--border); }
+.rec-row:active { background: var(--gold-pale); }
+.rec-row span { flex: 1; min-width: 0; }
+.rec-row i { color: var(--muted); font-size: 16px; flex-shrink: 0; }
+.rec-row.failed { color: #8a1f1f; }
 .rec-all-good { text-align: center; padding: 20px; background: white; border: 1px solid var(--border); border-radius: var(--radius); }
 .rec-all-good i { font-size: 32px; color: var(--emerald-mid); }
 .rec-all-good p { font-size: 13px; color: var(--muted); margin-top: 8px; }
@@ -283,48 +274,52 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 
 /* STOCK / Inventory */
 .inventory-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.product-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; cursor: pointer; }
+.product-card { display: flex; flex-direction: column; background: white; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; cursor: pointer; }
 .product-thumb { width: 100%; aspect-ratio: 3/4; background: var(--gold-pale); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
 .product-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .product-thumb i { font-size: 36px; color: var(--gold-light); }
-.product-sku { position: absolute; top: 6px; left: 6px; background: rgba(107,30,58,0.85); color: var(--gold-light); font-size: 9px; padding: 2px 6px; border-radius: 10px; font-weight: 600; letter-spacing: 0.5px; }
-.product-info { padding: 8px 10px 6px; }
-.product-name { font-size: 12px; font-weight: 500; color: var(--ink); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.product-price { font-size: 12px; color: var(--emerald-mid); font-weight: 500; }
+.product-sku, .size-summary { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.product-info { padding: 8px 10px 10px; }
+.product-info .status-pill { margin-top: 5px; }
+.product-name { font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.product-price { font-size: 13px; color: var(--ink); }
 .product-price.no-price { color: #E65100; }
-.card-pkg-btn { display: block; width: 100%; background: var(--gold-pale); border: none; border-top: 1px solid var(--border); padding: 7px 10px; font-size: 11px; font-weight: 500; color: #8B6914; cursor: pointer; text-align: center; }
-.card-pkg-btn.has-pkg { background: #E8F5E9; color: #2E7D32; border-top-color: #C8E6C9; }
-.card-pkg-btn:active { opacity: 0.8; }
+.card-pkg-btn { width: 100%; min-height: 44px; margin-top: auto; background: none; border: none; border-top: 1px solid var(--border); font-size: 12px; font-weight: 500; color: var(--burgundy); cursor: pointer; }
+.card-pkg-btn:active { background: var(--gold-pale); }
 .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
 .empty i { font-size: 44px; color: var(--gold-light); }
 .empty p { font-size: 13px; margin-top: 10px; line-height: 1.6; }
 
 /* Product detail sheet */
 .detail-photo { width: 100%; height: auto; object-fit: contain; border-radius: 10px; margin-bottom: 6px; background: var(--sand-light); display: block; cursor: pointer; }
-.detail-sku { font-size: 11px; color: var(--gold); font-weight: 600; letter-spacing: 1px; margin-bottom: 4px; }
-.detail-name { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--burgundy); margin-bottom: 8px; }
-.detail-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.meta-chip { font-size: 11px; background: var(--gold-pale); color: var(--ink); padding: 3px 10px; border-radius: 20px; border: 1px solid var(--gold-light); }
+.detail-sku { font-size: 12px; color: var(--muted); margin: 14px 0 2px; }
+.detail-name { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--burgundy); }
+.detail-meta { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 4px 0 14px; }
 .status-row { display: flex; gap: 8px; margin-bottom: 14px; }
-.status-btn { flex: 1; padding: 10px; border-radius: 8px; font-size: 12px; cursor: pointer; font-family: 'Inter', sans-serif; border: 1px solid var(--border); background: white; color: var(--muted); font-weight: 500; }
+.status-btn { flex: 1; min-height: 44px; padding: 0 6px; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: 'Inter', sans-serif; border: 1px solid var(--border); background: white; color: var(--muted); font-weight: 500; }
 .status-btn.active-available { border-color: #2E7D32; color: #2E7D32; background: #E8F5E9; }
 .status-btn.active-reserved { border-color: #E65100; color: #E65100; background: #FFF8E1; }
 .status-btn.active-sold { border-color: #B71C1C; color: #B71C1C; background: #FFEBEE; }
 /* Size stepper */
 .size-stepper-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 4px; }
-.size-stepper { display: flex; flex-direction: column; align-items: center; background: var(--gold-pale); border-radius: 10px; padding: 8px 4px 6px; }
-.size-stepper .size-label { font-size: 11px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
-.size-stepper .size-controls { display: flex; align-items: center; gap: 6px; }
-.size-stepper .size-count { font-size: 16px; font-weight: 700; color: var(--burgundy); min-width: 22px; text-align: center; }
-.size-stepper button { width: 28px; height: 28px; border: none; border-radius: 50%; background: white; color: var(--burgundy); font-size: 18px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.12); line-height: 1; }
-.size-stepper button:active { background: var(--burgundy); color: white; }
-/* Size summary on stock cards */
-.size-summary { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.size-stepper { display: flex; flex-direction: column; align-items: center; background: var(--gold-pale); border-radius: 10px; padding: 8px 0 0; }
+.size-stepper .size-label { font-size: 12px; color: var(--muted); }
+.size-stepper .size-controls { display: flex; align-items: center; }
+.size-stepper .size-count { font-size: 16px; font-weight: 600; color: var(--ink); min-width: 20px; text-align: center; }
+.size-stepper button { width: 44px; height: 44px; border: none; border-radius: 10px; background: none; color: var(--burgundy); font-size: 20px; cursor: pointer; line-height: 1; touch-action: manipulation; }
+.size-stepper button:active { background: var(--gold-light); }
 /* Size sold picker sheet */
 .size-sold-btn { flex: 1; min-width: 70px; padding: 18px 8px; border: 1.5px solid var(--border); border-radius: 10px; background: white; font-size: 18px; font-weight: 700; cursor: pointer; color: var(--ink); font-family: 'Inter', sans-serif; }
 .size-sold-btn:active { background: var(--burgundy); color: white; border-color: var(--burgundy); }
 .whatsapp-box { background: #E8F5E9; border: 1px solid #A5D6A7; border-radius: 8px; padding: 14px; margin-top: 10px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
 .copy-btn { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 12px; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: 'Inter', sans-serif; margin-top: 8px; }
+
+/* Photos of a piece */
+.photo-tag { position: absolute; background: rgba(28,20,16,.78); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+.photo-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 4px; }
+.photo-tools.words { grid-template-columns: 1fr; }
+.photo-tools button {  min-height: 44px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--ink); font-size: 13px; cursor: pointer; }
+.photo-tools button:disabled { opacity: .35; }
 
 /* Marketing Package */
 .pkg-section { margin-bottom: 12px; }
@@ -491,7 +486,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <!-- HOME -->
     <div id="screen-home" class="screen active">
       <div class="greeting-card">
-        <div class="greeting-text" id="greetingText">Good morning, Saima ✨</div>
+        <div class="greeting-text" id="greetingText">Good morning, Saima</div>
         <div class="greeting-date" id="greetingDate"></div>
       </div>
       <div id="smartRecommendations" style="margin-bottom:14px"></div>
@@ -649,9 +644,9 @@ textarea.field-input { min-height: 70px; resize: vertical; }
         <p class="section-title" id="t-stockTitle">My Stock</p>
         <span id="stockCount" style="font-size:12px;color:var(--muted)"></span>
       </div>
-      <div class="tab-pills" style="margin-bottom:10px">
-        <button class="tab-pill active" id="stockViewItems" onclick="setStockView('items',this)">Items</button>
-        <button class="tab-pill" id="stockViewCollections" onclick="setStockView('collections',this)">Collections</button>
+      <div class="seg">
+        <button class="active" id="stockViewItems" onclick="setStockView('items',this)">Items</button>
+        <button id="stockViewCollections" onclick="setStockView('collections',this)">Collections</button>
       </div>
       <div id="stockItemsSection">
         <div class="tab-pills" id="stockFilterPills">
@@ -659,7 +654,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
           <button class="tab-pill" onclick="filterStock('available',this)" id="t-filterAvail">Available</button>
           <button class="tab-pill" onclick="filterStock('reserved',this)" id="t-filterRes">Reserved</button>
           <button class="tab-pill" onclick="filterStock('sold',this)" id="t-filterSold">Sold</button>
-          <button class="tab-pill" onclick="filterStock('needs-price',this)" id="t-filterNeeds">⚠ Needs Price</button>
+          <button class="tab-pill" onclick="filterStock('needs-price',this)" id="t-filterNeeds">Needs Price</button>
           <button class="tab-pill" onclick="filterStock('archived',this)" id="stockFilterArchived">Archived</button>
         </div>
         <div class="inventory-grid" id="inventoryGrid"></div>
@@ -1180,24 +1175,15 @@ textarea.field-input { min-height: 70px; resize: vertical; }
       <img id="detailPhoto" class="detail-photo" src="" alt="" style="display:none" onclick="_openHeroLightbox()" title="Tap to view full image">
 
       <!-- Photo tools disclosure -->
-      <div id="detailPhotoToolsRow" style="margin:8px 0 0;border:1px solid var(--border);border-radius:10px;overflow:hidden">
-        <button id="detailPhotoToolsToggle" onclick="_togglePhotoTools()" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--sand-light);border:none;cursor:pointer;text-align:left">
-          <div style="display:flex;align-items:center;gap:8px">
-            <i class="ti ti-camera" style="font-size:14px;color:var(--burgundy)"></i>
-            <span style="font-size:12px;font-weight:600;color:var(--ink)">Photo tools</span>
-            <span id="detailPhotoToolsSummary" style="font-size:11px;color:var(--muted)"></span>
-          </div>
-          <i id="detailPhotoToolsChevron" class="ti ti-chevron-down" style="font-size:14px;color:var(--muted);transition:transform .2s"></i>
+      <div id="detailPhotoToolsRow" style="margin-top:8px">
+        <button id="detailPhotoToolsToggle" class="btn-plain" onclick="_togglePhotoTools()" style="width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:8px;font-size:13px;cursor:pointer">
+          Photo tools
+          <i id="detailPhotoToolsChevron" class="ti ti-chevron-down" style="font-size:16px;color:var(--muted);transition:transform .2s"></i>
         </button>
-        <div id="detailPhotoToolsContent" style="display:none;padding:12px;border-top:1px solid var(--border)">
-          <!-- AI model photo null-state (shown when no model photo) -->
-          <div id="detailModelNullState" style="display:none;font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">Create an optional model image for marketing and sharing.</div>
+        <div id="detailPhotoToolsContent" style="display:none;padding-top:8px">
           <!-- Generation block -->
           <div id="detailModelGenerationBlock">
             <div id="detailProviderPills" style="display:none"></div>
-            <div id="detailFashnNote" style="display:none;font-size:11px;color:var(--ink-light);padding:6px 10px;background:var(--sand-light);border-radius:6px;margin-bottom:8px">
-              <i class="ti ti-wand"></i> FASHN uses virtual try-on — may preserve garment details better.
-            </div>
             <div id="detailWeightRow" style="display:none">
               <div style="margin-bottom:8px">
                 <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:3px">
@@ -1207,14 +1193,12 @@ textarea.field-input { min-height: 70px; resize: vertical; }
                 <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:1px"><span>More model</span><span>More accurate</span></div>
               </div>
             </div>
-            <button class="btn btn-secondary btn-sm" onclick="location.href='/photoshoots.html?product='+encodeURIComponent(currentProduct.id)" style="width:100%;margin-bottom:8px">Create a complete photoshoot · 9:16</button>
+            <button class="btn btn-secondary btn-sm" onclick="location.href='/photoshoots.html?product='+encodeURIComponent(currentProduct.id)" style="width:100%;margin-bottom:8px">Create a complete photoshoot</button>
             <button class="btn btn-secondary btn-sm" id="detailModelBtn" onclick="generateDetailModelPhoto()" style="width:100%;margin-bottom:4px">
               <i class="ti ti-user"></i> Generate AI Model Photo
             </button>
             <div id="detailModelStatus" style="font-size:12px;color:var(--muted);margin:4px 0 6px;text-align:center;min-height:1.2em;line-height:1.5"></div>
-            <div style="text-align:right;margin-bottom:4px">
-              <button class="js-view-ref-btn" onclick="viewReferenceImage()" style="display:none;background:none;border:none;font-size:11px;color:var(--burgundy);cursor:pointer;text-decoration:underline">View reference</button>
-            </div>
+            <button class="js-view-ref-btn line-btn" onclick="viewReferenceImage()" style="display:none;margin-bottom:8px">View reference</button>
             <!-- freshly generated output — save/download/retry (hidden at open, shown after generation) -->
             <div id="detailModelOutput" style="display:none;margin-bottom:10px">
               <img id="detailModelImg" class="preview-img" src="" alt="">
@@ -1228,77 +1212,69 @@ textarea.field-input { min-height: 70px; resize: vertical; }
             </div>
           </div><!-- end detailModelGenerationBlock -->
 
-          <!-- View full-screen shortcuts (only when photos exist) -->
-          <div id="detailViewFullRow" style="display:none;display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-          </div>
-
         </div>
       </div><!-- end detailPhotoToolsRow -->
     </div><!-- end detailPhotoArea -->
 
     <!-- ── PRODUCT INFORMATION ───────────────────────────── -->
     <div id="detailHydrateBanner" style="display:none;font-size:12px;color:var(--burgundy);background:#fdf3f3;padding:8px 12px;border-radius:6px;margin-bottom:8px;text-align:center"></div>
-    <div id="detailNudgeBanner"></div>
     <div class="detail-sku" id="detailSKU"></div>
-    <div style="display:flex;align-items:baseline;gap:8px">
+    <div style="display:flex;align-items:flex-start;gap:8px">
       <div class="detail-name" id="detailName" style="flex:1"></div>
-      <button class="change-name-btn" data-action="change-product-name" data-context="detail" title="Change name"><i class="ti ti-pencil"></i> Change name</button>
+      <button class="line-btn" data-action="change-product-name" data-context="detail">Change name</button>
     </div>
     <div class="detail-meta" id="detailMeta"></div>
     <div id="mktShareSection">
-      <button class="btn btn-gold" id="mktShareBtn" onclick="openMktShareWorkspace()">
-        <i class="ti ti-package"></i> Marketing &amp; Share
+      <button class="btn btn-secondary" id="mktShareBtn" onclick="openMktShareWorkspace()">
+        Marketing &amp; Share
       </button>
       <div id="mktShareOutput" style="display:none;margin-top:12px"></div>
     </div>
-    <div style="font-size:12px;color:var(--muted);line-height:1.7;margin:14px 0 4px;white-space:pre-wrap" id="detailDesc"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
-      <button onclick="openBioEditor('detail','manual')" style="background:var(--sand-light);border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:5px 13px;font-weight:600"><i class="ti ti-edit" style="font-size:11px"></i> Edit Description</button>
-      <button onclick="openAmendAnalysisSheet('detail')" style="background:none;border:none;font-size:11px;color:var(--burgundy);cursor:pointer;padding:0;text-decoration:underline"><i class="ti ti-wand" style="font-size:11px"></i> Amend AI analysis</button>
+    <div style="font-size:13px;line-height:1.6;margin:6px 0 10px;white-space:pre-wrap" id="detailDesc"></div>
+    <div style="display:flex;gap:8px;margin-bottom:20px">
+      <button class="line-btn" onclick="openBioEditor('detail','manual')">Edit description</button>
+      <button class="line-btn" onclick="openAmendAnalysisSheet('detail')">Amend AI analysis</button>
     </div>
-    <div class="field-label" id="t-updateStatus">Update Status</div>
+    <div class="field-label" id="t-updateStatus">Status</div>
     <div class="status-row">
       <button class="status-btn" id="statusBtnAvail" onclick="updateProductStatus('available')">Available</button>
       <button class="status-btn" id="statusBtnRes" onclick="updateProductStatus('reserved')">Reserved</button>
       <button class="status-btn" id="statusBtnSold" onclick="markSoldWithSizePicker()">Sold</button>
     </div>
     <div id="reservedForRow" style="display:none;margin-bottom:12px">
-      <div class="field-label">Reserved For</div>
+      <div class="field-label">Reserved for</div>
       <input type="text" id="reservedForInput" class="field-input" placeholder="Customer name">
-    </div>
-    <div id="markAllSoldRow" style="display:none;text-align:right;margin-top:4px;margin-bottom:2px">
-      <button onclick="openMarkAllSoldConfirm()" style="background:none;border:none;font-size:11px;color:var(--muted);cursor:pointer;padding:0;text-decoration:underline">Mark entire product sold</button>
     </div>
     <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)">
       <div class="field-label" style="margin-top:4px">Sizes</div>
-      <div id="detailLegacySizeNote" style="display:none;font-size:11px;color:var(--muted);background:var(--sand-light);border-radius:6px;padding:8px 10px;margin-bottom:8px;line-height:1.5"></div>
+      <div id="detailLegacySizeNote" class="note-warn" style="display:none;margin-bottom:8px"></div>
       <div class="size-stepper-grid" id="detailSizeGrid"></div>
-      <div style="font-size:11px;color:var(--muted);margin:4px 0 6px" id="detailSizeTotalNote"></div>
+      <div class="note" style="margin:6px 0" id="detailSizeTotalNote"></div>
       <!-- Secondary to Save — the deliberate way to clear a product, and the only
            way a legacy product may be converted to an all-zero numeric inventory. -->
       <div id="detailSizeSoldOutRow" style="display:none;margin:0 0 12px">
-        <button onclick="openMarkAllSoldConfirm()" style="background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--muted);cursor:pointer;padding:5px 12px">Mark All Sold Out</button>
+        <button class="line-btn" onclick="openMarkAllSoldConfirm()">Mark All Sold Out</button>
       </div>
-      <div class="field-label">Price</div>
-      <input type="number" id="detailPriceInput" class="field-input" min="0" placeholder="USD" style="margin-bottom:10px">
+      <div class="field-label">Price (USD)</div>
+      <input type="number" id="detailPriceInput" class="field-input" min="0" style="margin-bottom:10px">
       <!-- Read-only. The sale price is owned by the campaign, so it is shown here
            and changed there — editing it in two places is how they drift apart. -->
       <div id="detailSaleCard" style="display:none;margin:0 0 10px"></div>
       <div class="field-label">Collections</div>
-      <div id="detailCollectionDisplay" onclick="openCollectionPicker({context:'detail',mode:'multi',targetId:'detailCollectionInput'})" style="display:flex;align-items:center;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;margin-bottom:10px;min-height:42px">
-        <span id="detailCollectionLabel" style="flex:1;color:var(--muted)">Choose collections</span>
+      <div id="detailCollectionDisplay" onclick="openCollectionPicker({context:'detail',mode:'multi',targetId:'detailCollectionInput'})" style="display:flex;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;margin-bottom:10px;min-height:44px">
+        <span id="detailCollectionLabel" style="flex:1;font-size:14px;color:var(--muted)">Choose collections</span>
         <i class="ti ti-chevron-down" style="color:var(--muted)"></i>
       </div>
       <input type="hidden" id="detailCollectionInput">
       <div class="field-label">Notes</div>
-      <textarea id="detailNotesInput" class="field-input" placeholder="Any notes..."></textarea>
+      <textarea id="detailNotesInput" class="field-input"></textarea>
       <button class="btn btn-primary" id="saveProductEditsBtn" style="margin-top:10px" onclick="saveProductEdits()"><i class="ti ti-device-floppy"></i> Save Changes</button>
 
       <!-- ── GARMENT DETAILS ─────────────────────────────────────────────── -->
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
           <div class="group-title" style="margin-bottom:0">Garment Details</div>
-          <button id="garmentDetailsEditBtn" onclick="toggleGarmentDetailsEdit()" style="background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:5px 13px">Edit</button>
+          <button id="garmentDetailsEditBtn" class="line-btn" onclick="toggleGarmentDetailsEdit()">Edit</button>
         </div>
         <div id="garmentDetailsView"></div>
         <div id="garmentDetailsEdit" style="display:none"></div>
@@ -1306,52 +1282,47 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 
       <!-- ── PHOTOS ──────────────────────────────────────────────────────── -->
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-          <div class="group-title" style="margin-bottom:0">Photos</div>
-          <span id="photosCountNote" style="font-size:11px;color:var(--muted)"></span>
-        </div>
+        <div class="group-title">Photos</div>
         <div id="photosGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 10px"></div>
         <div id="photosStatus" style="display:none;font-size:11px;color:var(--muted);margin-bottom:8px"></div>
-        <button id="addPhotoBtn" class="btn" style="width:100%;background:var(--sand-light);color:var(--ink);border:1px dashed var(--border)" onclick="document.getElementById('galleryFileInput').click()"><i class="ti ti-plus"></i> Add Photo</button>
+        <button id="addPhotoBtn" class="btn btn-plain" onclick="document.getElementById('galleryFileInput').click()"><i class="ti ti-plus"></i> Add Photo</button>
         <input type="file" id="galleryFileInput" accept="image/*" style="display:none" onchange="handleGalleryUpload(this)">
         <input type="file" id="galleryReplaceInput" accept="image/*" style="display:none" onchange="handleGalleryReplace(this)">
       </div>
       <!-- ── WEBSITE ─────────────────────────────────────────────────────── -->
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
-        <div onclick="toggleWebsiteSection()" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:10px">
+        <div onclick="toggleWebsiteSection()" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:10px;min-height:44px">
           <div style="min-width:0">
             <div class="group-title" style="margin-bottom:0">Website</div>
-            <div id="websiteSummary" style="font-size:12px;color:var(--ink);margin-top:3px"></div>
+            <div id="websiteSummary" class="note" style="margin-top:2px"></div>
           </div>
           <i class="ti ti-chevron-down" id="websiteChevron" style="color:var(--muted);font-size:16px;flex-shrink:0;transition:transform .15s"></i>
         </div>
         <div id="websiteContent" style="display:none;margin-top:14px">
-          <div style="font-size:11px;color:var(--muted);background:var(--sand-light);border-radius:6px;padding:8px 10px;margin-bottom:12px;line-height:1.5">
-            This is where merakibysaima.com is controlled. Changes saved here may take a few minutes to appear on the website.
-          </div>
+          <div class="note" style="margin-bottom:12px">Changes can take a few minutes to appear on the website.</div>
 
           <div class="field-label">Website address</div>
           <div id="websiteSlugRow" style="margin-bottom:14px"></div>
 
           <div class="field-label">Availability</div>
-          <div id="websiteAvailRow" style="display:flex;gap:6px;margin-bottom:6px"></div>
-          <div id="websiteAvailHelp" style="font-size:11px;color:var(--muted);margin-bottom:14px;line-height:1.5"></div>
+          <div id="websiteAvailRow" class="seg" style="margin-bottom:6px"></div>
+          <div id="websiteAvailHelp" class="note" style="margin-bottom:14px"></div>
 
           <div class="field-label">Collections on the website</div>
           <div id="websiteCollections" style="margin-bottom:14px"></div>
 
-          <div class="field-label">Fulfilment note</div>
+          <div class="field-label">Delivery note (optional)</div>
           <textarea id="websiteFulfilInput" class="field-input" rows="2" dir="auto"
             placeholder="e.g. Ships within 3 working days"
             style="resize:vertical;min-height:38px;margin-bottom:6px"
             oninput="_onFulfilInput()"></textarea>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
-            <div id="websiteFulfilHelp" style="flex:1;font-size:11px;color:var(--muted);line-height:1.5">Optional. Shown on the product page. Leave blank to show nothing.</div>
-            <button id="websiteFulfilSaveBtn" onclick="saveFulfillmentNote(this)" style="display:none;flex-shrink:0;padding:6px 14px;border:none;border-radius:16px;background:var(--burgundy);color:#fff;font-size:11px;font-weight:600;cursor:pointer">Save note</button>
+            <div id="websiteFulfilHelp" class="note" style="flex:1"></div>
+            <button id="websiteFulfilSaveBtn" class="line-btn" onclick="saveFulfillmentNote(this)" style="display:none">Save note</button>
           </div>
 
           <div class="field-label">What the website will show</div>
-          <div id="websitePreview" style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;background:var(--surface)"></div>
+          <div id="websitePreview" style="margin:4px 0 14px"></div>
 
           <div id="websiteIssues" style="margin-bottom:12px"></div>
           <div id="websiteStatusMsg" style="display:none;font-size:11px;color:var(--muted);margin-bottom:8px"></div>
@@ -1361,9 +1332,9 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid #e8e0d8">
         <div class="group-title">Manage Product</div>
-        <button id="archiveProductBtn" class="btn" style="width:100%;background:#fff;color:#7a4500;border:1.5px solid #c8a060;font-weight:600;margin-bottom:8px" onclick="archiveProduct(this)"><i class="ti ti-archive"></i> Archive Product</button>
-        <button id="restoreProductBtn" class="btn" style="width:100%;background:#fff;color:var(--emerald-mid);border:1.5px solid var(--emerald-mid);font-weight:600;margin-bottom:8px;display:none" onclick="restoreProduct(this)"><i class="ti ti-archive-off"></i> Restore Product</button>
-        <button class="btn" style="width:100%;background:#fff;color:#c0392b;border:1.5px solid #c0392b;font-weight:600" onclick="openSheet('deleteProductSheet')"><i class="ti ti-trash"></i> Delete Product</button>
+        <button id="archiveProductBtn" class="btn btn-plain" onclick="archiveProduct(this)"><i class="ti ti-archive"></i> Archive Product</button>
+        <button id="restoreProductBtn" class="btn btn-plain" style="display:none" onclick="restoreProduct(this)"><i class="ti ti-archive-off"></i> Restore Product</button>
+        <button class="btn btn-quiet-danger" onclick="openSheet('deleteProductSheet')">Delete Product</button>
       </div>
     </div>
   </div>
@@ -2191,13 +2162,13 @@ function getAvailableSizeLabels(p) {
   return orderedSizeKeys(inv).filter(s => _safeSizeQty(inv[s]) > 0);
 }
 
-// "S ×1 · M ×2" summary for stock cards, or null if no size_inventory.
+// "S ×1, M ×2" summary for stock cards, or null if no size_inventory.
 function getAvailableSizeSummary(p) {
   const inv = getSizeInventory(p);
   if (!inv) return null;
   const sizes = getAvailableSizeLabels(p);
   if (!sizes.length) return 'Sold Out';
-  return sizes.map(s => `${s} ×${inv[s]}`).join(' · ');
+  return sizes.map(s => `${s} ×${inv[s]}`).join(', ');
 }
 
 // Derive what status should be given the current size totals and existing status.
@@ -2259,7 +2230,7 @@ function _updateSizeTotalNote(containerId, state) {
   const total = sizeStepperKeys(state).reduce((sum, s) => sum + _safeSizeQty(state[s]), 0);
   const noteId = containerId === 'intakeSizeGrid' ? 'intakeSizeTotalNote' : 'detailSizeTotalNote';
   const el = document.getElementById(noteId);
-  if (el) el.textContent = total > 0 ? `Total available: ${total}` : 'No sizes added yet';
+  if (el) el.textContent = total > 0 ? `${total} in total` : '';
 }
 
 function initIntakeSizeSteppers() {
@@ -2298,7 +2269,7 @@ function _renderLegacySizeNotice(p) {
   const el = document.getElementById('detailLegacySizeNote');
   if (!el) return;
   if (hasLegacySizeKeys(p)) {
-    el.textContent = 'Sizes are now tracked numerically. Enter the current quantities below and save to update this product.';
+    el.textContent = 'This piece still has letter sizes. Enter the quantities below and save.';
     el.style.display = 'block';
   } else {
     el.textContent = '';
@@ -2367,9 +2338,8 @@ const MERAKI_LOGO_SRC = '/assets/meraki-logo.png?v=3';
 // ─── TRANSLATIONS ─────────────────────────────────────────────────────────────
 const T = {
   en: {
-    greeting: 'Good', greetingName: 'Saima ✨',
+    greeting: 'Good', greetingName: 'Saima',
     statAvail: 'Available', statRes: 'Reserved', statSold: 'Sold',
-    todayActions: '📋 Today\'s Actions',
     qaAdd: 'Add New Piece', qaWhatsapp: 'WhatsApp Catalog',
     qaExhibition: 'Exhibition Mode', qaPeople: 'Message Customer',
     needsAttention: 'Needs Attention',
@@ -2395,7 +2365,7 @@ const T = {
     settingsTitle: 'Settings',
     claudeKeyNote: 'Stored only on this device.',
     saveSettings: 'Save',
-    updateStatus: 'Update Status', generateContent: 'Generate Content',
+    updateStatus: 'Status', generateContent: 'Generate Content',
     addCustomer: 'Add Customer', newExhibition: 'New Exhibition',
     exhItems: 'Items at This Exhibition',
     exhPriceEach: 'Sold price for each piece (USD)',
@@ -2406,9 +2376,8 @@ const T = {
     homeBtn: 'Home',
   },
   ur: {
-    greeting: 'السلام', greetingName: 'سائمہ ✨',
+    greeting: 'السلام', greetingName: 'سائمہ',
     statAvail: 'دستیاب', statRes: 'محفوظ', statSold: 'فروخت',
-    todayActions: '📋 آج کے کام',
     qaAdd: 'نیا کپڑا شامل کریں', qaWhatsapp: 'واٹس ایپ فہرست',
     qaExhibition: 'نمائش موڈ', qaPeople: 'پیغام بھیجیں',
     needsAttention: 'توجہ درکار',
@@ -3241,7 +3210,7 @@ function renderGarmentDetails(p) {
   // exactly the one that needs the fields in front of you, and the read-only
   // view of nothing has nothing to say.
   if (!filled.length) {
-    view.innerHTML = '<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:2px">Fabric, pieces, colour and more. Each row can be shown or hidden on the website on its own.</div>';
+    view.innerHTML = '';
     _gdDraft = getGarmentSpecs(p);
     renderGarmentEditor({ cancellable: false });
     edit.style.display = 'block';
@@ -3252,9 +3221,9 @@ function renderGarmentDetails(p) {
   view.innerHTML = filled.map(f => {
     const s = specs[f.key];
     return `<div style="display:flex;gap:10px;margin-bottom:6px;align-items:flex-start">
-      <div style="font-size:11px;color:var(--muted);min-width:92px;flex-shrink:0;padding-top:1px">${f.label}</div>
-      <div style="font-size:12px;color:var(--ink);line-height:1.5;flex:1;word-break:break-word">${_esc(s.values.join(', '))}${
-        s.show ? '' : ' <span style="font-size:10px;color:#7a4500;background:#fff6e5;border-radius:10px;padding:1px 7px;white-space:nowrap">Not on website</span>'
+      <div style="font-size:13px;color:var(--muted);width:104px;flex-shrink:0">${f.label}</div>
+      <div style="font-size:13px;color:var(--ink);line-height:1.5;flex:1;word-break:break-word">${_esc(s.values.join(', '))}${
+        s.show ? '' : ' <span style="color:#7a4500;white-space:nowrap">(not on website)</span>'
       }</div>
     </div>`;
   }).join('');
@@ -3285,9 +3254,7 @@ function toggleGarmentDetailsEdit() {
 // this row cannot move anything below it.
 function _gdPrefillRowInner() {
   if (!garmentPrefillAvailable()) return '';
-  return `<button type="button" onclick="prefillGarmentDetails()"
-      style="background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:7px 13px;min-height:32px">
-      <i class="ti ti-wand"></i> Prefill from analysis</button>`;
+  return `<button type="button" onclick="prefillGarmentDetails()" class="line-btn">Fill in from analysis</button>`;
 }
 
 function _gdRefreshPrefillRow() {
@@ -3318,16 +3285,16 @@ function renderGarmentEditor({ cancellable = true } = {}) {
 // One field. Re-rendered on its own whenever its chips change, so nothing above
 // or below it moves and the sheet's scroll position is untouched.
 function _gdFieldHtml(f) {
-  return `<div id="gd-row-${f.key}" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">${_gdFieldInner(f)}</div>`;
+  return `<div id="gd-row-${f.key}" style="margin-top:10px">${_gdFieldInner(f)}</div>`;
 }
 
 function _gdFieldInner(f) {
   const s = _gdDraft[f.key];
   const chips = s.values.map((v, i) =>
-    `<span style="display:inline-flex;align-items:center;gap:6px;background:var(--sand-light);border:1px solid var(--border);border-radius:16px;padding:5px 6px 5px 11px;font-size:12px;color:var(--ink);max-width:100%">
+    `<span style="display:inline-flex;align-items:center;gap:6px;background:var(--sand-light);border:1px solid var(--border);border-radius:18px;min-height:36px;padding-left:12px;font-size:13px;color:var(--ink);max-width:100%">
        <span style="min-width:0;word-break:break-word">${_esc(v)}</span>
        <button type="button" aria-label="Remove ${_esc(v)}" onclick="gdRemoveValue('${f.key}', ${i})"
-         style="flex-shrink:0;width:22px;height:22px;border:none;border-radius:11px;background:rgba(0,0,0,.06);color:var(--muted);cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center">×</button>
+         style="flex-shrink:0;width:44px;height:44px;margin:-4px 0 -4px -10px;border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px"><i class="ti ti-x"></i></button>
      </span>`).join('');
 
   // A single-valued descriptor that already has its value hides its input rather
@@ -3335,13 +3302,12 @@ function _gdFieldInner(f) {
   const inputHidden = !f.multi && s.values.length;
 
   return `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px">
       <div class="field-label" style="margin:0">${f.label}</div>
-      <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;flex-shrink:0">
-        <input type="checkbox" ${s.show ? 'checked' : ''} onchange="gdSetShow('${f.key}', this.checked)"
-          style="accent-color:var(--burgundy);width:15px;height:15px">
+      ${s.values.length ? `<label class="check-row" style="font-size:12px;color:var(--muted);flex-shrink:0;gap:8px">
+        <input type="checkbox" ${s.show ? 'checked' : ''} onchange="gdSetShow('${f.key}', this.checked)">
         Show on website
-      </label>
+      </label>` : ''}
     </div>
     ${chips ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:${inputHidden ? '0' : '6px'}">${chips}</div>` : ''}
     ${inputHidden ? '' : `<input type="text" id="gd-input-${f.key}" class="field-input" autocomplete="off"
@@ -4239,11 +4205,8 @@ async function renderProductPhotos(p, { force = false } = {}) {
   if (currentProduct && currentProduct.id !== p.id) return;   // another piece was opened meanwhile
   window._detailPhotos = images;
 
-  const cnt = document.getElementById('photosCountNote');
-  if (cnt) cnt.textContent = images.length ? `${images.length} photo${images.length > 1 ? 's' : ''}` : '';
-
   if (!images.length) {
-    grid.innerHTML = '<div style="font-size:12px;color:var(--muted);font-style:italic;opacity:.7;grid-column:1/-1">No photos yet</div>';
+    grid.innerHTML = '<div class="note" style="grid-column:1/-1">No photos yet</div>';
     return;
   }
 
@@ -4252,32 +4215,32 @@ async function renderProductPhotos(p, { force = false } = {}) {
     const roleOpts = imageRoleOptions().map(o =>
       `<option value="${_esc(o.value)}"${o.value === img.role ? ' selected' : ''}>${_esc(o.label)}</option>`).join('');
     return `
-    <div style="border:1px solid ${img.is_primary ? 'var(--burgundy)' : (isCustomerPhoto(img) ? '#1d5c3f' : 'var(--border)')};border-radius:10px;overflow:hidden;background:#fff">
+    <div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff">
       <div style="position:relative;aspect-ratio:3/4;background:var(--sand-light)">
         ${src ? `<img src="${_esc(src)}" loading="lazy" alt="${_esc(img.alt || '')}" onerror="_photoImgFallback(this, ${_esc(JSON.stringify(img.src || ''))})" style="width:100%;height:100%;object-fit:cover;display:block">`
               : '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted)"><i class="ti ti-photo-off"></i></div>'}
-        ${img.is_primary ? '<div style="position:absolute;top:6px;left:6px;background:var(--burgundy);color:#fff;font-size:9px;font-weight:700;padding:3px 7px;border-radius:10px;letter-spacing:.04em">HERO</div>' : ''}
-        ${isCustomerPhoto(img) ? '<div style="position:absolute;top:6px;right:6px;background:#1d5c3f;color:#fff;font-size:9px;font-weight:700;padding:3px 7px;border-radius:10px;letter-spacing:.04em">CUSTOMER</div>' : ''}
-        ${isFaceBlurred(img) ? '<div style="position:absolute;bottom:6px;left:6px;background:rgba(28,20,16,.78);color:#fff;font-size:9px;font-weight:600;padding:3px 7px;border-radius:10px;letter-spacing:.03em">FACE BLURRED</div>' : ''}
+        ${img.is_primary ? '<div class="photo-tag" style="top:6px;left:6px">Main photo</div>' : ''}
+        ${isCustomerPhoto(img) ? '<div class="photo-tag" style="top:6px;right:6px">Customer</div>' : ''}
+        ${isFaceBlurred(img) ? '<div class="photo-tag" style="bottom:6px;left:6px">Face blurred</div>' : ''}
       </div>
       <div style="padding:8px">
-        <select onchange="setPhotoRole('${img.id}',this.value)" style="width:100%;font-size:11px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:#fff;margin-bottom:6px">${roleOpts}</select>
-        <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-bottom:8px;cursor:pointer">
-          <input type="checkbox" ${img.show_on_website ? 'checked' : ''} onchange="setPhotoWebsite('${img.id}',this.checked)" style="accent-color:var(--burgundy);width:14px;height:14px">
+        <select onchange="setPhotoRole('${img.id}',this.value)" aria-label="Kind of photo" style="width:100%;min-height:44px;font-size:13px;padding:0 6px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--ink)">${roleOpts}</select>
+        <label class="check-row">
+          <input type="checkbox" ${img.show_on_website ? 'checked' : ''} onchange="setPhotoWebsite('${img.id}',this.checked)">
           Show on website
         </label>
         ${isCustomerPhoto(img) ? (isFaceBlurred(img)
-          ? `<div style="display:flex;gap:6px;margin-bottom:8px">
-               <button onclick="blurCustomerPhoto('${img.id}')" style="flex:1;min-height:30px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:11px;color:var(--ink)">Blur another face</button>
-               <button onclick="removeCustomerPhotoBlur('${img.id}')" style="flex:1;min-height:30px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:11px;color:var(--muted)">Undo all blur</button>
+          ? `<div class="photo-tools words" style="margin-bottom:4px">
+               <button onclick="blurCustomerPhoto('${img.id}')">Blur another face</button>
+               <button onclick="removeCustomerPhotoBlur('${img.id}')">Undo all blur</button>
              </div>`
-          : `<button onclick="blurCustomerPhoto('${img.id}')" style="width:100%;min-height:30px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:11px;color:var(--ink);margin-bottom:8px"><i class="ti ti-eye-off"></i> Blur face</button>`) : ''}
-        <div style="display:flex;gap:4px;flex-wrap:wrap">
-          <button onclick="movePhoto(${i},-1)" ${i === 0 ? 'disabled' : ''} title="Move earlier" style="flex:1;min-width:34px;min-height:34px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink);opacity:${i === 0 ? '.35' : '1'}"><i class="ti ti-arrow-left"></i></button>
-          <button onclick="movePhoto(${i},1)" ${i === images.length - 1 ? 'disabled' : ''} title="Move later" style="flex:1;min-width:34px;min-height:34px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink);opacity:${i === images.length - 1 ? '.35' : '1'}"><i class="ti ti-arrow-right"></i></button>
-          ${img.is_primary || isCustomerPhoto(img) ? '' : `<button onclick="setPhotoHero('${img.id}')" title="Set as hero" style="flex:1;min-width:34px;min-height:34px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;color:var(--burgundy)"><i class="ti ti-star"></i></button>`}
-          <button onclick="replacePhoto('${img.id}')" title="Replace" style="flex:1;min-width:34px;min-height:34px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink)"><i class="ti ti-refresh"></i></button>
-          <button onclick="deletePhoto('${img.id}')" title="Delete" style="flex:1;min-width:34px;min-height:34px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;color:#c0392b"><i class="ti ti-trash"></i></button>
+          : `<div class="photo-tools words" style="margin-bottom:4px"><button onclick="blurCustomerPhoto('${img.id}')">Blur face</button></div>`) : ''}
+        <div class="photo-tools">
+          <button onclick="movePhoto(${i},-1)" ${i === 0 ? 'disabled' : ''} title="Move earlier" aria-label="Move earlier"><i class="ti ti-arrow-left"></i></button>
+          <button onclick="movePhoto(${i},1)" ${i === images.length - 1 ? 'disabled' : ''} title="Move later" aria-label="Move later"><i class="ti ti-arrow-right"></i></button>
+          ${img.is_primary || isCustomerPhoto(img) ? '' : `<button onclick="setPhotoHero('${img.id}')" title="Make this the main photo" aria-label="Make this the main photo"><i class="ti ti-star"></i></button>`}
+          <button onclick="replacePhoto('${img.id}')" title="Replace" aria-label="Replace"><i class="ti ti-refresh"></i></button>
+          <button onclick="deletePhoto('${img.id}')" title="Delete" aria-label="Delete"><i class="ti ti-trash"></i></button>
         </div>
       </div>
     </div>`;
@@ -5622,16 +5585,9 @@ function renderDetailSaleCard(p) {
   if (pr.isOnSale) {
     el.style.display = 'block';
     el.innerHTML = `
-      <div style="border:1.5px solid var(--gold,#b8860b);border-radius:8px;padding:10px 12px;background:rgba(184,134,11,.06)">
-        <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
-          <span style="font-size:18px;font-weight:600">$${pr.salePrice}</span>
-          <span style="font-size:13px;color:var(--muted);text-decoration:line-through">$${pr.regularPrice}</span>
-          <span style="font-size:11px;font-weight:600;color:var(--gold,#b8860b)">${pr.discountPercent}% off</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
-          <span style="flex:1;font-size:11px;color:var(--muted)">On sale in ${_esc(pr.saleCampaignName || 'a sale')}</span>
-          <button onclick="openSalesScreen('${pr.saleCampaignId}')" style="background:none;border:1px solid var(--border);border-radius:14px;font-size:11px;color:var(--muted);cursor:pointer;padding:4px 10px">Manage</button>
-        </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="flex:1;font-size:13px;line-height:1.5"><strong style="font-weight:600">$${pr.salePrice}</strong> today, ${pr.discountPercent}% off in ${_esc(pr.saleCampaignName || 'a sale')}</span>
+        <button class="line-btn" onclick="openSalesScreen('${pr.saleCampaignId}')">Open sale</button>
       </div>`;
     return;
   }
@@ -5646,9 +5602,9 @@ function renderDetailSaleCard(p) {
   const u = salePricingFor(upcoming, p);
   el.style.display = 'block';
   el.innerHTML = `
-    <div style="display:flex;align-items:center;gap:8px;border:1px dashed var(--border);border-radius:8px;padding:8px 12px">
-      <span style="flex:1;font-size:11px;color:var(--muted)">Scheduled: $${u.salePrice} (${u.discountPercent}% off) in ${_esc(upcoming.name || 'a sale')} ${_esc(_saleWhenLabel(upcoming))}</span>
-      <button onclick="openSalesScreen('${upcoming.id}')" style="background:none;border:1px solid var(--border);border-radius:14px;font-size:11px;color:var(--muted);cursor:pointer;padding:4px 10px">View</button>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="flex:1;font-size:13px;line-height:1.5">$${u.salePrice} (${u.discountPercent}% off) in ${_esc(upcoming.name || 'a sale')} ${_esc(_saleWhenLabel(upcoming))}</span>
+      <button class="line-btn" onclick="openSalesScreen('${upcoming.id}')">Open sale</button>
     </div>`;
 }
 
@@ -7264,7 +7220,7 @@ function renderProductCollectionVisibility(p) {
   const names = getProductCollections(p);
 
   if (!names.length) {
-    el.innerHTML = '<div style="font-size:11px;color:var(--muted);line-height:1.5">This piece is not in any collection yet. Add it to one under Collections above.</div>';
+    el.innerHTML = '<div class="note">This piece is not in any collection.</div>';
     return;
   }
 
@@ -7275,27 +7231,15 @@ function renderProductCollectionVisibility(p) {
 
     // A ticked box on a hidden collection is the one state that can be
     // misread. The tick is a saved preference, not a live state, so the row
-    // is greyed and says in words when it will take effect. The checkbox
-    // stays operable — the preference must remain editable while hidden.
-    const rowStyle = live
-      ? 'border:1px solid var(--border);background:#fff'
-      : 'border:1px dashed var(--border);background:var(--sand-light)';
-    const nameStyle = live ? 'color:var(--ink)' : 'color:var(--muted)';
-    const note = live ? '' :
-      `<div style="font-size:11px;color:#7a4500;line-height:1.5;margin:-2px 0 6px 27px">${
-        on ? `This piece is set to appear here when ${_esc(n)} is published.`
-           : `${_esc(n)} is hidden from the website, and this piece is set not to appear here even once it is published.`
-      }</div>`;
-
-    return `<label style="display:flex;align-items:center;gap:10px;padding:9px 10px;${rowStyle};border-radius:8px;margin-bottom:${live ? '6px' : '4px'};cursor:pointer">
+    // is greyed and says why. The checkbox stays operable: the preference must
+    // remain editable while hidden.
+    return `<label class="check-row">
       <input type="checkbox" ${on ? 'checked' : ''}
-        onchange="setMembershipWebsiteVisibility('${p.id}', window._collVisNames[${i}], this.checked)"
-        style="accent-color:var(--burgundy);width:17px;height:17px;flex-shrink:0${live ? '' : ';opacity:.45'}">
-      <span style="flex:1;min-width:0;font-size:13px;${nameStyle};word-break:break-word">${_esc(n)}</span>
-      ${live ? '' : '<span style="flex-shrink:0;font-size:10px;color:#7a4500;background:#fff6e5;border-radius:10px;padding:2px 8px">Collection hidden</span>'}
-    </label>${note}`;
-  }).join('') +
-  '<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:2px">Tick where this piece should appear on the website. Unticking keeps it in the collection here, but hides it from that collection online.</div>';
+        onchange="setMembershipWebsiteVisibility('${p.id}', window._collVisNames[${i}], this.checked)">
+      <span style="flex:1;min-width:0;word-break:break-word${live ? '' : ';color:var(--muted)'}">${_esc(n)}</span>
+      ${live ? '' : '<span style="flex-shrink:0;font-size:12px;color:#7a4500">Collection hidden</span>'}
+    </label>`;
+  }).join('');
 }
 
 // Renders the collection-level switch in the collection detail sheet.
@@ -10366,13 +10310,13 @@ function _websiteSummaryText(p) {
   const visible = websiteImages(p).length;
   if (status === 'published') {
     return [
-      'Published in app',
+      'Published',
       websiteShownAvailability(p) === 'sold_out' ? 'Sold out' : websiteAvailabilityLabel(websiteShownAvailability(p)),
       `${visible} photo${visible === 1 ? '' : 's'}`,
-    ].filter(Boolean).join(' · ');
+    ].filter(Boolean).join(', ');
   }
   if (status === 'hidden') return 'Hidden from website';
-  return 'Draft · Not published';
+  return 'Not published';
 }
 
 function renderWebsiteSection(p, keepNote = false) {
@@ -10390,14 +10334,12 @@ function renderWebsiteSection(p, keepNote = false) {
     slugRow.innerHTML = path
       ? `<div style="display:flex;align-items:center;gap:8px">
            <code style="flex:1;min-width:0;font-size:12px;color:var(--ink);background:var(--sand-light);border-radius:6px;padding:7px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_esc(path)}</code>
-           <button onclick="startWebsiteSlugEdit()" style="flex-shrink:0;background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:5px 13px">Edit</button>
+           <button class="line-btn" onclick="startWebsiteSlugEdit()">Edit</button>
          </div>
-         <div style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5">${p.slug_is_custom === true
-             ? 'You chose this address, so renaming the piece will not change it.'
-             : 'This follows the name of the piece.'} Old shared links will continue to work if this address changes.</div>`
+         ${p.slug_is_custom === true ? '<div class="note" style="margin-top:5px">Renaming the piece will not change this address.</div>' : ''}`
       : `<div style="display:flex;align-items:center;gap:8px">
            <span style="flex:1;font-size:12px;color:var(--muted)">Not set yet</span>
-           <button onclick="startWebsiteSlugEdit()" style="flex-shrink:0;background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:5px 13px">Set</button>
+           <button class="line-btn" onclick="startWebsiteSlugEdit()">Set</button>
          </div>`;
   }
 
@@ -10406,7 +10348,7 @@ function renderWebsiteSection(p, keepNote = false) {
   if (availRow) {
     availRow.innerHTML = WEBSITE_AVAILABILITY.map(a => {
       const on = p.website_availability === a.value;
-      return `<button onclick="setWebsiteAvailability('${a.value}')" style="flex:1;padding:8px 6px;font-size:12px;border-radius:8px;cursor:pointer;border:1.5px solid ${on ? 'var(--burgundy)' : 'var(--border)'};background:${on ? 'var(--burgundy)' : '#fff'};color:${on ? '#fff' : 'var(--ink)'};font-weight:${on ? '600' : '400'}">${a.label}</button>`;
+      return `<button class="${on ? 'active' : ''}" onclick="setWebsiteAvailability('${a.value}')">${a.label}</button>`;
     }).join('');
   }
   const availHelp = document.getElementById('websiteAvailHelp');
@@ -10414,7 +10356,7 @@ function renderWebsiteSection(p, keepNote = false) {
     availHelp.textContent = websiteShownAvailability(p) === 'sold_out'
       ? 'This piece is sold, so the website says Sold out. Customers can still ask about it.'
       : WEBSITE_AVAILABILITY.find(a => a.value === p.website_availability)?.help
-      || 'Choose how customers can buy this piece. This is never guessed from stock.';
+      || 'Choose how customers can buy this piece.';
   }
 
   // Fulfilment note. Only repopulated when Saima is not mid-edit, so a render
@@ -10499,20 +10441,13 @@ function renderWebsiteSection(p, keepNote = false) {
   const canPublish = blocking.length === 0;
   const primary = (label, fn, icon) =>
     `<button id="websitePrimaryBtn" class="btn btn-primary" style="width:100%${canPublish ? '' : ';opacity:.5'}" ${canPublish ? '' : 'disabled'} onclick="${fn}"><i class="ti ${icon}"></i> ${label}</button>`;
-  const secondary = (label, fn, icon, colour) =>
-    `<button class="btn" style="width:100%;background:#fff;color:${colour};border:1.5px solid ${colour};font-weight:600" onclick="${fn}"><i class="ti ${icon}"></i> ${label}</button>`;
 
   if (status === 'draft') {
     actions.innerHTML = primary('Publish to Website', 'publishProductToWebsite()', 'ti-world-upload');
   } else if (status === 'published') {
-    actions.innerHTML =
-      `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:2px">Published in app. Website changes may take a few minutes to appear.</div>` +
-      secondary('Hide from Website', 'hideProductFromWebsite()', 'ti-eye-off', 'var(--muted)');
+    actions.innerHTML = `<button class="btn btn-plain" onclick="hideProductFromWebsite()">Hide from Website</button>`;
   } else {
-    actions.innerHTML =
-      `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:2px">Hidden from the website. This piece still appears everywhere in the app — Stock, Collections, Exhibitions, catalogs and share cards are unaffected.</div>` +
-      primary('Republish to Website', 'publishProductToWebsite()', 'ti-world-upload') +
-      `<button class="btn" style="width:100%;background:none;border:none;color:var(--muted);font-size:12px" onclick="_websiteMsg('Still hidden — nothing changed.')">Keep Hidden</button>`;
+    actions.innerHTML = primary('Republish to Website', 'publishProductToWebsite()', 'ti-world-upload');
   }
 }
 
@@ -10550,11 +10485,10 @@ function _fulfilmentHint(p) {
   const global = (websiteSettings?.made_to_order_lead_time || '').trim();
   if (availability === 'made_to_order' || availability === 'both') {
     return global
-      ? `Optional. Leave blank to use the website default: ${global}.`
-      : 'Optional. Add a note if this piece has a specific timing.';
+      ? `Leave blank to use the website default: ${global}.`
+      : '';
   }
-  // ready_now, or availability not chosen yet.
-  return 'Optional. Add a specific shipping or pickup note for this piece.';
+  return '';
 }
 
 // ── Fulfilment note ─────────────────────────────────────────────────────────
@@ -11229,8 +11163,7 @@ function buildSmartRecommendations() {
   if (boot.loading) {
     container.innerHTML = `<div class="rec-all-good" style="padding:40px 20px;text-align:center">
       <div style="width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--burgundy);border-radius:50%;animation:spin 0.9s linear infinite;margin:0 auto 16px"></div>
-      <p style="font-weight:600;color:var(--ink);margin-bottom:6px">Loading your boutique…</p>
-      <p style="font-size:13px;color:var(--muted)">Connecting to inventory</p>
+      <p style="color:var(--ink)">Loading your boutique…</p>
     </div>`;
     return;
   }
@@ -11253,80 +11186,66 @@ function buildSmartRecommendations() {
     return;
   }
 
-  // URGENT: items without prices
   const noPrice = inventory.filter(p => !p.is_archived && isProductAvailable(p) && !p.price);
   if (noPrice.length) {
-    recs.push({ type: 'urgent', icon: '💰', title: `${noPrice.length} item${noPrice.length > 1 ? 's' : ''} still need${noPrice.length === 1 ? 's' : ''} a price`, sub: 'Set prices so customers know what to expect', action: () => { showScreen('stock'); filterStock('needs-price', document.querySelector('#stockFilterPills .tab-pill:last-child')); } });
+    recs.push({ title: `${noPrice.length} item${noPrice.length > 1 ? 's' : ''} still need${noPrice.length === 1 ? 's' : ''} a price`, action: () => { showScreen('stock'); filterStock('needs-price', document.getElementById('t-filterNeeds')); } });
   }
 
-  // URGENT: items with no marketing package
   const noPackage = inventory.filter(p => !p.is_archived && isProductAvailable(p) && !p.caption_en);
   if (noPackage.length) {
-    recs.push({ type: 'urgent', icon: '📦', title: `${noPackage.length} piece${noPackage.length > 1 ? 's' : ''} ${noPackage.length > 1 ? 'have' : 'has'} no marketing content`, sub: 'Open each piece and tap "Create Marketing Package"', action: () => showScreen('stock') });
+    recs.push({ title: `${noPackage.length} piece${noPackage.length > 1 ? 's' : ''} ${noPackage.length > 1 ? 'have' : 'has'} no marketing content`, action: () => showScreen('stock') });
   }
 
-  // INFO: available items with no size data
   const noSizes = inventory.filter(p => !p.is_archived && isProductAvailable(p) && !getSizeInventory(p));
   if (noSizes.length) {
-    recs.push({ type: 'info', icon: '📐', title: `${noSizes.length} item${noSizes.length > 1 ? 's' : ''} missing size info`, sub: 'Open each piece in Stock and add size counts', action: () => showScreen('stock') });
+    recs.push({ title: `${noSizes.length} item${noSizes.length > 1 ? 's have' : ' has'} no sizes`, action: () => showScreen('stock') });
   }
 
   if (_listError.exhibitions) {
-    recs.push({ type: 'urgent', icon: '⚠️', title: 'Exhibitions could not be loaded', sub: 'Open Show and tap Try again', action: () => showScreen('show') });
+    recs.push({ failed: true, title: 'Exhibitions could not be loaded', action: () => showScreen('show') });
   }
 
-  // INFO: upcoming exhibitions
   const upcoming = exhibitions.filter(e => e.status === 'upcoming');
   upcoming.forEach(e => {
     const daysAway = e.date ? Math.round((new Date(e.date) - new Date()) / 86400000) : null;
     if (daysAway !== null && daysAway >= 0 && daysAway <= 14) {
-      recs.push({ type: 'urgent', icon: '🏪', title: `${e.name} is in ${daysAway === 0 ? 'today' : daysAway + ' day' + (daysAway > 1 ? 's' : '')}`, sub: 'Open Exhibition Mode to prepare your packing list', action: () => { showScreen('show'); setTimeout(() => openExhibitionDetail(e.id), 100); } });
+      recs.push({ title: `${e.name} is ${daysAway === 0 ? 'today' : 'in ' + daysAway + ' day' + (daysAway > 1 ? 's' : '')}`, action: () => { showScreen('show'); setTimeout(() => openExhibitionDetail(e.id), 100); } });
     } else if (daysAway !== null && daysAway > 14) {
-      recs.push({ type: 'info', icon: '📅', title: `${e.name} is coming up`, sub: e.date + (e.location ? ' · ' + e.location : ''), action: () => showScreen('show') });
+      recs.push({ title: `${e.name} is on ${_saleDayLabel(String(e.date).slice(0, 10))}`, action: () => showScreen('show') });
     }
   });
 
-  // INFO: active exhibitions
   const active = exhibitions.filter(e => e.status === 'active');
   if (active.length) {
-    recs.push({ type: 'urgent', icon: '🔴', title: `${active[0].name} is happening now`, sub: 'Tap to mark sales in real time', action: () => { showScreen('show'); setTimeout(() => openExhibitionDetail(active[0].id), 100); } });
+    recs.push({ title: `${active[0].name} is happening now`, action: () => { showScreen('show'); setTimeout(() => openExhibitionDetail(active[0].id), 100); } });
   }
 
-  // INFO: seasonal awareness
   const month = new Date().getMonth() + 1;
   const seasonHints = { 3: 'Eid season is approaching', 4: 'Eid season — your busiest time', 5: 'Wedding season starts now', 6: 'Peak wedding season', 9: 'Eid al-Adha season', 10: 'Fall wedding season', 11: 'Formal season — think parties and mehndi' };
   if (seasonHints[month]) {
-    recs.push({ type: 'info', icon: '🌸', title: seasonHints[month], sub: 'Make sure your best pieces are listed and priced', action: () => showScreen('stock') });
+    recs.push({ title: seasonHints[month], action: () => showScreen('stock') });
   }
 
-  // INFO: old available pieces (>45 days unsold)
   const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 45);
   const oldPieces = inventory.filter(p => !p.is_archived && isProductAvailable(p) && new Date(p.created_at) < cutoff);
   if (oldPieces.length) {
-    recs.push({ type: 'info', icon: '🔄', title: `${oldPieces.length} older piece${oldPieces.length > 1 ? 's' : ''} could use fresh promotion`, sub: 'Generate new marketing content to re-share on WhatsApp', action: () => showScreen('stock') });
+    recs.push({ title: `${oldPieces.length} piece${oldPieces.length > 1 ? 's' : ''} unsold for over 45 days`, action: () => showScreen('stock') });
   }
 
-  // GOOD: pieces available and ready
   const availableItems = inventory.filter(p => !p.is_archived && isProductAvailable(p));
   if (availableItems.length > 0 && !noPackage.length && !noPrice.length) {
-    recs.push({ type: 'good', icon: '✅', title: `${availableItems.length} piece${availableItems.length > 1 ? 's' : ''} ready to share`, sub: 'All available items are priced and have marketing content', action: () => showScreen('stock') });
+    recs.push({ title: `${availableItems.length} piece${availableItems.length > 1 ? 's' : ''} ready to share`, action: () => showScreen('stock') });
   }
 
   // Fallback
   if (!recs.length) {
-    container.innerHTML = `<div class="rec-all-good"><i class="ti ti-wand" style="color:var(--gold)"></i><p style="color:var(--ink);font-weight:500">You're all caught up</p><p>Add new pieces or prepare for your next exhibition.</p></div>`;
+    container.innerHTML = `<div class="rec-all-good"><p style="margin:0">You're all caught up</p></div>`;
     return;
   }
 
-  container.innerHTML = `<div class="rec-list">${recs.map((r, i) => `
-    <div class="rec-card ${r.type}" onclick="_recActions[${i}]()">
-      <div class="rec-icon">${r.icon}</div>
-      <div class="rec-body">
-        <div class="rec-title">${r.title}</div>
-        ${r.sub ? `<div class="rec-sub">${r.sub}</div>` : ''}
-      </div>
-      <i class="ti ti-chevron-right rec-arrow"></i>
-    </div>`).join('')}</div>`;
+  container.innerHTML = `<div class="rec-list">${recs.map((r, i) =>
+    `<button class="rec-row${r.failed ? ' failed' : ''}" onclick="_recActions[${i}]()"><span><bdi>${_esc(r.title)}</bdi></span><i class="ti ti-chevron-right"></i></button>`
+  ).join('')}</div>`;
   // Store actions on window to avoid inline handler issues
   window._recActions = recs.map(r => r.action);
 }
@@ -12261,7 +12180,6 @@ async function _runGenerateModelPhoto(targetImgId, outputDivId, btnId) {
 
         _lastPhase = 'dom-photo-tools-summary';
         console.log('[genModelPhoto]', { rid: _rid, phase: _lastPhase });
-        _updatePhotoToolsSummary(currentProduct);
 
         _lastPhase = 'dom-apply-photo-view';
         // Set default view to ai-only on first-time generation, then apply to hero
@@ -12806,30 +12724,14 @@ async function retryAppBoot() {
   await _bootLoadData();
 }
 
-// ─── NUDGES ───────────────────────────────────────────────────────────────────
-function productNudge(p) {
-  if (isProductSoldOut(p)) return '';
-  if (p.status === 'reserved') return '<span class="nudge-chip" style="background:#FFF8E1;color:#E65100">Reserved</span>';
-  if (!p.price) return '<span class="nudge-chip nudge-price">💰 Needs price</span>';
-  if (!p.caption_en) return '<span class="nudge-chip nudge-pkg">📦 No marketing yet</span>';
-  const ageDays = Math.floor((Date.now() - new Date(p.created_at)) / 86400000);
-  if (ageDays > 45) return '<span class="nudge-chip nudge-old">🔄 Repost?</span>';
-  return '<span class="nudge-chip nudge-share">✓ Ready to share</span>';
-}
-
-function productDetailNudge(p) {
-  if (isProductSoldOut(p)) return '';
-  const lines = [];
-  if (!p.price) lines.push({ cls: 'nudge-price', text: '💰 Set a price before sharing with customers.' });
-  if (p.price && !p.caption_en) lines.push({ cls: 'nudge-pkg', text: '📦 Tap "Create Marketing Package" to generate captions, WhatsApp message, and hashtags.' });
-  if (p.caption_en) {
-    const ageDays = Math.floor((Date.now() - new Date(p.created_at)) / 86400000);
-    if (ageDays > 45) lines.push({ cls: 'nudge-old', text: '🔄 This piece has been available for over 45 days — consider resharing or adjusting the price.' });
-    const upcomingExh = exhibitions.find(e => e.status === 'upcoming');
-    if (upcomingExh) lines.push({ cls: 'nudge-share', text: `🏪 Add to ${upcomingExh.name} before the exhibition.` });
-  }
-  if (!lines.length) return '';
-  return lines.map(l => `<div class="detail-nudge ${l.cls}">${l.text}</div>`).join('');
+// ─── STOCK CARD STATE ─────────────────────────────────────────────────────────
+// Only what sets a piece apart. A piece that can be sold says nothing.
+function stockStateLabel(p) {
+  if (p.is_archived) return '<span class="status-pill status-closed">Archived</span>';
+  if (isProductSoldOut(p)) return '<span class="status-pill status-sold">Sold out</span>';
+  if (p.status === 'reserved') return '<span class="status-pill status-reserved">Reserved</span>';
+  const unsoldDays = Math.floor((Date.now() - new Date(p.created_at)) / 86400000);
+  return unsoldDays > 45 ? '<div class="product-sku">Unsold for over 45 days</div>' : '';
 }
 
 // ─── PKR / COST CURRENCY ──────────────────────────────────────────────────────
@@ -13985,8 +13887,9 @@ function renderInventory() {
     _stockActions[_si] = p.id;
     const sizeSummary = (() => {
       const s = getAvailableSizeSummary(p);
+      if (isProductSoldOut(p)) return '';
       if (s) return `<div class="size-summary">${s}</div>`;
-      if (isProductAvailable(p)) return '<div class="size-summary" style="color:#C08000">No sizes added</div>';
+      if (isProductAvailable(p)) return '<div class="size-summary" style="color:#7a4500">No sizes</div>';
       return '';
     })();
     const thumbSrc = productImageSrc(p);
@@ -13996,19 +13899,15 @@ function renderInventory() {
     return `<div class="product-card" onclick="openProductDetail(window._stockActions[${_si}])">
       <div class="product-thumb" style="position:relative">
         ${thumbHTML}
-        <div class="product-sku">${p.sku}</div>
       </div>
       <div class="product-info">
         <div class="product-name">${p.name}</div>
         <div class="product-price ${p.price ? '' : 'no-price'}">${p.price ? '$' + p.price : 'No price'}</div>
-        <span class="status-pill status-${p.status}">${p.status}</span>
-        ${p.is_archived ? '<span class="nudge-chip" style="background:#f0e8d8;color:#7a4500">Archived</span>' : ''}
+        <div class="product-sku">${p.sku}</div>
         ${sizeSummary}
-        ${p.is_archived ? '' : productNudge(p)}
+        ${stockStateLabel(p)}
       </div>
-      <button class="card-pkg-btn ${p.caption_en ? 'has-pkg' : ''}" onclick="event.stopPropagation();openAndMarket(window._stockActions[${_si}])" title="${p.caption_en ? 'View marketing package' : 'Create marketing package'}">
-        <i class="ti ti-package"></i>${p.caption_en ? ' Package ✓' : ' Market'}
-      </button>
+      <button class="card-pkg-btn" onclick="event.stopPropagation();openAndMarket(window._stockActions[${_si}])">${p.caption_en ? 'View marketing' : 'Create marketing'}</button>
     </div>`;
   }).join('');
   window._stockActions = _stockActions;
@@ -14059,15 +13958,6 @@ function _togglePhotoTools() {
   const open = content.style.display !== 'none';
   content.style.display = open ? 'none' : 'block';
   if (chevron) chevron.style.transform = open ? '' : 'rotate(180deg)';
-}
-
-function _updatePhotoToolsSummary(p) {
-  const el = document.getElementById('detailPhotoToolsSummary');
-  if (!el) return;
-  const list = getProductImagesSync(p);
-  const parts = [getModelProductImage(p) ? 'AI: Generated' : 'AI: None'];
-  parts.push(list.length ? `${list.length} photo${list.length > 1 ? 's' : ''}` : 'No photos yet');
-  el.textContent = parts.join(' · ');
 }
 
 function _openHeroLightbox() {
@@ -14496,13 +14386,16 @@ function _refillDetailKeepingEdits(p) {
   }
 }
 
+const _plainWord = v => { const t = String(v || '').replace(/-/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
+const _detailMetaText = p => [_plainWord(p.garment_type), _plainWord(p.season), p.category, p.colors].filter(Boolean).join(', ');
+
 function _openProductDetailUI(p) {
   // Photo view: determine effective preference and apply
   _applyPhotoView(null, p);
 
   document.getElementById('detailSKU').textContent = p.sku;
   document.getElementById('detailName').textContent = p.name;
-  document.getElementById('detailMeta').innerHTML = [p.garment_type, p.season, p.category, p.colors].filter(Boolean).map(m => `<span class="meta-chip">${m}</span>`).join('');
+  document.getElementById('detailMeta').textContent = _detailMetaText(p);
   _renderDetailDesc(p);
   renderGarmentDetails(p);
   // Read-only: resolves images, never migrates or writes.
@@ -14527,38 +14420,30 @@ function _openProductDetailUI(p) {
     _detailCollLabel.textContent = _collectionsSummaryLabel(_detailCollArr);
     _detailCollLabel.style.color = _detailCollArr.length ? 'var(--ink)' : 'var(--muted)';
   }
-  // Photo tools disclosure: default collapsed when AI exists, expanded when not
   const _ptContent = document.getElementById('detailPhotoToolsContent');
   const _ptChevron = document.getElementById('detailPhotoToolsChevron');
-  const _hasModelImg = !!getModelProductImage(p);
-  if (_ptContent) _ptContent.style.display = _hasModelImg ? 'none' : 'block';
-  if (_ptChevron) _ptChevron.style.transform = _hasModelImg ? '' : 'rotate(180deg)';
-  _updatePhotoToolsSummary(p);
+  if (_ptContent) _ptContent.style.display = 'none';
+  if (_ptChevron) _ptChevron.style.transform = '';
 
   // Model photo section: hide output div (fresh generation state) on open; show null-state if no model photo
   const _dmo = document.getElementById('detailModelOutput');
   const _dmi = document.getElementById('detailModelImg');
   const _dms = document.getElementById('detailModelStatus');
-  const _dmn = document.getElementById('detailModelNullState');
   const _dfr = document.getElementById('detailFashnRetryRow');
   if (_dms) _dms.textContent = '';
   // Never show the management-block image on open — hero already shows model_photo via _applyPhotoView
   if (_dmo) _dmo.style.display = 'none';
   if (_dmi) _dmi.src = '';
   if (_dfr) _dfr.style.display = 'none';
-  if (_dmn) _dmn.style.display = _hasModelImg ? 'none' : 'block';
   const _mso = document.getElementById('mktShareOutput');
   if (_mso) { _mso.style.display = 'none'; _mso.innerHTML = ''; }
   window._currentShareCardUrl = null;
   document.querySelectorAll('.js-view-ref-btn').forEach(b => b.style.display = 'none');
-  document.getElementById('detailNudgeBanner').innerHTML = productDetailNudge(p);
   // Update Marketing & Share button label based on whether package already exists
   const _msb = document.getElementById('mktShareBtn');
-  if (_msb) _msb.innerHTML = `<i class="ti ti-package"></i> Marketing &amp; Share`;
+  if (_msb) _msb.textContent = 'Marketing & Share';
   document.getElementById('reservedForRow').style.display = p.status === 'reserved' ? 'block' : 'none';
   document.getElementById('reservedForInput').value = p.reserved_for || '';
-  const _masr = document.getElementById('markAllSoldRow');
-  if (_masr) _masr.style.display = getSizeInventory(p) ? 'block' : 'none';
   const _sor = document.getElementById('detailSizeSoldOutRow');
   if (_sor) _sor.style.display = getSizeInventory(p) ? 'block' : 'none';
   ['available','reserved','sold'].forEach(s => {
@@ -14569,8 +14454,8 @@ function _openProductDetailUI(p) {
   // Archive / Restore button visibility
   const archBtn = document.getElementById('archiveProductBtn');
   const restBtn = document.getElementById('restoreProductBtn');
-  if (archBtn) { archBtn.style.display = p.is_archived ? 'none' : 'block'; archBtn.disabled = false; archBtn.innerHTML = '<i class="ti ti-archive"></i> Archive Product'; }
-  if (restBtn) { restBtn.style.display = p.is_archived ? 'block' : 'none'; restBtn.disabled = false; restBtn.innerHTML = '<i class="ti ti-archive-off"></i> Restore Product'; }
+  if (archBtn) { archBtn.style.display = p.is_archived ? 'none' : 'flex'; archBtn.disabled = false; archBtn.innerHTML = '<i class="ti ti-archive"></i> Archive Product'; }
+  if (restBtn) { restBtn.style.display = p.is_archived ? 'flex' : 'none'; restBtn.disabled = false; restBtn.innerHTML = '<i class="ti ti-archive-off"></i> Restore Product'; }
   // Capture snapshot for pending-change detection
   window._detailOrigSnapshot = _detailSnapshot(p);
   window._detailShownValues = Object.fromEntries(['detailPriceInput', 'detailNotesInput', 'detailCollectionInput', 'reservedForInput']
@@ -14969,8 +14854,6 @@ async function saveProductEdits(opts) {
       }
     }
     if (stillOpen) {
-      const _masr2 = document.getElementById('markAllSoldRow');
-      if (_masr2) _masr2.style.display = getSizeInventory(currentProduct) ? 'block' : 'none';
       const _sor2 = document.getElementById('detailSizeSoldOutRow');
       if (_sor2) _sor2.style.display = getSizeInventory(currentProduct) ? 'block' : 'none';
     }
@@ -16935,15 +16818,15 @@ async function openMktShareWorkspace() {
   if (!currentProduct._hydrated) { showToast('Still loading product details — please wait a moment'); return; }
   if (_hasPendingProductDetailChanges()) {
     const mktBtn = document.getElementById('mktShareBtn');
-    if (mktBtn) { mktBtn.disabled = true; mktBtn.innerHTML = '…Saving latest product details…'; }
+    if (mktBtn) { mktBtn.disabled = true; mktBtn.textContent = 'Saving latest product details…'; }
     try {
       await saveProductEdits({ silent: true, reason: 'before-marketing' });
     } catch(e) {
       showToast('Could not save: ' + e.message, 7000);
-      if (mktBtn) { mktBtn.disabled = false; mktBtn.innerHTML = '<i class="ti ti-package"></i> Marketing &amp; Share'; }
+      if (mktBtn) { mktBtn.disabled = false; mktBtn.textContent = 'Marketing & Share'; }
       return;
     }
-    if (mktBtn) { mktBtn.disabled = false; mktBtn.innerHTML = '<i class="ti ti-package"></i> Marketing &amp; Share'; }
+    if (mktBtn) { mktBtn.disabled = false; mktBtn.textContent = 'Marketing & Share'; }
     if (currentProduct?.id !== id) return;   // another piece was opened meanwhile
   }
   const p = inventory.find(x => x.id === currentProduct.id) || currentProduct;
@@ -17631,7 +17514,7 @@ async function _applyAmendChanges(btn) {
       // Refresh Product Detail DOM
       if (stillOpen) _renderDetailDesc(currentProduct);
       const _dm = document.getElementById('detailMeta');
-      if (_dm && stillOpen) _dm.innerHTML = [currentProduct.garment_type, currentProduct.season, currentProduct.category, currentProduct.colors].filter(Boolean).map(m => `<span class="meta-chip">${m}</span>`).join('');
+      if (_dm && stillOpen) _dm.textContent = _detailMetaText(currentProduct);
       if (update.name && stillOpen) {
         const _dn = document.getElementById('detailName');
         if (_dn) _dn.textContent = currentProduct.name;
@@ -18814,7 +18697,7 @@ async function openExhibitionDetail(id) {
       const p = ei.product;
       // Product inventory is the source of truth — no copy lives on the join row.
       // getAvailableSizeSummary is union-based, so a product still on letter
-      // sizes shows "S ×1 · M ×2" rather than breaking.
+      // sizes shows "S ×1, M ×2" rather than breaking.
       const summary  = getAvailableSizeSummary(p);
       const soldOut  = isProductSoldOut(p);
       const canSell  = !soldOut && getAvailableSizeLabels(p).length > 0;
