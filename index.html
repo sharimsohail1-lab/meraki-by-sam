@@ -240,6 +240,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .list-box { background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
 .list-row { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 56px; padding: 12px; border: none; background: none; text-align: left; color: var(--ink); font-size: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .list-box > * + * { border-top: 1px solid var(--border); }
+.plain-list > * + * { border-top: 1px solid var(--border); }
 .list-row:active { background: var(--gold-pale); }
 .list-row > div { min-width: 0; }
 .list-row > .ti-chevron-right { color: var(--muted); font-size: 16px; flex-shrink: 0; }
@@ -480,8 +481,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 
     <!-- STOREFRONT HOME (homepage merchandising) -->
     <div id="screen-storefront" class="screen">
-      <p class="section-title" style="margin-bottom:4px">Website Home</p>
-      <div style="font-size:12px;color:var(--muted);line-height:1.55;margin-bottom:14px">What people see first on merakibysaima.com. You choose what goes in each part — the website decides how it looks.</div>
+      <p class="section-title">Website Home</p>
       <div id="storefrontBody"></div>
       <div style="height:20px"></div>
     </div>
@@ -863,49 +863,39 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title">Website Settings</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('websiteSettingsSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">
-      Details shown across merakibysaima.com. Everything about an individual piece — price, photos, description — stays on that piece.
+    <div class="list-box" style="margin-bottom:20px">
+      <button class="list-row" onclick="closeSheet('websiteSettingsSheet');showScreen('storefront')"><div style="flex:1">Website Home</div><i class="ti ti-chevron-right"></i></button>
     </div>
 
-    <div class="group-title">Homepage</div>
-    <div onclick="closeSheet('websiteSettingsSheet');showScreen('storefront')" style="display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;margin-bottom:6px">
-      <i class="ti ti-layout-dashboard" style="color:var(--burgundy);font-size:18px;flex-shrink:0"></i>
-      <span style="flex:1;font-size:13px;color:var(--ink)">Website Home</span>
-      <i class="ti ti-chevron-right" style="color:var(--muted)"></i>
-    </div>
-    <p style="font-size:11px;color:var(--muted);margin:2px 0 18px;line-height:1.5">The campaign, the featured pieces and the new arrivals shown on the front page.</p>
-
-    <div class="group-title" style="border-top:1px solid var(--border);padding-top:14px">Contact</div>
+    <div class="group-title">Contact</div>
     <div class="field-label">WhatsApp</div>
     <input type="tel" id="wsWhatsapp" class="field-input" placeholder="+92 300 1234567" style="margin-bottom:2px">
     <div class="ws-err" id="wsWhatsappErr"></div>
-    <p style="font-size:11px;color:var(--muted);margin:2px 0 10px">Include the country code.</p>
+    <p class="note" style="margin:2px 0 14px">Include the country code.</p>
 
     <div class="field-label">Email</div>
     <input type="email" id="wsEmail" class="field-input" placeholder="hello@merakibysaima.com" autocapitalize="off" style="margin-bottom:2px">
     <div class="ws-err" id="wsEmailErr"></div>
 
-    <div class="field-label" style="margin-top:10px">Instagram</div>
+    <div class="field-label" style="margin-top:14px">Instagram</div>
     <input type="text" id="wsInstagram" class="field-input" placeholder="@merakibysaima" autocapitalize="off" style="margin-bottom:2px">
     <div class="ws-err" id="wsInstagramErr"></div>
-    <p style="font-size:11px;color:var(--muted);margin:2px 0 18px">A link or a username — either works.</p>
 
-    <div class="group-title" style="border-top:1px solid var(--border);padding-top:14px">Service</div>
+    <div class="group-title" style="margin-top:24px">Service</div>
     <div class="field-label">Where you are</div>
-    <input type="text" id="wsLocation" class="field-input" placeholder="e.g. Lahore, Pakistan" style="margin-bottom:10px">
+    <input type="text" id="wsLocation" class="field-input" placeholder="e.g. Lahore, Pakistan" style="margin-bottom:14px">
 
-    <div class="field-label">Default made-to-order timing</div>
-    <input type="text" id="wsLeadTime" class="field-input" placeholder="e.g. 4–6 weeks" style="margin-bottom:2px">
-    <p style="font-size:11px;color:var(--muted);margin:2px 0 10px">Used for made-to-order pieces unless a piece has its own fulfilment note.</p>
+    <div class="field-label">Made-to-order timing</div>
+    <input type="text" id="wsLeadTime" class="field-input" placeholder="e.g. 4–6 weeks" style="margin-bottom:14px">
 
     <div class="field-label">Sizes &amp; service note</div>
-    <input type="text" id="wsSizeNote" class="field-input" placeholder="e.g. Sizes 38–52 and custom" style="margin-bottom:10px">
+    <input type="text" id="wsSizeNote" class="field-input" placeholder="e.g. Sizes 38–52 and custom" style="margin-bottom:14px">
 
     <div class="field-label">Reply time</div>
     <input type="text" id="wsInquiryNote" class="field-input" placeholder="e.g. We reply personally within one working day" style="margin-bottom:18px">
 
     <div id="wsStatus" style="display:none;font-size:12px;text-align:center;margin-bottom:8px"></div>
-    <button class="btn btn-primary" id="wsSaveBtn" style="width:100%" onclick="saveWebsiteSettings(this)"><i class="ti ti-device-floppy"></i> Save</button>
+    <button class="btn btn-primary" id="wsSaveBtn" style="width:100%" onclick="saveWebsiteSettings(this)">Save</button>
     <div style="height:20px"></div>
   </div>
 </div>
@@ -918,9 +908,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title" id="homeCampaignSheetTitle">Current Campaign</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeCampaignSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">The picture and words at the very top of the homepage. Tapping it opens wherever the campaign goes.</div>
     <div id="homeCampaignBody"></div>
-    <button class="btn btn-primary" style="width:100%" onclick="saveCampaign(this)"><i class="ti ti-device-floppy"></i> Save</button>
+    <button class="btn btn-primary" style="width:100%" onclick="saveCampaign(this)">Save</button>
     <div style="height:20px"></div>
   </div>
 </div>
@@ -936,9 +925,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title">Featured Edit</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeFeaturedSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">The group of pieces shown just under the campaign.</div>
     <div id="homeFeaturedBody"></div>
-    <button class="btn btn-primary" style="width:100%" onclick="saveFeaturedEdit(this)"><i class="ti ti-device-floppy"></i> Save</button>
+    <button class="btn btn-primary" style="width:100%" onclick="saveFeaturedEdit(this)">Save</button>
     <div style="height:20px"></div>
   </div>
 </div>
@@ -950,9 +938,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title">New Arrivals</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeNewArrivalsSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">Your newest pieces, chosen by the website automatically.</div>
     <div id="homeNewArrivalsBody"></div>
-    <button class="btn btn-primary" style="width:100%" onclick="saveNewArrivals(this)"><i class="ti ti-device-floppy"></i> Save</button>
+    <button class="btn btn-primary" style="width:100%" onclick="saveNewArrivals(this)">Save</button>
     <div style="height:20px"></div>
   </div>
 </div>
@@ -964,9 +951,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title">Edit</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('curatedEditSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">A hand-picked group of pieces with its own page. Pieces can come from any collection.</div>
     <div id="curatedEditBody"></div>
-    <button class="btn btn-primary" style="width:100%" onclick="saveCuratedEdit(this)"><i class="ti ti-device-floppy"></i> Save</button>
+    <button class="btn btn-primary" style="width:100%" onclick="saveCuratedEdit(this)">Save</button>
     <div style="height:20px"></div>
   </div>
 </div>
@@ -8362,66 +8348,45 @@ let _homeEditingEditId = null;  // curated edit open in the editor
 let _homePickerCtx = null;      // where the product picker should hand its result
 
 function _homeRow(label, value) {
-  return `<div style="display:flex;gap:10px;font-size:12px;line-height:1.6;padding:2px 0">
-    <span style="width:104px;flex-shrink:0;color:var(--muted)">${label}</span>
-    <span style="flex:1;min-width:0;color:var(--ink);word-break:break-word">${value}</span>
+  return `<div style="display:flex;gap:12px;font-size:13px;line-height:1.5;padding:3px 0">
+    <span style="width:64px;flex-shrink:0;color:var(--muted)">${label}</span>
+    <span style="flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere">${value}</span>
   </div>`;
 }
 
-const _homeOnBadge = on => on
-  ? '<span style="font-size:10px;color:#1d5c3f;background:#e7f4ed;border-radius:10px;padding:2px 8px">Showing</span>'
-  : '<span style="font-size:10px;color:var(--muted);background:var(--sand-light);border-radius:10px;padding:2px 8px">Hidden</span>';
+const _homeOffBadge = word => `<span style="font-size:12px;color:var(--muted);background:var(--sand-light);border-radius:10px;padding:2px 8px">${word}</span>`;
 
 const _homeMissing = '<span style="color:var(--muted)">Not set</span>';
+
+function _homeMoveButtons(call, i, count) {
+  return `<button class="line-btn square" onclick="${call(-1)}" ${i === 0 ? 'disabled' : ''} aria-label="Move up"><i class="ti ti-chevron-up"></i></button>
+    <button class="line-btn square" onclick="${call(1)}" ${i === count - 1 ? 'disabled' : ''} aria-label="Move down"><i class="ti ti-chevron-down"></i></button>`;
+}
 
 function renderStorefrontHome() {
   const el = document.getElementById('storefrontBody');
   if (!el) return;
   if (!websiteSettings) {
-    el.innerHTML = `<div class="empty"><i class="ti ti-cloud-off"></i><p>Could not load the website settings.<br>The website itself is unchanged.</p></div>
-      <button onclick="this.disabled=true;loadWebsiteSettings().then(renderStorefrontHome)" style="display:block;margin:0 auto;padding:10px 18px;border:1px solid var(--border);border-radius:10px;background:#fff;font-size:13px;color:var(--ink);cursor:pointer">Try again</button>`;
+    el.innerHTML = `<div class="empty-note">Could not load the website settings. The website itself is unchanged.</div>
+      <button class="btn btn-plain" onclick="this.disabled=true;loadWebsiteSettings().then(renderStorefrontHome)">Try again</button>`;
     return;
   }
   const cfg = getHomepageConfig();
-  const c = cfg.campaign, f = cfg.featured_edit, n = cfg.new_arrivals;
+  const f = cfg.featured_edit, n = cfg.new_arrivals;
   const v = validateHomepageConfig(cfg);
-  const enabled = enabledHomepageSections(cfg);
 
   const notice = isHomepageUnconfigured()
-    ? `<div style="font-size:12px;color:var(--muted);background:var(--sand-light);border-radius:8px;padding:10px 12px;margin-bottom:14px;line-height:1.55">Nothing is set up yet, so the website homepage carries on exactly as it does today. Anything you set here replaces that piece of it.</div>`
+    ? `<div class="note" style="margin-bottom:14px">Nothing is set up yet, so the website keeps its usual homepage.</div>`
     : '';
 
-  // ── What the website will show ──
   const problems = v.issues.filter(i => i.severity === 'error');
   const warnings = v.issues.filter(i => i.severity === 'warning');
-  const statusLine = v.mode === 'campaign'
-    ? '<span style="color:#1d5c3f;font-weight:600">A campaign is live on the website.</span>'
-    : '<span style="color:var(--ink);font-weight:600">Default homepage is showing.</span>' +
-      '<span style="color:var(--muted)"> No campaign is running.</span>';
+  const issueList = (problems.length ? problems : warnings).map(i =>
+    `<div style="font-size:12px;color:${problems.length ? '#8a1f1f' : '#7a4500'};line-height:1.5;margin-top:4px">${HOMEPAGE_SECTION_LABELS[i.section]}: ${_esc(i.message)}</div>`).join('');
 
-  const orderLine = enabled.length
-    ? enabled.map((k, i) => `<div style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink);padding:2px 0">
-         <span style="flex-shrink:0;width:18px;height:18px;border-radius:9px;background:var(--sand-light);color:var(--muted);font-size:10px;display:flex;align-items:center;justify-content:center">${i + 1}</span>
-         <span>${HOMEPAGE_SECTION_LABELS[k]}</span>
-       </div>`).join('')
-    : '<div style="font-size:12px;color:var(--muted)">Nothing from here is switched on, so the website shows its usual homepage.</div>';
-
-  const issueList = problems.length
-    ? `<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px">` +
-      problems.map(i => `<div style="font-size:11px;color:#8a1f1f;line-height:1.5;padding:2px 0">${HOMEPAGE_SECTION_LABELS[i.section]}: ${_esc(i.message)}</div>`).join('') +
-      `</div>`
-    : (warnings.length
-        ? `<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px">` +
-          warnings.map(i => `<div style="font-size:11px;color:#7a4500;line-height:1.5;padding:2px 0">${HOMEPAGE_SECTION_LABELS[i.section]}: ${_esc(i.message)}</div>`).join('') +
-          `</div>`
-        : '');
-
-  const summary = `<div class="card" style="margin-bottom:14px;padding:14px">
-    <div class="group-title">What the website will show</div>
-    <div style="font-size:12px;line-height:1.6;margin-bottom:${enabled.length ? '8px' : '0'}">${statusLine}</div>
-    ${orderLine}
-    ${issueList}
-  </div>`;
+  const summary = `<div style="font-size:14px;color:var(--ink);line-height:1.5;margin-bottom:14px">${
+    v.mode === 'campaign' ? 'A campaign is live on the website.' : 'No campaign is running, so the website shows its usual homepage.'
+  }${issueList}</div>`;
 
   const featuredProducts = resolveFeaturedProducts(cfg);
   const sourceLabel = {
@@ -8430,133 +8395,89 @@ function renderStorefrontHome() {
     new_arrivals: 'Newest pieces',
   }[f.source_type];
 
-  const campaignActive = isCampaignActive(cfg);
-  const live = activeCampaigns(cfg);
-
   // One row per campaign, in the order the website will show them.
-  const campaignRow = (cam, i) => {
-    const pos = cam.show ? live.indexOf(cam) + 1 : null;
-    const last = i === cfg.campaigns.length - 1;
-    return `<div style="display:flex;gap:8px;align-items:flex-start;padding:9px 0;border-top:${i ? '1px solid var(--border)' : 'none'}">
-      <div style="flex:1;min-width:0">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <span style="font-size:13px;font-weight:600;color:var(--ink);word-break:break-word">${cam.heading ? _esc(cam.heading) : '<span style="font-weight:400;color:var(--muted)">Untitled campaign</span>'}</span>
-          ${cam.show
-            ? `<span style="font-size:10px;color:#1d5c3f;background:#e7f4ed;border-radius:10px;padding:2px 8px">Live · ${pos}</span>`
-            : '<span style="font-size:10px;color:var(--muted);background:var(--sand-light);border-radius:10px;padding:2px 8px">Off</span>'}
-        </div>
-        <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:2px">
-          ${cam.media_url ? (cam.media_type === 'video' ? 'Video' : 'Image') : '<span style="color:#7a4500">No picture</span>'} ·
-          ${{ default: 'Everyday', festive: 'Festive', bridal: 'Bridal' }[cam.theme]} ·
-          ${cam.cta_destination_type === 'none'
-            ? 'goes nowhere'
-            : `${_esc(describeCtaDestination(cam))}${cam.show_cta === false ? ' · no button' : ''}`}
-        </div>
+  const campaignRow = (cam, i) => `<div style="padding:10px 0;border-top:${i ? '1px solid var(--border)' : 'none'}">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="row-name">${cam.heading ? _esc(cam.heading) : 'Untitled campaign'}</span>
+        ${cam.show ? '' : _homeOffBadge('Off')}
       </div>
-      <div style="display:flex;gap:4px;flex-shrink:0">
-        <button onclick="moveCampaign('${cam.id}', -1)" ${i === 0 ? 'disabled' : ''} title="Move up" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--ink);cursor:pointer;width:30px;height:30px;opacity:${i === 0 ? '.35' : '1'}"><i class="ti ti-chevron-up"></i></button>
-        <button onclick="moveCampaign('${cam.id}', 1)" ${last ? 'disabled' : ''} title="Move down" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--ink);cursor:pointer;width:30px;height:30px;opacity:${last ? '.35' : '1'}"><i class="ti ti-chevron-down"></i></button>
-        <button onclick="toggleCampaignShow('${cam.id}')" title="${cam.show ? 'Switch off' : 'Switch on'}" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--ink);cursor:pointer;width:30px;height:30px"><i class="ti ti-${cam.show ? 'eye-off' : 'eye'}"></i></button>
-        <button onclick="openCampaignEditor('${cam.id}')" style="background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:6px 12px;min-height:30px">Edit</button>
+      <div class="meta-line">
+        ${cam.media_url ? `<span>${cam.media_type === 'video' ? 'Video' : 'Image'}</span>` : '<span style="color:#7a4500">No picture</span>'}
+        <span>${{ default: 'Everyday', festive: 'Festive', bridal: 'Bridal' }[cam.theme]}</span>
+        <span>${cam.cta_destination_type === 'none' ? 'Opens nothing' : `Opens ${_esc(describeCtaDestination(cam))}`}</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        ${cfg.campaigns.length > 1 ? _homeMoveButtons(dir => `moveCampaign('${cam.id}', ${dir})`, i, cfg.campaigns.length) : ''}
+        <button class="line-btn" onclick="toggleCampaignShow('${cam.id}')">${cam.show ? 'Switch off' : 'Switch on'}</button>
+        <button class="line-btn" onclick="openCampaignEditor('${cam.id}')">Edit</button>
       </div>
     </div>`;
-  };
 
-  const addCampaignBtn = `<button onclick="openCampaignEditor(null)" style="margin-top:10px;background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:7px 14px;min-height:32px"><i class="ti ti-plus"></i> Add campaign</button>`;
-
-  const campaignBody = !cfg.campaigns.length
-    ? `<div style="font-size:12px;color:var(--ink);line-height:1.6">The website is showing its usual homepage.</div>
-       <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px">No campaign has been set up yet.</div>` + addCampaignBtn
-    : cfg.campaigns.map(campaignRow).join('') +
-      (campaignActive
-        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${addCampaignBtn}
-             <button onclick="useDefaultHomepage()" style="margin-top:10px;background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:7px 14px;min-height:32px">Use Default Homepage</button>
-           </div>`
-        : `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px">The website is showing its usual homepage. ${anyCampaignHasContent(cfg) ? 'These are kept and can be switched back on.' : ''}</div>
-           <div style="display:flex;gap:8px;flex-wrap:wrap">
-             ${anyCampaignHasContent(cfg) ? `<button onclick="reactivateCampaign()" style="margin-top:10px;background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:7px 14px;min-height:32px">Use these campaigns again</button>` : ''}
-             ${addCampaignBtn}
-           </div>`);
+  const campaignSwitch = isCampaignActive(cfg)
+    ? '<button class="line-btn" onclick="useDefaultHomepage()">Use Default Homepage</button>'
+    : (anyCampaignHasContent(cfg) ? '<button class="line-btn" onclick="reactivateCampaign()">Use these campaigns again</button>' : '');
+  const campaignBody = cfg.campaigns.map(campaignRow).join('') +
+    (campaignSwitch ? `<div style="border-top:1px solid var(--border);padding-top:12px">${campaignSwitch}</div>` : '');
 
   const featuredBody =
-    `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:8px">Pieces you pick yourself, for a story you want to tell.</div>` +
     _homeRow('Heading', f.heading ? _esc(f.heading) : _homeMissing) +
-    _homeRow('Pieces',  `${sourceLabel} · showing ${f.count}`) +
-    _homeRow('Right now', featuredProducts.length
+    _homeRow('From', sourceLabel) +
+    _homeRow('Pieces', featuredProducts.length
       ? _esc(featuredProducts.map(p => p.name).join(', '))
-      : '<span style="color:#7a4500">Nothing is eligible yet</span>') +
-    _homeRow('Button',  f.cta_destination_type === 'none'
-      ? '<span style="color:var(--muted)">No button</span>'
-      : `${_esc(f.cta_label || 'Unnamed button')} → ${_esc(describeCtaDestination(f))}`);
+      : '<span style="color:#7a4500">None of them are on the website yet</span>') +
+    _homeRow('Button', f.cta_destination_type === 'none'
+      ? 'No button'
+      : `“${_esc(f.cta_label || 'Unnamed button')}” opens ${_esc(describeCtaDestination(f))}`);
 
   const sel = cfg.new_arrivals_selection;
   const arrivals = effectiveNewArrivals(cfg);
   window._naIds = arrivals.map(p => p.id);
   const newArrivalsBody =
-    `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:8px">Starts with your ten newest pieces and grows on its own — every piece you publish joins it. Remove one and it stays removed.</div>` +
     _homeRow('Heading', _esc(n.heading)) +
-    _homeRow('Showing', `${arrivals.length} piece${arrivals.length === 1 ? '' : 's'}`) +
-    _homeRow('Overlap', n.exclude_featured ? 'Skips anything already featured above' : 'May repeat featured pieces') +
     (arrivals.length
-      ? `<div style="margin-top:8px">` + arrivals.map((p, i) => `
-          <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:${i ? '1px solid var(--border)' : '1px solid var(--border)'}">
-            <span style="flex:1;min-width:0;font-size:12px;color:var(--ink);word-break:break-word">${_esc(p.name || p.sku)}</span>
-            <button onclick="excludeNewArrival(window._naIds[${i}])" title="Remove from New Arrivals" style="flex-shrink:0;background:none;border:none;color:var(--muted);cursor:pointer;width:28px;height:28px;font-size:14px">×</button>
-          </div>`).join('') + `</div>`
-      : `<div style="font-size:11px;color:#7a4500;line-height:1.5;margin-top:6px">Nothing publishable is in New Arrivals yet.</div>`) +
-    (newArrivalCandidates(cfg).length
-      ? `<button onclick="openNewArrivalPicker()" style="margin-top:10px;background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:7px 14px;min-height:32px"><i class="ti ti-plus"></i> Add a piece</button>`
-      : '') +
+      ? arrivals.map((p, i) => `
+          <div style="display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--border);margin-top:${i ? '0' : '8px'}">
+            <span style="flex:1;min-width:0;font-size:14px;color:var(--ink);overflow-wrap:anywhere">${_esc(p.name || p.sku)}</span>
+            <button class="icon-btn" style="margin:0 -12px 0 0;font-size:18px" onclick="excludeNewArrival(window._naIds[${i}])" aria-label="Remove ${_esc(p.name || p.sku)} from New Arrivals"><i class="ti ti-x"></i></button>
+          </div>`).join('')
+      : `<div class="note" style="color:#7a4500;margin-top:6px">No piece is on the website yet.</div>`) +
     (sel.excluded_ids.length
-      ? `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px">${sel.excluded_ids.length} piece${sel.excluded_ids.length === 1 ? '' : 's'} removed by hand. Publishing will not bring ${sel.excluded_ids.length === 1 ? 'it' : 'them'} back — add ${sel.excluded_ids.length === 1 ? 'it' : 'them'} again above.</div>`
+      ? `<div class="note" style="margin-top:8px">${sel.excluded_ids.length} piece${sel.excluded_ids.length === 1 ? '' : 's'} you removed ${sel.excluded_ids.length === 1 ? 'stays' : 'stay'} off until you add ${sel.excluded_ids.length === 1 ? 'it' : 'them'} again.</div>`
+      : '') +
+    (newArrivalCandidates(cfg).length
+      ? `<button class="line-btn" onclick="openNewArrivalPicker()" style="margin-top:10px">Add a piece</button>`
       : '');
 
-  // Section cards, in the operator's order, each carrying its position and the
-  // controls to move it. A section that is off keeps its place in this list so
+  // Section cards, in the operator's order, with the controls to move them. A
+  // section that is off keeps its place in this list so
   // it can be positioned before being switched on, but it never occupies a
   // position on the website.
   const sc = cfg.sale_campaign || {};
-  const saleBody = `<div style="font-size:12px;color:var(--ink);line-height:1.6">${
-      sc.show
-        ? 'Appears on the website by itself whenever anything is on sale, and disappears when nothing is.'
-        : 'One reusable piece of creative for every sale. Set it up once and it looks after itself.'}</div>
-    <div style="font-size:11px;color:var(--muted);line-height:1.55;margin-top:6px">${
-      sc.media_url ? (sc.media_type === 'video' ? 'Video set' : 'Image set') : 'No image yet'
-    }${sc.heading ? ' · ' + _esc(sc.heading) : ' · “The Sale Edit”'} · the discount line is written automatically from the real prices.</div>`;
+  const saleBody =
+    _homeRow('Heading', _esc(sc.heading || 'The Sale Edit')) +
+    _homeRow('Picture', sc.media_url ? (sc.media_type === 'video' ? 'Video' : 'Image') : _homeMissing) +
+    (sc.show ? '<div class="note" style="margin-top:4px">Shows by itself while something is on sale.</div>' : '');
 
   const bodies  = { campaign: campaignBody, sale_campaign: saleBody, featured_edit: featuredBody, new_arrivals: newArrivalsBody };
-  const icons   = { campaign: 'ti-wand', sale_campaign: 'ti-tag', featured_edit: 'ti-star', new_arrivals: 'ti-clock-plus' };
   const editors = { campaign: 'openCampaignEditor(null)', sale_campaign: 'openSaleCampaignEditor()',
                     featured_edit: 'openFeaturedEditEditor()', new_arrivals: 'openNewArrivalsEditor()' };
 
   const sectionCards = cfg.section_order.map((key, i) => {
     const on = isHomepageSectionEnabled(key, cfg);
-    const pos = on ? enabled.indexOf(key) + 1 : null;
     const bad = homepageIssuesFor(key, cfg).filter(x => x.severity === 'error');
-    const badge = on
-      ? `<span style="font-size:10px;color:#1d5c3f;background:#e7f4ed;border-radius:10px;padding:2px 8px">${
-            key === 'campaign' ? 'Live on Website'
-          : key === 'sale_campaign' ? 'On when a sale runs'
-          : 'Showing'} · ${pos}</span>`
-      : (key === 'campaign'
-          ? '<span style="font-size:10px;color:var(--muted);background:var(--sand-light);border-radius:10px;padding:2px 8px">Default Homepage Active</span>'
-          : '<span style="font-size:10px;color:var(--muted);background:var(--sand-light);border-radius:10px;padding:2px 8px">Hidden</span>');
-
-    const problem = bad.length
-      ? `<div style="font-size:11px;color:#8a1f1f;line-height:1.5;margin-top:8px">${_esc(bad[0].message)}</div>`
+    const problem = bad.length && !problems.length
+      ? `<div style="font-size:12px;color:#8a1f1f;line-height:1.5;margin-top:8px">${_esc(bad[0].message)}</div>`
       : '';
 
     return `<div class="card" style="margin-bottom:12px;padding:14px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap">
-          <i class="ti ${icons[key]}" style="color:var(--burgundy);font-size:17px;flex-shrink:0"></i>
-          <span style="font-size:14px;font-weight:700;color:var(--ink)">${HOMEPAGE_SECTION_LABELS[key]}</span>
-          ${badge}
+          <span class="group-title" style="margin:0">${HOMEPAGE_SECTION_LABELS[key]}</span>
+          ${on || key === 'campaign' ? '' : _homeOffBadge('Hidden')}
         </div>
-        <div style="display:flex;gap:4px;flex-shrink:0">
-          <button onclick="moveHomepageSection('${key}', -1)" ${i === 0 ? 'disabled' : ''} title="Move up" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--ink);cursor:pointer;width:32px;height:32px;opacity:${i === 0 ? '.35' : '1'}"><i class="ti ti-chevron-up"></i></button>
-          <button onclick="moveHomepageSection('${key}', 1)" ${i === cfg.section_order.length - 1 ? 'disabled' : ''} title="Move down" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--ink);cursor:pointer;width:32px;height:32px;opacity:${i === cfg.section_order.length - 1 ? '.35' : '1'}"><i class="ti ti-chevron-down"></i></button>
-          <button onclick="${editors[key]}" style="background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:6px 13px;min-height:32px">${key === 'campaign' ? 'Add' : 'Edit'}</button>
+        <div style="display:flex;gap:8px;flex-shrink:0">
+          ${_homeMoveButtons(dir => `moveHomepageSection('${key}', ${dir})`, i, cfg.section_order.length)}
+          <button class="line-btn" onclick="${editors[key]}">${key === 'campaign' ? 'Add' : 'Edit'}</button>
         </div>
       </div>
       ${bodies[key]}
@@ -8568,28 +8489,24 @@ function renderStorefrontHome() {
   const editsList = curatedEdits.length
     ? curatedEdits.map((e, i) => {
         const count = curatedEditProductCount(e.id);
-        return `<div onclick="openCuratedEditor(window._homeEditIds[${i}])" style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:#fff;margin-bottom:6px;cursor:pointer">
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:600;color:var(--ink);word-break:break-word">${_esc(e.title)}</div>
-            <div style="font-size:11px;color:var(--muted)">${count} piece${count === 1 ? '' : 's'} · /edit/${_esc(e.slug)}</div>
+        return `<button class="list-row" style="padding:12px 0" onclick="openCuratedEditor(window._homeEditIds[${i}])">
+          <div style="flex:1">
+            <div class="row-name">${_esc(e.title)}</div>
+            <div class="meta-line"><span>${count} piece${count === 1 ? '' : 's'}</span></div>
           </div>
-          ${_homeOnBadge(e.show_on_website !== false)}
-          <i class="ti ti-chevron-right" style="color:var(--muted);flex-shrink:0"></i>
-        </div>`;
+          ${e.show_on_website !== false ? '' : _homeOffBadge('Hidden')}
+          <i class="ti ti-chevron-right"></i>
+        </button>`;
       }).join('')
-    : `<div style="font-size:12px;color:var(--muted);line-height:1.55;margin-bottom:8px">No edits yet. An edit is a hand-picked group of pieces — “Eid Picks”, “Wedding Guest Edit” — that can come from any collection.</div>`;
+    : `<div class="note">An edit is a hand-picked group of pieces with its own page, such as “Eid Picks”.</div>`;
 
   el.innerHTML = notice + summary + sectionCards +
-    `<div class="card" style="margin-bottom:12px;padding:14px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
-        <div style="display:flex;align-items:center;gap:8px"><i class="ti ti-list-details" style="color:var(--burgundy);font-size:17px"></i><span style="font-size:14px;font-weight:700;color:var(--ink)">Edits</span></div>
-        <button onclick="openCuratedEditor(null)" style="flex-shrink:0;background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:6px 13px;min-height:32px"><i class="ti ti-plus"></i> New</button>
+    `<div class="card" style="padding:14px 14px 4px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+        <span class="group-title" style="margin:0">Edits</span>
+        <button class="line-btn" onclick="openCuratedEditor(null)">New</button>
       </div>
-      ${editsList}
-    </div>` +
-    `<div class="card" style="padding:14px;opacity:.6">
-      <div style="display:flex;align-items:center;gap:8px"><i class="ti ti-camera-heart" style="color:var(--muted);font-size:17px"></i><span style="font-size:14px;font-weight:700;color:var(--ink)">Customer Looks</span></div>
-      <div style="font-size:12px;color:var(--muted);line-height:1.55;margin-top:8px">Photos of customers in their pieces. Coming in a later step — the website leaves this section out until then.</div>
+      <div class="plain-list">${editsList}</div>
     </div>`;
 }
 
@@ -8625,52 +8542,41 @@ function _homeToggle(label, on, handler, hint) {
 function _homeCtaBlock(cta, prefix, opts = {}) {
   const lead = opts.destinationLead;
   const typeOptions = [
-    { value: 'none',         label: lead ? 'Nowhere' : 'No button' },
+    { value: 'none',         label: lead ? 'Nothing' : 'No button' },
     { value: 'collection',   label: 'A collection' },
     { value: 'curated_edit', label: 'An edit' },
     { value: 'view_all',     label: 'Everything' },
   ];
   const needsRef = cta.cta_destination_type === 'collection' || cta.cta_destination_type === 'curated_edit';
   const refRow = needsRef
-    ? `<div onclick="${prefix}OpenCtaRef()" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;min-height:46px;margin-bottom:6px">
-        <span style="flex:1;font-size:13px;color:${cta.cta_destination_ref ? 'var(--ink)' : 'var(--muted)'}">${
+    ? `<button class="pick-field${cta.cta_destination_ref ? '' : ' unset'}" style="margin-bottom:10px" onclick="${prefix}OpenCtaRef()">
+        <span>${
           cta.cta_destination_ref
             ? _esc(cta.cta_destination_type === 'collection'
                 ? (collectionNameById(cta.cta_destination_ref) || 'No longer available')
                 : ((curatedEditById(cta.cta_destination_ref) || {}).title || 'No longer available'))
             : (cta.cta_destination_type === 'collection' ? 'Choose a collection' : 'Choose an edit')
         }</span>
-        <i class="ti ti-chevron-down" style="color:var(--muted)"></i>
-      </div>`
+        <i class="ti ti-chevron-down"></i>
+      </button>`
     : '';
 
   const hasDest = cta.cta_destination_type !== 'none';
   // On a campaign the button can be switched off without giving up the
   // destination: the campaign still goes there.
   const showCtaRow = lead && hasDest
-    ? _homeToggle('Show the button', cta.show_cta !== false, prefix + 'SetShowCta',
-        cta.show_cta === false
-          ? 'Off — the picture is still the link, there is just no button drawn on it.'
-          : 'A small button over the picture. The picture itself is the link either way.')
+    ? _homeToggle('Show a button on the picture', cta.show_cta !== false, prefix + 'SetShowCta')
     : '';
 
   const wantsLabel = hasDest && (!lead || cta.show_cta !== false);
   const labelRow = !wantsLabel ? '' :
-    `<div class="field-label">Button text${lead ? ' <span style="font-weight:400;color:var(--muted)">— optional</span>' : ''}</div>
+    `<div class="field-label">Button text</div>
      <input type="text" class="field-input" value="${_esc(cta.cta_label || '')}" placeholder="${lead ? _esc(CAMPAIGN_CTA_FALLBACK) : 'e.g. Shop Eid Picks'}"
-       oninput="${prefix}SetCtaLabel(this.value)" style="margin-bottom:8px">
-     ${lead ? `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:8px">Left blank, the button says “${_esc(CAMPAIGN_CTA_FALLBACK)}”.</div>` : ''}`;
+       oninput="${prefix}SetCtaLabel(this.value)" style="margin-bottom:14px">`;
 
-  return `<div class="field-label">${lead ? 'The campaign goes to' : 'Button goes to'}</div>
+  return `<div class="field-label">${lead ? 'Tapping the campaign opens' : 'Button opens'}</div>
     ${_homePills(typeOptions, cta.cta_destination_type, prefix + 'SetCtaType')}
-    ${refRow}${showCtaRow}${labelRow}
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">${
-      lead
-        ? (hasDest
-            ? `Tapping the campaign opens ${_esc(describeCtaDestination(cta))}. The website builds the link itself, so renaming things later cannot break it.`
-            : 'The campaign is shown but leads nowhere — nothing happens when it is tapped.')
-        : `Goes to ${_esc(describeCtaDestination(cta))}. The website builds the link itself, so renaming things later cannot break it.`
-    }</div>`;
+    ${refRow}${showCtaRow}${labelRow}`;
 }
 
 // ── Campaign editor ─────────────────────────────────────────────────────────
@@ -8715,22 +8621,22 @@ function renderCampaignEditor() {
   if (!el || !d) return;
 
   const media = d.media_url
-    ? `<div style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:8px;background:#fff;margin-bottom:8px">
+    ? `<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">
         ${d.media_type === 'video'
           ? (d.media_poster_url
               ? `<img src="${_esc(d.media_poster_url)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:6px;flex-shrink:0">`
               : `<div style="width:52px;height:52px;border-radius:6px;background:var(--sand-light);display:flex;align-items:center;justify-content:center;color:var(--gold-light);flex-shrink:0"><i class="ti ti-video"></i></div>`)
           : `<img src="${_esc(d.media_url)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:6px;flex-shrink:0">`}
         <div style="flex:1;min-width:0">
-          <div style="font-size:13px;color:var(--ink)">${d.media_type === 'video' ? 'Video' : 'Image'}</div>
-          <div style="font-size:11px;color:var(--muted)">${d.media_type === 'video' && !d.media_poster_url ? 'No still image — add one so something shows while it loads' : 'Ready'}</div>
+          <div style="font-size:14px;color:var(--ink)">${d.media_type === 'video' ? 'Video' : 'Image'}</div>
+          ${d.media_type === 'video' && !d.media_poster_url ? '<div class="note">Add a still image, so something shows while the video loads.</div>' : ''}
         </div>
-        <button onclick="campaignClearMedia()" style="flex-shrink:0;background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;padding:6px">Remove</button>
+        <button class="line-btn" onclick="campaignClearMedia()">Remove</button>
       </div>`
     : '';
 
   const posterBtn = d.media_type === 'video'
-    ? `<button class="btn" style="width:100%;background:#fff;border:1px solid var(--border);font-size:12px;margin-bottom:8px" onclick="document.getElementById('homeCampaignPosterInput').click()"><i class="ti ti-photo"></i> ${d.media_poster_url ? 'Replace still image' : 'Add still image'}</button>`
+    ? `<button class="btn btn-plain" onclick="document.getElementById('homeCampaignPosterInput').click()">${d.media_poster_url ? 'Replace still image' : 'Add still image'}</button>`
     : '';
 
   const isSale = _homeEditKind === 'sale';
@@ -8741,31 +8647,25 @@ function renderCampaignEditor() {
 
   el.innerHTML =
     (isSale
-      ? `<div style="background:var(--sand-light);border:1px solid var(--border);border-radius:10px;padding:11px 13px;margin-bottom:14px;font-size:12px;color:var(--muted);line-height:1.6">
-           This appears on the website by itself whenever anything is on sale, and disappears when nothing is. You set the look — the website writes the discount line from the real prices.
-         </div>`
-      : _homeIssueBanner('campaign', { ...d, show: true })) +
-    `<div class="field-label">${isSale ? 'Heading' : 'Campaign name'} ${isSale ? '<span style="font-weight:400;color:var(--muted)">— optional</span>' : ''}</div>
+      ? `<div class="note" style="margin-bottom:14px">Shows by itself while something is on sale. The website adds the discount from the real prices.</div>`
+      : (_homeCampaignId || campaignHasContent(d) ? _homeIssueBanner('campaign', { ...d, show: true }) : '')) +
+    `<div class="field-label">${isSale ? 'Heading' : 'Campaign name'}</div>
      <input type="text" class="field-input" value="${_esc(d.heading || '')}" placeholder="${isSale ? 'The Sale Edit' : 'e.g. Roselle'}"
-       oninput="campaignSet('heading', this.value)" style="margin-bottom:6px">
-     <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:12px">${isSale
-        ? 'Left blank, the website uses “The Sale Edit”. The discount line underneath is always worked out automatically.'
-        : 'Used to identify the campaign here, and as the campaign heading on the website.'}</div>
+       oninput="campaignSet('heading', this.value)" style="margin-bottom:14px">
 
-     <div class="field-label">Subheading <span style="font-weight:400;color:var(--muted)">— optional</span></div>
-     <input type="text" class="field-input" value="${_esc(d.subheading || '')}" placeholder="e.g. Hand-finished pieces for the season"
-       oninput="campaignSet('subheading', this.value)" style="margin-bottom:6px">
-     <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">Supporting text shown with the campaign on the website.</div>
+     <div class="field-label">Subheading</div>
+     <input type="text" class="field-input" value="${_esc(d.subheading || '')}" placeholder="Optional"
+       oninput="campaignSet('subheading', this.value)" style="margin-bottom:14px">
 
-     <div class="field-label">Campaign image or video</div>
+     <div class="field-label">Image or video</div>
      ${media}
-     <div id="homeCampaignUploadStatus" style="display:none;font-size:11px;color:var(--muted);margin-bottom:8px"></div>
-     <div style="display:flex;gap:8px;margin-bottom:8px">
-       <button class="btn" style="flex:1;background:#fff;border:1px solid var(--border);font-size:12px" onclick="document.getElementById('homeCampaignImageInput').click()"><i class="ti ti-photo"></i> Image</button>
-       <button class="btn" style="flex:1;background:#fff;border:1px solid var(--border);font-size:12px" onclick="document.getElementById('homeCampaignVideoInput').click()"><i class="ti ti-video"></i> Video</button>
+     <div id="homeCampaignUploadStatus" class="note" style="display:none;margin-bottom:8px"></div>
+     <div style="display:flex;gap:8px">
+       <button class="btn btn-plain" onclick="document.getElementById('homeCampaignImageInput').click()">Choose image</button>
+       <button class="btn btn-plain" onclick="document.getElementById('homeCampaignVideoInput').click()">Choose video</button>
      </div>
      ${posterBtn}
-     <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">Shown in the homepage campaign carousel. Use your existing campaign photography — the website adapts the framing for mobile and desktop.<br>Videos should be short and silent — the website plays them without sound.</div>
+     <div class="note" style="margin-bottom:14px">Videos play without sound.</div>
      <div id="homeCampaignCropBlock">${_campaignCropBlock(d)}</div>
 
      <div class="field-label">Look</div>
@@ -8774,28 +8674,18 @@ function renderCampaignEditor() {
         { value: 'festive', label: 'Festive' },
         { value: 'bridal',  label: 'Bridal' },
       ], d.theme, 'campaignSetTheme')}
-     <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">Chooses the colours and mood the website already has ready. You are not picking colours yourself.</div>
 
      ${isSale
-        ? `<div class="field-label">Button</div>
-           ${_homeToggle('Show a button', d.show_cta !== false, 'campaignSetShowCta',
-              'It always opens the sale page, which lists everything currently reduced.')}
-           ${d.show_cta !== false ? `<input type="text" class="field-input" value="${_esc(d.cta_label || '')}" placeholder="Shop Sale"
+        ? `${_homeToggle('Show a button to the sale page', d.show_cta !== false, 'campaignSetShowCta')}
+           ${d.show_cta !== false ? `<div class="field-label">Button text</div>
+           <input type="text" class="field-input" value="${_esc(d.cta_label || '')}" placeholder="Shop Sale"
               oninput="campaignSet('cta_label', this.value)" style="margin-bottom:14px">` : ''}`
         : _homeCtaBlock(d, 'campaign', { destinationLead: true })}
 
-     ${isSale
-        ? `<button class="btn" style="width:100%;background:none;border:none;color:#8a1f1f;font-size:12px;margin-bottom:4px" onclick="hideSaleCampaign(this)">Stop showing the Sale Edit</button>`
-        : ''}
-     ${!isSale && _homeCampaignId
-        ? `<button class="btn" style="width:100%;background:none;border:none;color:#8a1f1f;font-size:12px;margin-bottom:4px" onclick="deleteCampaignFromEditor()">Delete this campaign</button>`
-        : ''}
-     ${d.show
-        ? `<div style="border-top:1px solid var(--border);padding-top:12px">
-             <button class="btn" style="width:100%;background:#fff;border:1px solid var(--border);font-size:12px;color:var(--ink)" onclick="useDefaultHomepage()">Use Default Homepage instead</button>
-             <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px">Takes this campaign off the website and shows the usual homepage. Nothing here is deleted — you can switch it back on any time.</div>
-           </div>`
-        : `<div style="font-size:11px;color:#7a4500;background:#fff6e5;border-radius:8px;padding:10px 12px;line-height:1.55">The default homepage is showing. Saving here puts this campaign back on the website.</div>`}`;
+     ${!d.show ? `<div class="note-warn" style="margin-bottom:10px">Saving switches ${isSale ? 'the Sale Edit' : 'this campaign'} on.</div>`
+        : isSale ? '<button class="btn btn-quiet-danger" onclick="hideSaleCampaign(this)">Stop showing the Sale Edit</button>'
+        : '<button class="btn btn-plain" onclick="useDefaultHomepage()">Use Default Homepage instead</button>'}
+     ${!isSale && _homeCampaignId ? `<button class="btn btn-quiet-danger" onclick="deleteCampaignFromEditor()">Delete this campaign</button>` : ''}`;
 }
 
 // Turn the whole campaign off in one action. Nothing is deleted: every field
@@ -8840,13 +8730,13 @@ function openNewArrivalPicker() {
   const options = newArrivalCandidates();
   window._naAddIds = options.map(p => p.id);
   list.innerHTML = options.length
-    ? options.map((p, i) => `<div onclick="pickNewArrival(window._naAddIds[${i}])" style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:8px;background:#fff;margin-bottom:6px;cursor:pointer">
-        <div style="flex:1;min-width:0">
-          <div style="font-size:13px;color:var(--ink);word-break:break-word">${_esc(p.name || p.sku)}</div>
-          <div style="font-size:11px;color:var(--muted)">${_esc(p.sku || '')}</div>
+    ? `<div class="list-box">` + options.map((p, i) => `<button class="list-row" onclick="pickNewArrival(window._naAddIds[${i}])">
+        <div>
+          <div>${_esc(p.name || p.sku)}</div>
+          ${p.name && p.sku ? `<div class="meta-line"><span>${_esc(p.sku)}</span></div>` : ''}
         </div>
-      </div>`).join('')
-    : '<div style="font-size:13px;color:var(--muted);text-align:center;padding:24px 8px;line-height:1.6">Every published piece is already in New Arrivals.</div>';
+      </button>`).join('') + '</div>'
+    : '<div class="empty-note">Every published piece is already in New Arrivals.</div>';
   openSheet('homeCtaRefSheet');
 }
 
@@ -8890,7 +8780,7 @@ function _homeIssueBanner(section, draft) {
   const errs = issues.filter(i => i.severity === 'error');
   const warns = issues.filter(i => i.severity === 'warning');
   if (!errs.length && !warns.length) return '';
-  const line = (i, colour, bg) => `<div style="font-size:11px;color:${colour};background:${bg};border-radius:8px;padding:9px 11px;line-height:1.5;margin-bottom:6px">${_esc(i.message)}</div>`;
+  const line = (i, colour, bg) => `<div style="font-size:12px;color:${colour};background:${bg};border-radius:8px;padding:10px 12px;line-height:1.5;margin-bottom:6px">${_esc(i.message)}</div>`;
   return `<div style="margin-bottom:10px">` +
     errs.map(i => line(i, '#8a1f1f', '#fdecea')).join('') +
     warns.map(i => line(i, '#7a4500', '#fff6e5')).join('') + `</div>`;
@@ -8948,8 +8838,7 @@ function _campaignCropBlock(d) {
   const maxW = `max-width:${Math.round(CAMPAIGN_CROP_PREVIEW_H * frame.ratio)}px;`;
 
   return `
-    <div class="field-label">Adjust homepage crop</div>
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:8px">Position the same campaign image separately for mobile and website.</div>
+    <div class="field-label">Drag the picture to choose what shows</div>
     <div class="tab-pills">${tabs}</div>
     <div style="display:flex;justify-content:center;margin-bottom:10px">
       <div id="homeCampaignCropFrame" onpointerdown="campaignCropDragStart(event)"
@@ -8958,14 +8847,13 @@ function _campaignCropBlock(d) {
           style="width:100%;height:100%;object-fit:cover;object-position:${crop.x}% ${crop.y}%;transform:scale(${crop.zoom});transform-origin:${crop.x}% ${crop.y}%;pointer-events:none;user-select:none">
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-      <button onclick="campaignZoomBy(${-CAMPAIGN_ZOOM_STEP})" aria-label="Zoom out" style="flex-shrink:0;background:none;border:1px solid var(--border);border-radius:8px;font-size:17px;line-height:1;color:var(--ink);cursor:pointer;width:38px;height:38px">−</button>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+      <button class="line-btn square" style="font-size:17px" onclick="campaignZoomBy(${-CAMPAIGN_ZOOM_STEP})" aria-label="Zoom out">−</button>
       <input id="homeCampaignZoom" type="range" min="${CAMPAIGN_ZOOM_MIN}" max="${CAMPAIGN_ZOOM_MAX}" step="${CAMPAIGN_ZOOM_STEP}" value="${crop.zoom}"
         oninput="campaignSetZoom(this.value)" aria-label="Zoom" style="flex:1;min-width:0;accent-color:var(--burgundy);height:38px">
-      <button onclick="campaignZoomBy(${CAMPAIGN_ZOOM_STEP})" aria-label="Zoom in" style="flex-shrink:0;background:none;border:1px solid var(--border);border-radius:8px;font-size:17px;line-height:1;color:var(--ink);cursor:pointer;width:38px;height:38px">+</button>
-      <button id="homeCampaignCropReset" onclick="campaignResetCrop()" ${isDefault ? 'disabled' : ''} style="flex-shrink:0;background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:8px 12px;min-height:38px;opacity:${isDefault ? '.4' : '1'}">Reset</button>
-    </div>
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">Drag the image to choose what stays visible. This does not change the original photo.</div>`;
+      <button class="line-btn square" style="font-size:17px" onclick="campaignZoomBy(${CAMPAIGN_ZOOM_STEP})" aria-label="Zoom in">+</button>
+      <button id="homeCampaignCropReset" class="line-btn" onclick="campaignResetCrop()" ${isDefault ? 'disabled' : ''}>Reset</button>
+    </div>`;
 }
 
 // Painted straight onto the element, never through a re-render: re-rendering
@@ -8985,7 +8873,6 @@ function _campaignPaintCrop() {
     const isDefault = crop.x === CAMPAIGN_CROP_CENTRE && crop.y === CAMPAIGN_CROP_CENTRE &&
                       crop.zoom === CAMPAIGN_ZOOM_MIN;
     reset.disabled = isDefault;
-    reset.style.opacity = isDefault ? '.4' : '1';
   }
 }
 
@@ -9200,31 +9087,28 @@ function renderFeaturedEditEditor() {
   let sourceControl = '';
   if (d.source_type === 'collection') {
     const name = collectionNameById(d.source_ref);
-    sourceControl = `<div onclick="featuredOpenCollectionPicker()" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;min-height:46px;margin-bottom:6px">
-        <span style="flex:1;font-size:13px;color:${name ? 'var(--ink)' : 'var(--muted)'}">${name ? _esc(name) : 'Choose a collection'}</span>
-        <i class="ti ti-chevron-down" style="color:var(--muted)"></i>
-      </div>
-      <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">The website takes the newest pieces from this collection. You do not need to pick them one by one.</div>`;
+    sourceControl = `<button class="pick-field${name ? '' : ' unset'}" style="margin-bottom:6px" onclick="featuredOpenCollectionPicker()">
+        <span>${name ? _esc(name) : 'Choose a collection'}</span>
+        <i class="ti ti-chevron-down"></i>
+      </button>
+      <div class="note" style="margin-bottom:14px">Shows its newest pieces.</div>`;
   } else if (d.source_type === 'products') {
     sourceControl = _homeOrderedProductList(d.product_ids, 'featured') +
-      `<button class="btn" style="width:100%;background:#fff;border:1px solid var(--border);font-size:12px;margin-bottom:6px" onclick="featuredOpenProductPicker()"><i class="ti ti-plus"></i> Choose pieces</button>` +
+      `<button class="btn btn-plain" onclick="featuredOpenProductPicker()">Choose pieces</button>` +
       (d.product_ids.length && d.product_ids.length < d.count
-        ? `<div style="font-size:11px;color:#7a4500;line-height:1.5;margin-bottom:14px">You have chosen ${d.product_ids.length} but asked for ${d.count}. Only ${d.product_ids.length} will show.</div>`
-        : `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">The order here is the order on the website. Drag is not needed — use the arrows.</div>`);
-  } else {
-    sourceControl = `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">The website uses your newest published pieces. Nothing to choose.</div>`;
+        ? `<div class="note" style="color:#7a4500;margin-bottom:14px">You have chosen ${d.product_ids.length} but asked for ${d.count}. Only ${d.product_ids.length} will show.</div>`
+        : '');
   }
 
   const preview = resolveFeaturedProducts({ ...getHomepageConfig(), featured_edit: normalizeHomepageConfig({ featured_edit: d }).featured_edit });
 
   el.innerHTML =
-    `<div style="font-size:11px;color:var(--muted);line-height:1.55;background:var(--sand-light);border-radius:8px;padding:9px 11px;margin-bottom:12px">Pieces you pick yourself, for a story you want to tell — an Eid selection, a wedding-guest edit. New Arrivals below is the automatic one.</div>` +
     _homeIssueBanner('featured_edit', d) +
     _homeToggle('Show this section on the homepage', d.show, 'featuredSetShow') +
 
     `<div class="field-label">Heading</div>
      <input type="text" class="field-input" value="${_esc(d.heading || '')}" placeholder="e.g. Our Eid Picks"
-       oninput="featuredSet('heading', this.value)" style="margin-bottom:10px">
+       oninput="featuredSet('heading', this.value)" style="margin-bottom:14px">
 
      <div class="field-label">Under the heading</div>
      <input type="text" class="field-input" value="${_esc(d.subtitle || '')}" placeholder="Optional"
@@ -9243,18 +9127,18 @@ function renderFeaturedEditEditor() {
 
      ${_homeCtaBlock(d, 'featured')}
 
-     <div class="group-title" style="border-top:1px solid var(--border);padding-top:12px">What the website will show</div>
-     <div style="font-size:12px;color:var(--ink);line-height:1.6;margin-bottom:14px">${
+     ${d.source_type === 'products' && preview.length ? '' : `<div class="field-label">The website will show</div>
+     <div style="font-size:13px;color:var(--ink);line-height:1.5;margin-bottom:14px">${
        preview.length ? _esc(preview.map(p => p.name).join(', '))
-                      : '<span style="color:#7a4500">Nothing yet — the pieces you chose are not on the website.</span>'
-     }</div>`;
+                      : '<span style="color:#7a4500">Nothing yet. These pieces are not on the website.</span>'
+     }</div>`}`;
 }
 
 // The ordered list. Arrows rather than drag: this is a phone, the lists are
 // short, and a drag target small enough to fit is a target too small to hit.
 function _homeOrderedProductList(ids, prefix) {
   if (!ids.length) {
-    return `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:8px">No pieces chosen yet.</div>`;
+    return '';
   }
   window['_' + prefix + 'OrderIds'] = ids;
   return ids.map((id, i) => {
@@ -9262,17 +9146,16 @@ function _homeOrderedProductList(ids, prefix) {
     const src = p ? productImageSrc(p) : null;
     const gone = !p;
     const hidden = p && !isWebsiteVisibleProduct(p);
-    return `<div style="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:8px;background:#fff;margin-bottom:6px">
+    return `<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:${i ? '1px solid var(--border)' : 'none'}">
       ${src ? `<img src="${_esc(src)}" alt="" loading="lazy" style="width:34px;height:44px;object-fit:cover;border-radius:5px;flex-shrink:0">`
             : `<div style="width:34px;height:44px;border-radius:5px;background:var(--sand-light);display:flex;align-items:center;justify-content:center;color:var(--gold-light);flex-shrink:0"><i class="ti ti-hanger" style="font-size:14px"></i></div>`}
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;color:var(--ink);word-break:break-word">${_esc(p ? p.name : 'A piece that no longer exists')}</div>
-        ${gone ? '<div style="font-size:11px;color:#7a4500">Removed from your stock</div>'
-               : (hidden ? '<div style="font-size:11px;color:#7a4500">Not on the website, so it will be skipped</div>' : '')}
+        <div style="font-size:14px;color:var(--ink);overflow-wrap:anywhere">${_esc(p ? p.name : 'A piece that no longer exists')}</div>
+        ${gone ? '<div style="font-size:12px;color:#7a4500">Removed from your stock</div>'
+               : (hidden ? '<div style="font-size:12px;color:#7a4500">Skipped, not on the website</div>' : '')}
       </div>
-      <button onclick="${prefix}MoveProduct(${i}, -1)" ${i === 0 ? 'disabled' : ''} style="flex-shrink:0;background:none;border:1px solid var(--border);border-radius:6px;color:var(--ink);cursor:pointer;width:30px;height:30px;opacity:${i === 0 ? '.35' : '1'}"><i class="ti ti-chevron-up"></i></button>
-      <button onclick="${prefix}MoveProduct(${i}, 1)" ${i === ids.length - 1 ? 'disabled' : ''} style="flex-shrink:0;background:none;border:1px solid var(--border);border-radius:6px;color:var(--ink);cursor:pointer;width:30px;height:30px;opacity:${i === ids.length - 1 ? '.35' : '1'}"><i class="ti ti-chevron-down"></i></button>
-      <button onclick="${prefix}RemoveProduct(${i})" style="flex-shrink:0;background:none;border:none;color:var(--muted);cursor:pointer;width:28px;height:30px"><i class="ti ti-x"></i></button>
+      ${_homeMoveButtons(dir => `${prefix}MoveProduct(${i}, ${dir})`, i, ids.length)}
+      <button class="icon-btn" style="margin:0 -12px 0 -4px;font-size:18px" onclick="${prefix}RemoveProduct(${i})" aria-label="Remove ${_esc(p ? p.name : 'this piece')}"><i class="ti ti-x"></i></button>
     </div>`;
   }).join('');
 }
@@ -9343,15 +9226,13 @@ function renderNewArrivalsEditor() {
   const el = document.getElementById('homeNewArrivalsBody');
   if (!el || !d) return;
   el.innerHTML =
-    `<div style="font-size:11px;color:var(--muted);line-height:1.55;background:var(--sand-light);border-radius:8px;padding:9px 11px;margin-bottom:12px">Filled in automatically from your newest published pieces. Nothing to choose and nothing to keep up to date. The Featured Edit is the hand-picked one.</div>` +
+    `<div class="note" style="margin-bottom:8px">The website adds every piece you publish.</div>` +
     _homeIssueBanner('new_arrivals', d) +
     _homeToggle('Show this section on the homepage', d.show, 'newArrivalsSetShow') +
     `<div class="field-label">Heading</div>
      <input type="text" class="field-input" value="${_esc(d.heading || '')}" placeholder="New Arrivals"
        oninput="newArrivalsSet('heading', this.value)" style="margin-bottom:14px">` +
-    _homeToggle('Skip pieces already in the featured section', d.exclude_featured, 'newArrivalsSetExclude',
-      'Keeps the same piece from appearing twice on one page.') +
-    `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">The website picks these itself from your newest published pieces. There is no list to keep up to date.</div>`;
+    _homeToggle('Skip pieces already in the Featured Edit', d.exclude_featured, 'newArrivalsSetExclude');
 }
 
 function newArrivalsSet(field, value) { _homeDraft[field] = value; }
@@ -9400,18 +9281,17 @@ function renderCuratedEditor() {
   const isNew = !_homeEditingEditId;
 
   const address = isNew
-    ? `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">Its web address is made from the name when you create it, and then stays put — so a link you have shared keeps working even if you rename the edit later.</div>`
+    ? ''
     : `<div class="field-label">Web address</div>
-       <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-         <div style="flex:1;min-width:0;font-size:13px;color:var(--ink);padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--sand-light);word-break:break-all">/edit/${_esc(d.slug || '')}</div>
-         <button onclick="curatedEditSlug()" style="flex-shrink:0;background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:8px 13px">Change</button>
-       </div>
-       <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">This stays the same when you rename the edit. Change it only if it is wrong — any link already shared will stop working.</div>`;
+       <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+         <div style="flex:1;min-width:0;font-size:14px;color:var(--ink);word-break:break-all">/edit/${_esc(d.slug || '')}</div>
+         <button class="line-btn" onclick="curatedEditSlug()">Change</button>
+       </div>`;
 
   el.innerHTML =
     `<div class="field-label">Name</div>
      <input type="text" class="field-input" value="${_esc(d.title || '')}" placeholder="e.g. Eid Picks"
-       oninput="curatedSet('title', this.value)" style="margin-bottom:10px">
+       oninput="curatedSet('title', this.value)" style="margin-bottom:14px">
 
      <div class="field-label">Under the name</div>
      <input type="text" class="field-input" value="${_esc(d.subtitle || '')}" placeholder="Optional"
@@ -9419,21 +9299,17 @@ function renderCuratedEditor() {
 
      ${address}` +
     (_homeEditingEditId && campaignTargetLock('curated_edit', _homeEditingEditId)
-      ? `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--sand-light);margin-bottom:4px">
-           <input type="checkbox" checked disabled style="accent-color:var(--burgundy);width:17px;height:17px;flex-shrink:0;opacity:.45">
-           <span style="flex:1;min-width:0">
-             <span style="font-size:13px;color:var(--ink)">Show this edit on the website</span>
-             <span style="display:block;font-size:10px;color:#7a4500;background:#fff6e5;border-radius:10px;padding:2px 8px;margin-top:4px;width:fit-content">Used by current campaign</span>
-           </span>
-         </div>
-         <div style="font-size:11px;color:#7a4500;line-height:1.5;margin-bottom:12px">${_esc(campaignTargetLock('curated_edit', _homeEditingEditId))}</div>`
+      ? `<label class="check-row" style="cursor:default">
+           <input type="checkbox" checked disabled>
+           <span>Show this edit on the website</span>
+         </label>
+         <div class="note" style="color:#7a4500;margin-bottom:12px">${_esc(campaignTargetLock('curated_edit', _homeEditingEditId))}</div>`
       : _homeToggle('Show this edit on the website', d.show_on_website, 'curatedSetShow')) +
-    `<div class="field-label">Pieces in this edit</div>
+    `<div class="group-title" style="margin:6px 0 4px">${d.product_ids.length ? `${d.product_ids.length} piece${d.product_ids.length === 1 ? '' : 's'}` : 'Pieces'}</div>
      ${_homeOrderedProductList(d.product_ids, 'curated')}
-     <button class="btn" style="width:100%;background:#fff;border:1px solid var(--border);font-size:12px;margin-bottom:6px" onclick="curatedOpenProductPicker()"><i class="ti ti-plus"></i> Choose pieces</button>
-     <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">${d.product_ids.length} piece${d.product_ids.length === 1 ? '' : 's'}. The order here is the order on the website.</div>` +
+     <button class="btn btn-plain" style="margin-top:8px" onclick="curatedOpenProductPicker()">Choose pieces</button>` +
     (isNew ? '' :
-     `<button class="btn" style="width:100%;background:none;border:none;color:#8a1f1f;font-size:12px" onclick="confirmDeleteCuratedEdit()">Delete this edit</button>`);
+     `<button class="btn btn-quiet-danger" onclick="confirmDeleteCuratedEdit()">Delete this edit</button>`);
 }
 
 function curatedSet(field, value) { _curatedDraft[field] = value; }
@@ -9534,7 +9410,7 @@ function renderHomeProductPicker() {
     .sort((a, b) => (isWebsiteVisibleProduct(b) ? 1 : 0) - (isWebsiteVisibleProduct(a) ? 1 : 0));
 
   if (!items.length) {
-    list.innerHTML = '<div style="font-size:13px;color:var(--muted);text-align:center;padding:24px 8px">Nothing matches.</div>';
+    list.innerHTML = '<div class="empty-note">No piece matches.</div>';
     return;
   }
 
@@ -9543,17 +9419,16 @@ function renderHomeProductPicker() {
     const on = _homePickerSelected.includes(p.id);
     const src = productImageSrc(p);
     const live = isWebsiteVisibleProduct(p);
-    const pos = on ? _homePickerSelected.indexOf(p.id) + 1 : null;
-    return `<div onclick="toggleHomePick(window._homePickIds[${i}])" style="display:flex;gap:10px;align-items:center;padding:9px;background:#fff;border-radius:10px;border:2px solid ${on ? 'var(--burgundy)' : 'var(--border)'};cursor:pointer;margin-bottom:8px">
+    return `<label class="pick-row">
+      <input type="checkbox" ${on ? 'checked' : ''} onchange="toggleHomePick(window._homePickIds[${i}])">
       ${src ? `<img src="${_esc(src)}" alt="" loading="lazy" style="width:40px;height:52px;object-fit:cover;border-radius:6px;flex-shrink:0">`
             : `<div style="width:40px;height:52px;border-radius:6px;flex-shrink:0;background:var(--sand-light);display:flex;align-items:center;justify-content:center;color:var(--gold-light)"><i class="ti ti-hanger"></i></div>`}
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:600;color:var(--ink);word-break:break-word">${_esc(p.name)}</div>
-        <div style="font-size:11px;color:${live ? 'var(--muted)' : '#7a4500'}">${live ? _esc(p.sku || '') : 'Not on the website yet'}</div>
+        <div>${_esc(p.name)}</div>
+        <div class="meta-line">${live ? `<span>${_esc(p.sku || '')}</span>` : '<span style="color:#7a4500">Not on the website</span>'}</div>
       </div>
-      ${on ? `<span style="flex-shrink:0;width:24px;height:24px;border-radius:12px;background:var(--burgundy);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center">${pos}</span>`
-           : '<i class="ti ti-circle" style="font-size:20px;color:var(--border);flex-shrink:0"></i>'}
-    </div>`;
+      ${on ? `<span style="font-size:13px;color:var(--muted)">${_homePickerSelected.indexOf(p.id) + 1}</span>` : ''}
+    </label>`;
   }).join('');
 }
 
@@ -9583,18 +9458,15 @@ function openHomeCtaRefPicker(kind, ctx) {
     if (title) title.textContent = 'Choose a collection';
     list.innerHTML = options.length
       ? (window._homeRefNames = options.map(o => o.name),
-         options.map((o, i) => `<div onclick="pickHomeCtaRefCollection(window._homeRefNames[${i}])" style="padding:12px;border:1px solid var(--border);border-radius:8px;background:#fff;margin-bottom:6px;cursor:pointer;font-size:13px;color:var(--ink)">${_esc(o.name)}</div>`).join(''))
-      : '<div style="font-size:13px;color:var(--muted);text-align:center;padding:24px 8px;line-height:1.6">No collections are showing on the website.</div>';
+         `<div class="list-box">${options.map((o, i) => `<button class="list-row" onclick="pickHomeCtaRefCollection(window._homeRefNames[${i}])">${_esc(o.name)}</button>`).join('')}</div>`)
+      : '<div class="empty-note">No collections are showing on the website.</div>';
   } else {
     const live = curatedEdits.filter(e => e.show_on_website !== false);
     if (title) title.textContent = 'Choose an edit';
     window._homeRefIds = live.map(e => e.id);
     list.innerHTML = live.length
-      ? live.map((e, i) => `<div onclick="pickHomeCtaRef(window._homeRefIds[${i}])" style="padding:12px;border:1px solid var(--border);border-radius:8px;background:#fff;margin-bottom:6px;cursor:pointer">
-          <div style="font-size:13px;color:var(--ink)">${_esc(e.title)}</div>
-          <div style="font-size:11px;color:var(--muted)">/edit/${_esc(e.slug)}</div>
-        </div>`).join('')
-      : '<div style="font-size:13px;color:var(--muted);text-align:center;padding:24px 8px;line-height:1.6">No edits are showing on the website yet. Create one first.</div>';
+      ? `<div class="list-box">${live.map((e, i) => `<button class="list-row" onclick="pickHomeCtaRef(window._homeRefIds[${i}])">${_esc(e.title)}</button>`).join('')}</div>`
+      : '<div class="empty-note">No edits are showing on the website yet. Create one first.</div>';
   }
   openSheet('homeCtaRefSheet');
 }
