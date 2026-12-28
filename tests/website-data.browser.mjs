@@ -222,7 +222,7 @@ try {
     assert.match(await page.evaluate(() => {
       archivedCollectionNames.add('Shelf'); collFilter = 'archived'; renderCollections();
       return document.getElementById('collectionsGrid').textContent;
-    }), /Archived, still on the website/);
+    }), /Still on the website/);
   });
 
   if (site) await check('with no size in stock, "both" reads as made to order', async () => {

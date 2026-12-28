@@ -10017,8 +10017,7 @@ function renderWebsiteSection(p, keepNote = false) {
   if (availHelp) {
     availHelp.textContent = websiteShownAvailability(p) === 'sold_out'
       ? 'This piece is sold, so the website says Sold out. Customers can still ask about it.'
-      : WEBSITE_AVAILABILITY.find(a => a.value === p.website_availability)?.help
-      || 'Choose how customers can buy this piece.';
+      : WEBSITE_AVAILABILITY.find(a => a.value === p.website_availability)?.help || '';
   }
 
   // Fulfilment note. Only repopulated when Saima is not mid-edit, so a render
@@ -11818,9 +11817,7 @@ async function _runGenerateModelPhoto(targetImgId, outputDivId, btnId) {
         renderProductPhotos(currentProduct, { force: true }).catch(() => {});
         renderInventory();
 
-        _lastPhase = 'dom-null-state';
-        const _nullState = document.getElementById('detailModelNullState');
-        if (_nullState) _nullState.style.display = 'none';
+        _lastPhase = 'photo-tools';
         // Collapse photo tools disclosure — AI is now visible in the hero
         const _ptc = document.getElementById('detailPhotoToolsContent');
         const _ptch = document.getElementById('detailPhotoToolsChevron');

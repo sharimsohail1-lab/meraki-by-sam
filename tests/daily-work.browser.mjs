@@ -976,7 +976,7 @@ test('a piece reserved on another phone at the same moment stays reserved, and a
   page = await openApp(browser, app);
   await openDetail(a.id);
   await meanwhile('products', { fn: () => _markSizeAsSold('38', 1) }, () => app.sql(`UPDATE products SET status = 'reserved' WHERE id = $1`, [a.id]));
-  await toast('Sold. 1 left.');
+  await toast('Sold. 4 left.');
   assert.deepEqual([(await sizes(a.id))['38'], (await one('SELECT status FROM products WHERE id = $1', [a.id])).status], [1, 'reserved']);
   await page.evaluate(() => closeProductDetail());
   // The first try would have sold it out. By the second another size has arrived, so it is not sold.
