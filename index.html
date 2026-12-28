@@ -59,6 +59,7 @@ body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--
 .note { font-size: 12px; color: var(--muted); line-height: 1.5; }
 .note-warn { font-size: 12px; color: #7a4500; background: #fff6e5; border-radius: 8px; padding: 10px 12px; line-height: 1.5; }
 .field-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--ink); background: white; }
+.field-input:not(textarea) { min-height: 44px; }
 .field-input:focus { outline: none; border-color: var(--burgundy); }
 textarea.field-input { min-height: 70px; resize: vertical; }
 
@@ -96,6 +97,20 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 
 input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--burgundy); }
 .check-row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; color: var(--ink); cursor: pointer; }
+
+/* Facts under a name, apart by space rather than dots */
+.meta-line { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+/* A box that opens a list to choose from */
+.pick-field { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--ink); font-size: 14px; text-align: left; cursor: pointer; }
+.pick-field span { flex: 1; min-width: 0; }
+.pick-field i, .pick-field.unset { color: var(--muted); }
+/* One row of a list to choose from; the whole row can be tapped */
+.pick-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 4px; font-size: 14px; color: var(--ink); cursor: pointer; }
+.pick-row + .pick-row { border-top: 1px solid var(--border); }
+.pick-row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.stat-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 28px; font-size: 13px; color: var(--ink); }
+.stat-row b { font-weight: 600; }
+.empty-note { padding: 32px 24px; text-align: center; font-size: 13px; line-height: 1.6; color: var(--muted); }
 
 /* Status pills */
 .status-pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
@@ -298,8 +313,9 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .size-stepper button { width: 44px; height: 44px; border: none; border-radius: 10px; background: none; color: var(--burgundy); font-size: 20px; cursor: pointer; line-height: 1; touch-action: manipulation; }
 .size-stepper button:active { background: var(--gold-light); }
 /* Size sold picker sheet */
-.size-sold-btn { flex: 1; min-width: 70px; padding: 18px 8px; border: 1.5px solid var(--border); border-radius: 10px; background: white; font-size: 18px; font-weight: 700; cursor: pointer; color: var(--ink); font-family: 'Inter', sans-serif; }
-.size-sold-btn:active { background: var(--burgundy); color: white; border-color: var(--burgundy); }
+.size-sold-btn { flex: 1; min-width: 70px; padding: 12px 8px; border: 1px solid var(--border); border-radius: 10px; background: white; font-size: 18px; font-weight: 600; cursor: pointer; color: var(--ink); }
+.size-sold-btn small { display: block; font-size: 12px; font-weight: 400; }
+.size-sold-btn.active { background: var(--burgundy); color: white; border-color: var(--burgundy); }
 .whatsapp-box { background: #E8F5E9; border: 1px solid #A5D6A7; border-radius: 8px; padding: 14px; margin-top: 10px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
 .copy-btn { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 12px; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: 'Inter', sans-serif; margin-top: 8px; }
 
@@ -406,10 +422,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .exh-size-row { display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--sand-light,#f5f0ea); }
 .exh-size-row:last-child { border-bottom:none; }
 .exh-size-stepper { display:flex; align-items:center; gap:0; }
-.exh-step-btn { width:36px; height:36px; border:1px solid var(--border); background:#fff; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; touch-action:manipulation; }
-.exh-step-btn:first-child { border-radius:8px 0 0 8px; }
-.exh-step-btn:last-child { border-radius:0 8px 8px 0; }
-.exh-step-count { width:44px; text-align:center; font-size:16px; font-weight:600; border:1px solid var(--border); border-left:none; border-right:none; height:36px; line-height:36px; }
+.exh-step-btn { width:44px; height:44px; border-radius:8px; border:1px solid var(--border); background:#fff; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; touch-action:manipulation; }
+.exh-step-count { width:44px; text-align:center; font-size:16px; font-weight:600; }
 .exh-status-avail { color:#27ae60; }
 .exh-status-low { color:#e67e22; }
 .exh-status-sold { color:var(--error,#c0392b); }
@@ -712,10 +726,10 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div class="catalog-toolbar">
       <button class="icon-btn" aria-label="Close" onclick="closeSalesScreen()"><i class="ti ti-x"></i></button>
       <div class="catalog-toolbar-title">Sales</div>
-      <button class="btn btn-primary btn-sm" onclick="openSaleEditor(null)" style="padding:0 14px"><i class="ti ti-plus"></i> New</button>
+      <button class="btn btn-primary btn-sm" onclick="openSaleEditor(null)"><i class="ti ti-plus"></i> New</button>
     </div>
     <div style="padding:10px 16px;border-bottom:1px solid var(--border);background:#fff">
-      <div class="tab-pills" id="salesTabs"></div>
+      <div class="seg" id="salesTabs" style="margin-bottom:0"></div>
     </div>
     <div id="salesList" style="flex:1;overflow-y:auto;background:#fafaf8"></div>
   </div>
@@ -726,8 +740,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <button class="icon-btn" aria-label="Back" onclick="backToSalesList()"><i class="ti ti-arrow-left"></i></button>
       <div class="catalog-toolbar-title" id="saleEditorTitle">New sale</div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button class="btn btn-secondary btn-sm" id="saleDuplicateBtn" onclick="duplicateSaleFromEditor(this)" style="padding:0 12px;display:none">Duplicate</button>
-        <button class="btn btn-primary btn-sm" id="saleSaveBtn" onclick="saveSale(this)" style="padding:0 14px">Save</button>
+        <button class="btn btn-secondary btn-sm" id="saleDuplicateBtn" onclick="duplicateSaleFromEditor(this)" style="display:none">Duplicate</button>
+        <button class="btn btn-primary btn-sm" id="saleSaveBtn" onclick="saveSale(this)">Save</button>
       </div>
     </div>
     <div id="saleEditorBody" style="flex:1;overflow-y:auto;background:#fafaf8;padding:14px 16px 90px"></div>
@@ -1436,15 +1450,14 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title">What was sold?</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('sizeSoldSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Select a size and confirm the quantity.</div>
     <div id="sizeSoldBtnRow" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
-    <div id="sizeSoldQtyRow" style="display:none;align-items:center;gap:14px;margin-bottom:16px;padding:10px 14px;background:var(--sand-light);border-radius:8px">
-      <div style="font-size:13px;font-weight:600;color:var(--ink);flex:1">Quantity to mark sold</div>
-      <button onclick="_sizeSoldQtyStep(-1)" style="background:var(--border);border:none;border-radius:50%;width:32px;height:32px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center">&minus;</button>
-      <div id="sizeSoldQtyNum" style="font-size:17px;font-weight:700;min-width:24px;text-align:center">1</div>
-      <button onclick="_sizeSoldQtyStep(1)" style="background:var(--border);border:none;border-radius:50%;width:32px;height:32px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center">+</button>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+      <div style="font-size:14px;flex:1">How many</div>
+      <button class="exh-step-btn" aria-label="One less" onclick="_sizeSoldQtyStep(-1)">&minus;</button>
+      <div id="sizeSoldQtyNum" style="font-size:17px;font-weight:600;min-width:24px;text-align:center">1</div>
+      <button class="exh-step-btn" aria-label="One more" onclick="_sizeSoldQtyStep(1)">+</button>
     </div>
-    <button id="sizeSoldConfirmBtn" class="btn btn-primary" onclick="_confirmSizeSold()" style="display:none;width:100%;margin-bottom:8px">Confirm sale</button>
+    <button id="sizeSoldConfirmBtn" class="btn btn-primary" onclick="_confirmSizeSold()" disabled style="width:100%;margin-bottom:8px">Confirm sale</button>
     <button class="btn btn-secondary" style="width:100%" onclick="closeSheet('sizeSoldSheet')">Cancel</button>
   </div>
 </div>
@@ -1454,7 +1467,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
     <div class="sheet-title" style="margin-bottom:8px">Mark this product as sold?</div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">This will make the item appear sold in Stock and future marketing materials.</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">It will show as sold in Stock and in new marketing.</div>
     <button class="btn btn-primary" id="soldNoInvConfirmBtn" onclick="_confirmSoldNoInventory(this)" style="width:100%;margin-bottom:8px">Mark Sold</button>
     <button class="btn btn-secondary" onclick="closeSheet('soldNoInventorySheet')" style="width:100%">Cancel</button>
   </div>
@@ -1464,9 +1477,9 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="markAllSoldSheet" onclick="closeSheetOutside(event,'markAllSoldSheet')">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div class="sheet-title" style="margin-bottom:8px">Mark the entire product as sold?</div>
-    <div id="markAllSoldCopy" style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">This will set every remaining size quantity to 0 and show the item as sold in future marketing materials.</div>
-    <button class="btn btn-primary" id="markAllSoldConfirmBtn" onclick="_confirmMarkAllSold(this)" style="width:100%;margin-bottom:8px;background:var(--burgundy);color:#fff">Mark sold and clear remaining inventory</button>
+    <div class="sheet-title" style="margin-bottom:8px">Mark all sizes sold out?</div>
+    <div id="markAllSoldCopy" style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">This sets every size to 0. The piece will show as sold in Stock and in new marketing.</div>
+    <button class="btn btn-primary" id="markAllSoldConfirmBtn" onclick="_confirmMarkAllSold(this)" style="width:100%;margin-bottom:8px">Mark All Sold Out</button>
     <button class="btn btn-secondary" onclick="closeSheet('markAllSoldSheet')" style="width:100%">Cancel</button>
   </div>
 </div>
@@ -5192,15 +5205,9 @@ function _saleInquiryCard(d) {
   const r = sale && saleInquiryPeriod(sale);
   if (!r) return '';
   const value = r.state === 'ok' ? String(r.count)
-    : r.state === 'incomplete' ? 'Not available for this period'
-    : 'Unavailable';
-  return `<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-top:12px">
-    <div style="font-size:12px;color:var(--ink)">Inquiries during sale period: <b>${_esc(value)}</b></div>
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:4px">${
-      r.state === 'ok' ? 'Inquiries received on these dates. Not a measure of what the sale caused.'
-      : r.state === 'incomplete' ? 'The inbox only loads the most recent 300 inquiries, which do not reach back to the start of this sale.'
-      : 'Inquiries could not be loaded on this device.'}</div>
-  </div>`;
+    : r.state === 'incomplete' ? 'Too long ago to count'
+    : 'Could not be loaded';
+  return `<div class="stat-row" style="margin-top:16px"><span>Inquiries on these dates</span><b>${_esc(value)}</b></div>`;
 }
 
 // ── The participant record ──────────────────────────────────────────────────
@@ -5431,7 +5438,7 @@ function renderSalesList() {
       <div style="background:#fff4f3;border:1px solid #e9b7b2;border-radius:10px;padding:14px 16px">
         <div style="font-size:13px;font-weight:600;color:#8a1f1f;margin-bottom:6px">Sales could not be loaded.</div>
         <div style="font-size:12px;color:#8a1f1f;line-height:1.6;margin-bottom:10px">${_esc(saleWriteErrorMessage(salesLoadError))}</div>
-        <button onclick="runSalesDiagnostic(this)" class="btn btn-secondary btn-sm" style="padding:0 14px">Check database</button>
+        <button onclick="runSalesDiagnostic(this)" class="btn btn-secondary btn-sm">Check database</button>
         <div id="salesDiagnostic" style="margin-top:10px"></div>
       </div>
       <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:12px">Creating a sale will not work until this is fixed. Nothing already saved has been lost.</div>
@@ -5446,15 +5453,9 @@ function renderSalesList() {
   // the archive runs backwards beneath it.
   Object.values(byStatus).forEach(g => g.sort((a, b) => _saleStartKey(b).localeCompare(_saleStartKey(a))));
 
-  // Two sales may legitimately share a name — "Royal Muse Sale" runs every
-  // autumn. The name is not identity, the UUID is, so the list tells them
-  // apart by when they ran rather than forcing a "Royal Muse Sale 2".
-  const nameCount = {};
-  (sales || []).forEach(s => { const k = (s.name || '').trim().toLowerCase(); nameCount[k] = (nameCount[k] || 0) + 1; });
-
   const tabs = document.getElementById('salesTabs');
   if (tabs) tabs.innerHTML = ['active','scheduled','ended','draft'].map(t =>
-    `<button class="tab-pill ${t === _salesTab ? 'active' : ''}" onclick="setSalesTab('${t}')">${_SALE_TAB_LABEL[t]}${byStatus[t].length ? ' · ' + byStatus[t].length : ''}</button>`
+    `<button class="${t === _salesTab ? 'active' : ''}" style="flex:1 1 auto" onclick="setSalesTab('${t}')">${_SALE_TAB_LABEL[t]}${byStatus[t].length ? ` (${byStatus[t].length})` : ''}</button>`
   ).join('');
 
   const list = document.getElementById('salesList');
@@ -5475,7 +5476,6 @@ function renderSalesList() {
 
   list.innerHTML = rows.map(s => {
     const range = saleDiscountRange(s);
-    const shared = nameCount[(s.name || '').trim().toLowerCase()] > 1;
     // A glance at what is in the sale, not a gallery: three 34px renditions at
     // most, and the same 560 variant every other thumbnail uses.
     const participants = saleParticipants(s);
@@ -5487,32 +5487,19 @@ function renderSalesList() {
         : `${saleProductsFor(s).length} chosen piece${saleProductsFor(s).length === 1 ? '' : 's'}`;
     const when = _saleWhenLabel(s) || 'No dates';
     return `<div onclick="openSaleEditor('${s.id}')" style="background:#fff;border-bottom:1px solid var(--border);padding:14px 16px;cursor:pointer">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-        <span style="font-size:14px;font-weight:600;color:var(--ink)">${_esc(s.name || 'Untitled sale')}</span>
-        ${_saleStatusPill(saleStatus(s, today))}
-      </div>
-      <div style="font-size:11px;color:var(--muted);line-height:1.55">${_esc(when)}${shared ? ' · shares a name with another sale' : ''}</div>
-      <div style="font-size:11px;color:var(--muted);line-height:1.55">${_esc(scope)}</div>
-      ${preview.length ? `<div style="display:flex;gap:4px;margin-top:6px">${preview.map(p => _saleThumbHtml(p, 34)).join('')}${more > 0 ? `<div style="align-self:center;font-size:10px;color:var(--muted);margin-left:2px">+${more}</div>` : ''}</div>` : ''}
-      <div style="font-size:11px;color:var(--muted);line-height:1.55">
+      <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:2px">${_esc(s.name || 'Untitled sale')}</div>
+      <div class="note">${_esc(when)}</div>
+      <div class="note">${_esc(scope)}</div>
+      ${preview.length ? `<div style="display:flex;gap:4px;margin-top:6px">${preview.map(p => _saleThumbHtml(p, 34)).join('')}${more > 0 ? `<div style="align-self:center;font-size:12px;color:var(--muted);margin-left:4px">+${more}</div>` : ''}</div>` : ''}
+      <div class="note" style="margin-top:4px">
         ${range.count
-          ? `<b style="color:#8a6d2f">${_esc(range.label)}</b> on ${range.count} piece${range.count === 1 ? '' : 's'}`
+          ? `<b style="font-weight:600;color:var(--ink)">${_esc(range.label)}</b> on ${range.count} piece${range.count === 1 ? '' : 's'}`
           : (saleStatus(s, today) === SALE_STATUS.ENDED
               ? 'No record of which pieces took part'
               : 'Nothing on sale yet')}
       </div>
     </div>`;
   }).join('');
-}
-
-function _saleStatusPill(status) {
-  const map = {
-    active:    ['Live', '#1d5c3f', '#e7f4ed'],
-    scheduled: ['Scheduled', '#7a4500', '#fff6e5'],
-    ended:     ['Ended', 'var(--muted)', 'var(--sand-light)'],
-    draft:     ['Off', 'var(--muted)', 'var(--sand-light)'],
-  }[status] || ['', '', ''];
-  return `<span style="font-size:10px;color:${map[1]};background:${map[2]};border-radius:10px;padding:2px 8px">${map[0]}</span>`;
 }
 
 // Dates read the way they are spoken. Both bounds are inclusive whole days.
@@ -5691,36 +5678,27 @@ function renderSaleEditor() {
 
   const scopeChooser =
     d.scope_type === 'collections'
-      ? `<div onclick="openSalePicker('collections')" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;min-height:46px;margin-bottom:6px">
-           <span style="flex:1;font-size:13px;color:${collNames.length ? 'var(--ink)' : 'var(--muted)'}">${collNames.length ? _esc(collNames.join(', ')) : 'Choose collections'}</span>
-           <i class="ti ti-chevron-down" style="color:var(--muted)"></i>
-         </div>`
+      ? `<button class="pick-field${collNames.length ? '' : ' unset'}" onclick="openSalePicker('collections')"><span>${collNames.length ? _esc(collNames.join(', ')) : 'Choose collections'}</span><i class="ti ti-chevron-down"></i></button>`
       : d.scope_type === 'products'
-        ? `<div onclick="openSalePicker('products')" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;min-height:46px;margin-bottom:6px">
-             <span style="flex:1;font-size:13px;color:${products.length ? 'var(--ink)' : 'var(--muted)'}">${products.length ? `${products.length} piece${products.length === 1 ? '' : 's'} chosen` : 'Choose pieces'}</span>
-             <i class="ti ti-chevron-down" style="color:var(--muted)"></i>
-           </div>`
-        : `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:6px">Every piece that is not archived. Exclude any you do not want in the table below.</div>`;
+        ? `<button class="pick-field${products.length ? '' : ' unset'}" onclick="openSalePicker('products')"><span>${products.length ? `${products.length} piece${products.length === 1 ? '' : 's'} chosen` : 'Choose pieces'}</span><i class="ti ti-chevron-down"></i></button>`
+        : '';
 
   const overclaim = d.id ? saleCopyOverclaim({ ...d, id: d.id }) : null;
 
   el.innerHTML = `
-    ${d._readonly ? `<div style="background:var(--sand-light);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--muted);line-height:1.55">
-      This sale has ended. It is kept as a record of what was offered, so its prices cannot be changed. Use <b>Duplicate</b> to run it again.</div>` : ''}
+    ${d._readonly ? `<div class="note" style="margin-bottom:14px">This sale has ended, so it can’t be changed. Duplicate it to run it again.</div>` : ''}
 
-    <div class="field-label">Sale name <span style="font-weight:400;color:var(--muted)">— for you</span></div>
+    <div class="field-label">Sale name</div>
     <input type="text" id="saleNameField" class="field-input" value="${_esc(d.name || '')}" placeholder="e.g. Royal Muse September Sale"
-      oninput="saleDraftSetQuiet('name', this.value); saleClearProblem(this)" style="margin-bottom:4px">
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">Never shown to customers. Two sales may share a name — the dates tell them apart.</div>
+      oninput="saleDraftSetQuiet('name', this.value); saleClearProblem(this)" style="margin-bottom:14px">
 
-    <div class="field-label">Heading <span style="font-weight:400;color:var(--muted)">— for customers, optional</span></div>
+    <div class="field-label">Heading customers see</div>
     <input type="text" class="field-input" value="${_esc(d.public_heading || '')}" placeholder="e.g. The Royal Muse Sale"
-      oninput="saleDraftSetQuiet('public_heading', this.value)" style="margin-bottom:10px">
-    <div class="field-label">Subheading <span style="font-weight:400;color:var(--muted)">— optional</span></div>
+      oninput="saleDraftSetQuiet('public_heading', this.value)" style="margin-bottom:14px">
+    <div class="field-label">Line under the heading</div>
     <input type="text" class="field-input" value="${_esc(d.public_subheading || '')}" placeholder="e.g. Up to 40% off selected pieces."
-      oninput="saleDraftSetQuiet('public_subheading', this.value)" onchange="renderSaleEditor()" style="margin-bottom:4px">
-    ${overclaim ? `<div style="font-size:11px;color:#8a1f1f;line-height:1.5;margin-bottom:10px">Your copy says ${overclaim.claimed}%, but ${_esc(overclaim.reason)}. Nothing has been changed — this is yours to decide.</div>` : ''}
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">Used on the sale page when the website is ready. It does not create or change a homepage campaign.</div>
+      oninput="saleDraftSetQuiet('public_subheading', this.value)" onchange="renderSaleEditor()" style="margin-bottom:14px">
+    ${overclaim ? `<div class="note-warn" style="margin:-6px 0 14px">This says ${overclaim.claimed}%, but ${_esc(overclaim.reason)}.</div>` : ''}
 
     <div class="field-label">This sale covers</div>
     <div id="saleScopeField" style="border-radius:8px">
@@ -5728,14 +5706,13 @@ function renderSaleEditor() {
       ${scopeChooser}
     </div>
 
-    <div class="field-label" style="margin-top:12px">Default discount <span style="font-weight:400;color:var(--muted)">— optional</span></div>
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+    <div class="field-label" style="margin-top:14px">Default discount</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
       <input type="number" id="saleDefaultField" inputmode="numeric" min="1" max="99" class="field-input" style="width:110px;margin:0"
         value="${d.default_discount_percent || ''}" placeholder="0"
         oninput="saleDraftSetQuiet('default_discount_percent', this.value); saleClearProblem(this)" onchange="renderSaleEditor()">
       <span style="font-size:13px;color:var(--muted)">% off</span>
     </div>
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">Every piece starts here. Give any piece its own discount in the table below.</div>
 
     <div style="display:flex;gap:10px;margin-bottom:6px">
       <div style="flex:1">
@@ -5749,21 +5726,18 @@ function renderSaleEditor() {
           ${d.starts_on ? `min="${_esc(d.starts_on)}"` : ''} onchange="saleDraftSet('ends_on', this.value)">
       </div>
     </div>
-    <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px">Whole days, no times. Both dates count: a sale ending Sep 30 runs all of Sep 30. Leave blank for no start or no end — a sale with no end runs until you switch it off.</div>
+    ${d.ends_on ? '' : `<div class="note">With no end date, the sale runs until you switch it off.</div>`}
 
-    ${_homeToggle('Sale is on', d.enabled === true, 'saleDraftSetEnabled',
-       d.enabled === true ? 'Customers see these prices while the sale is live.' : 'Nothing is on sale while this is off.')}
+    ${_homeToggle('Sale is on', d.enabled === true, 'saleDraftSetEnabled')}
 
     ${_saleSummaryCard(priced.length, live.length, rangeLabel, problems)}
     ${_saleAdvancedBlock(d)}
     <div id="saleProductTable">${_saleProductTable(priced)}</div>
     ${_saleInquiryCard(d)}
     <div id="saleProblemSummary" style="margin-top:14px"></div>
-    ${d.id ? `<div style="margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--border)">
-      <button onclick="deleteSaleFromEditor()" style="width:100%;background:#fff;border:1.5px solid #c9564c;border-radius:8px;color:#b3261e;font-size:13px;font-weight:600;cursor:pointer;padding:11px 14px;min-height:44px">
-        Delete Sale
-      </button>
-      <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px">Permanent. To simply finish a sale, switch it off or let its end date pass — it stays in Past.</div>
+    ${d.id ? `<div style="margin:24px 0 10px">
+      <button class="btn btn-quiet-danger" onclick="deleteSaleFromEditor()">Delete Sale</button>
+      <div class="note" style="text-align:center">This can’t be undone. To end a sale, switch it off instead.</div>
     </div>` : ''}`;
 
   _applySaleEditorMode(d);
@@ -5876,13 +5850,13 @@ function saleClearProblem(el) {
 }
 
 function _saleSummaryCard(total, live, rangeLabel, problems) {
-  return `<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:16px 0 10px">
+  return `<div style="margin:8px 0 18px">
     <div class="group-title">What customers will see</div>
     <div style="font-size:13px;color:var(--ink);line-height:1.6">
-      ${live ? `<b>${_esc(rangeLabel)}</b> on ${live} of ${total} piece${total === 1 ? '' : 's'}.` : `Nothing is on sale yet.`}
+      ${live ? `<b style="font-weight:600">${_esc(rangeLabel)}</b> on ${live} of ${total} piece${total === 1 ? '' : 's'}.` : `Nothing is on sale yet.`}
     </div>
-    ${live && rangeLabel.includes('–') ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">Safe to advertise as “Up to ${_esc(rangeLabel.split('–')[1])} off”.</div>` : ''}
-    ${problems ? `<div style="font-size:11px;color:#8a1f1f;margin-top:6px">${problems} piece${problems === 1 ? ' needs' : 's need'} attention below.</div>` : ''}
+    ${live && rangeLabel.includes('–') ? `<div class="note">You can advertise “Up to ${_esc(rangeLabel.split('–')[1])} off”.</div>` : ''}
+    ${problems ? `<div class="note" style="color:#8a1f1f">${problems} piece${problems === 1 ? ' needs' : 's need'} attention below.</div>` : ''}
   </div>`;
 }
 
@@ -5891,14 +5865,12 @@ function _saleSummaryCard(total, live, rangeLabel, problems) {
 function _saleAdvancedBlock(d) {
   const clash = _saleOverlapCount(d);
   if (!clash && !d.priority) return '';
-  return `<details style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:10px">
-    <summary style="font-size:12px;color:var(--muted);cursor:pointer">Advanced${clash ? ` · ${clash} other sale${clash === 1 ? '' : 's'} overlap${clash === 1 ? 's' : ''} this one` : ''}</summary>
-    <div style="font-size:11px;color:var(--muted);line-height:1.55;margin:8px 0">
-      When two sales of the same kind cover one piece, the higher number wins. Leave both at 0 and the bigger discount wins.
-    </div>
+  return `<details style="margin-bottom:14px">
+    <summary style="font-size:13px;color:var(--ink);cursor:pointer;padding:12px 0">${clash ? `${clash} other sale${clash === 1 ? ' covers' : 's cover'} some of these pieces` : 'Priority over other sales'}</summary>
+    <div class="note" style="margin-bottom:8px">The sale with the higher priority wins. If they are the same, the bigger discount wins.</div>
     <div style="display:flex;align-items:center;gap:8px">
-      <span style="font-size:12px;color:var(--ink)">Priority</span>
-      <input type="number" inputmode="numeric" class="field-input" style="width:90px;margin:0"
+      <span style="font-size:13px;color:var(--ink)">Priority</span>
+      <input type="number" inputmode="numeric" class="field-input" aria-label="Priority" style="width:90px;margin:0"
         value="${Math.trunc(Number(d.priority) || 0)}" onchange="saleDraftSet('priority', this.value)">
     </div>
   </details>`;
@@ -6007,84 +5979,78 @@ function productCollectionNames(p) {
   return [...new Set(getProductCollections(p))];
 }
 
-function _saleCollectionLabel(p) {
-  const names = productCollectionNames(p);
-  return names.length ? names.join(', ') : 'No collection';
-}
-
 // ── The product table ───────────────────────────────────────────────────────
-const _SALE_RULE_LABEL = { default: 'Campaign default', percent: 'Own discount', sale_price: 'Set price', exclude: 'Not on sale' };
+const _SALE_RULE_LABEL = { default: 'Default discount', percent: 'Own discount', sale_price: 'Set price', exclude: 'Not on sale' };
 
 function _saleProductTable(priced) {
   if (!priced.length) {
-    return `<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:24px 16px;text-align:center;color:var(--muted);font-size:12px;line-height:1.6">
-      No pieces yet. Choose what this sale covers above.</div>`;
+    return `<div class="empty-note">Choose what this sale covers and its pieces appear here.</div>`;
   }
   const anySelected = _saleSelected.size > 0;
-  const bulk = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--sand-light)">
-      <span style="font-size:11px;color:var(--muted);flex:1">${anySelected ? `${_saleSelected.size} selected` : 'Select pieces to change several at once'}</span>
+  const bulk = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border)">
       ${anySelected ? `
-        <button onclick="saleBulk('default')" class="btn btn-secondary btn-sm" style="padding:0 10px;font-size:11px">Use default</button>
-        <button onclick="saleBulkPercent()" class="btn btn-secondary btn-sm" style="padding:0 10px;font-size:11px">Set %</button>
-        <button onclick="saleBulk('include')" class="btn btn-secondary btn-sm" style="padding:0 10px;font-size:11px">Include</button>
-        <button onclick="saleBulk('exclude')" class="btn btn-secondary btn-sm" style="padding:0 10px;font-size:11px">Exclude</button>
-        <button onclick="saleSelectNone()" style="background:none;border:none;font-size:11px;color:var(--muted);cursor:pointer">Clear</button>`
-      : `<button onclick="saleSelectAll()" style="background:none;border:none;font-size:11px;color:var(--ink);cursor:pointer;text-decoration:underline">Select all</button>`}
+        <span style="font-size:13px;flex:1 0 100%">${_saleSelected.size} selected</span>
+        <button onclick="saleBulk('default')" class="line-btn">Use default</button>
+        <button onclick="saleBulkPercent()" class="line-btn">Set %</button>
+        <button onclick="saleBulk('include')" class="line-btn">Include</button>
+        <button onclick="saleBulk('exclude')" class="line-btn">Exclude</button>
+        <button onclick="saleSelectNone()" class="line-btn">Clear</button>`
+      : `<button onclick="saleSelectAll()" class="line-btn">Select all</button>`}
     </div>`;
 
   const rows = priced.map(({ p, r }) => {
     const sel = _saleSelected.has(p.id);
-    const state = p.is_archived ? 'Archived' : (websiteStatus ? websiteStatus(p) : p.website_status);
-    return `<div style="border-bottom:1px solid var(--border);padding:12px;background:${r.excluded ? '#fbfbfa' : '#fff'}">
+    // Only worth saying when customers cannot see the piece.
+    const state = p.is_archived ? 'Archived' : (websiteStatus(p) === 'published' ? '' : 'Not on the website');
+    return `<div style="border-bottom:1px solid var(--border);padding:12px">
       <div style="display:flex;align-items:flex-start;gap:10px">
-        <div onclick="saleToggleSelect('${p.id}')" style="flex-shrink:0;width:22px;height:22px;border-radius:6px;border:2px solid ${sel ? 'var(--emerald)' : 'var(--border)'};background:${sel ? 'var(--emerald)' : '#fff'};color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:2px">${sel ? '<i class="ti ti-check" style="font-size:13px"></i>' : ''}</div>
+        <label style="display:flex;padding:12px;margin:-12px -6px -12px -12px;cursor:pointer"><input type="checkbox" ${sel ? 'checked' : ''} aria-label="Select ${_esc(p.name || 'this piece')}" onchange="saleToggleSelect('${p.id}')"></label>
         ${_saleThumbHtml(p, 44)}
         <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:600;color:${r.excluded ? 'var(--muted)' : 'var(--ink)'};word-break:break-word">${_esc(p.name || 'Untitled')}</div>
-          <div style="font-size:10px;color:var(--muted);margin-top:1px">${_esc(p.sku || '')}${state ? ' · ' + _esc(String(state)) : ''}</div>
-          <div style="font-size:10px;color:var(--muted);margin-top:1px;word-break:break-word">${_esc(_saleCollectionLabel(p))}</div>
+          <div style="font-size:14px;font-weight:600;color:${r.excluded ? 'var(--muted)' : 'var(--ink)'};word-break:break-word">${_esc(p.name || 'Untitled')}</div>
+          <div class="meta-line"><span>${_esc(p.sku || '')}</span>${state ? `<span>${state}</span>` : ''}</div>
         </div>
-        <select onchange="saleSetMode('${p.id}', this.value)" style="flex-shrink:0;font-size:11px;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:#fff;max-width:132px">
-          ${Object.entries(_SALE_RULE_LABEL).map(([v, l]) =>
-            `<option value="${v}" ${r.mode === v ? 'selected' : ''}>${l}</option>`).join('')}
-        </select>
       </div>
+      <select class="field-input" aria-label="Discount for ${_esc(p.name || 'this piece')}" onchange="saleSetMode('${p.id}', this.value)" style="margin-top:10px">
+        ${Object.entries(_SALE_RULE_LABEL).map(([v, l]) =>
+          `<option value="${v}" ${r.mode === v ? 'selected' : ''}>${l}</option>`).join('')}
+      </select>
 
-      ${r.excluded ? `<div style="font-size:11px;color:var(--muted);margin:8px 0 0 32px">Not on sale.</div>` : `
-      <div style="display:flex;gap:8px;margin:10px 0 0 32px;flex-wrap:wrap">
-        <label style="flex:1;min-width:92px">
-          <div style="font-size:10px;color:var(--muted);margin-bottom:3px">Regular</div>
+      ${r.excluded ? '' : `
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <label style="flex:1;min-width:0">
+          <div class="note">Regular</div>
           <div style="display:flex;align-items:center;gap:3px">
             <span style="font-size:12px;color:var(--muted)">$</span>
             <input type="number" inputmode="numeric" min="1" value="${r.regular || ''}" class="field-input"
-              style="margin:0;padding:6px 8px;font-size:13px" onchange="saleSetRegular('${p.id}', this.value, this)">
+              style="margin:0;padding:6px 8px" onchange="saleSetRegular('${p.id}', this.value, this)">
           </div>
         </label>
-        <label style="flex:1;min-width:92px">
-          <div style="font-size:10px;color:var(--muted);margin-bottom:3px">Sale price</div>
+        <label style="flex:1;min-width:0">
+          <div class="note">Sale price</div>
           <div style="display:flex;align-items:center;gap:3px">
             <span style="font-size:12px;color:var(--muted)">$</span>
             <input type="number" inputmode="numeric" min="1" value="${r.salePrice || ''}" class="field-input"
-              style="margin:0;padding:6px 8px;font-size:13px" onchange="saleSetSalePrice('${p.id}', this.value)">
+              style="margin:0;padding:6px 8px" onchange="saleSetSalePrice('${p.id}', this.value)">
           </div>
         </label>
-        <label style="flex:1;min-width:78px">
-          <div style="font-size:10px;color:var(--muted);margin-bottom:3px">Discount</div>
+        <label style="flex:1;min-width:0">
+          <div class="note">Discount</div>
           <div style="display:flex;align-items:center;gap:3px">
             <input type="number" inputmode="numeric" min="1" max="99" value="${r.percent || ''}" class="field-input"
-              style="margin:0;padding:6px 8px;font-size:13px" onchange="saleSetPercent('${p.id}', this.value)">
+              style="margin:0;padding:6px 8px" onchange="saleSetPercent('${p.id}', this.value)">
             <span style="font-size:12px;color:var(--muted)">%</span>
           </div>
         </label>
       </div>
-      ${r.error ? `<div style="font-size:11px;color:#8a1f1f;margin:6px 0 0 32px;line-height:1.5">${_esc(r.error)}</div>` : ''}`}
+      ${r.error ? `<div class="note" style="color:#8a1f1f;margin-top:6px">${_esc(r.error)}</div>` : ''}`}
     </div>`;
   }).join('');
 
   return `<div style="background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden">
     <div style="padding:10px 12px;border-bottom:1px solid var(--border)">
       <div class="group-title" style="margin-bottom:0">Pieces in this sale</div>
-      <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:3px">Regular price is the piece's real website price. Changing it here changes the piece itself.</div>
+      <div class="note">Changing a regular price here changes it on the piece too.</div>
     </div>
     ${bulk}${rows}</div>`;
 }
@@ -6221,11 +6187,8 @@ function renderSalePicker() {
       .filter(c => !q || (c.name || '').toLowerCase().includes(q));
     list.innerHTML = rows.length ? rows.map(c => {
       const on = (_saleDraft._collectionIds || []).includes(c.id);
-      return `<div onclick="saleTogglePickCollection('${c.id}')" style="display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--border);cursor:pointer">
-        <div style="width:22px;height:22px;border-radius:6px;border:2px solid ${on ? 'var(--emerald)' : 'var(--border)'};background:${on ? 'var(--emerald)' : '#fff'};color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0">${on ? '<i class="ti ti-check" style="font-size:13px"></i>' : ''}</div>
-        <span style="flex:1;font-size:13px;color:var(--ink)">${_esc(c.name)}</span>
-      </div>`;
-    }).join('') : `<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">No collections found.</div>`;
+      return `<label class="pick-row"><input type="checkbox" ${on ? 'checked' : ''} onchange="saleTogglePickCollection('${c.id}')"><div>${_esc(c.name)}</div></label>`;
+    }).join('') : `<div class="empty-note">No collections found.</div>`;
     return;
   }
 
@@ -6234,15 +6197,10 @@ function renderSalePicker() {
     .slice(0, 200);
   list.innerHTML = rows.length ? rows.map(p => {
     const on = !!_saleRules[p.id];
-    return `<div onclick="saleTogglePickProduct('${p.id}')" style="display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--border);cursor:pointer">
-      <div style="width:22px;height:22px;border-radius:6px;border:2px solid ${on ? 'var(--emerald)' : 'var(--border)'};background:${on ? 'var(--emerald)' : '#fff'};color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0">${on ? '<i class="ti ti-check" style="font-size:13px"></i>' : ''}</div>
+    return `<label class="pick-row"><input type="checkbox" ${on ? 'checked' : ''} onchange="saleTogglePickProduct('${p.id}')">
       ${_saleThumbHtml(p, 40)}
-      <div style="flex:1;min-width:0">
-        <div style="font-size:13px;color:var(--ink);word-break:break-word">${_esc(p.name || 'Untitled')}</div>
-        <div style="font-size:10px;color:var(--muted)">${_esc(p.sku || '')}${p.price ? ' · $' + p.price : ' · no price'}</div>
-        <div style="font-size:10px;color:var(--muted);word-break:break-word">${_esc(_saleCollectionLabel(p))}</div>
-      </div>
-    </div>`;
+      <div>${_esc(p.name || 'Untitled')}<div class="meta-line"><span>${_esc(p.sku || '')}</span><span>${p.price ? '$' + p.price : 'No price'}</span><span>${_esc(productCollectionNames(p).join(', '))}</span></div></div>
+    </label>`;
   }).join('') : `<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">No pieces found.</div>`;
 }
 
@@ -8729,10 +8687,10 @@ function _homeCountPills(current, handler) {
 }
 
 function _homeToggle(label, on, handler, hint) {
-  return `<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;margin-bottom:${hint ? '4px' : '12px'};cursor:pointer">
-    <input type="checkbox" ${on ? 'checked' : ''} onchange="${handler}(this.checked)" style="accent-color:var(--burgundy);width:17px;height:17px;flex-shrink:0">
-    <span style="flex:1;font-size:13px;color:var(--ink)">${_esc(label)}</span>
-  </label>` + (hint ? `<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:12px">${hint}</div>` : '');
+  return `<label class="check-row" style="margin-bottom:${hint ? '0' : '8px'}">
+    <input type="checkbox" ${on ? 'checked' : ''} onchange="${handler}(this.checked)">
+    <span>${_esc(label)}</span>
+  </label>` + (hint ? `<div class="note" style="margin-bottom:12px">${hint}</div>` : '');
 }
 
 // The CTA editor. Type first, then a destination only where one is meaningful.
@@ -14493,13 +14451,12 @@ async function markSoldWithSizePicker() {
   window._sizeSoldMaxQty = 1;
   const row = document.getElementById('sizeSoldBtnRow');
   row.innerHTML = available.map(s =>
-    `<button class="size-sold-btn" id="sizeSoldBtn-${s}" onclick="_selectSizeSold('${s}',${inv[s] || 0})">${s} <span style="font-size:10px;opacity:0.7">(${inv[s] || 0})</span></button>`
+    `<button class="size-sold-btn" id="sizeSoldBtn-${s}" onclick="_selectSizeSold('${s}',${inv[s] || 0})">${s} <small>${inv[s] || 0} left</small></button>`
   ).join('');
-  const qtyRow = document.getElementById('sizeSoldQtyRow');
+  document.getElementById('sizeSoldQtyNum').textContent = '1';
   const confirmBtn = document.getElementById('sizeSoldConfirmBtn');
-  if (qtyRow) qtyRow.style.display = 'none';
-  if (confirmBtn) confirmBtn.style.display = 'none';
-  showToast('Opening sale details…');
+  confirmBtn.disabled = true;
+  confirmBtn.textContent = 'Confirm sale';
   openSheet('sizeSoldSheet');
 }
 
@@ -14509,17 +14466,9 @@ let _sizeSoldMaxQty = 1;
 function _selectSizeSold(size, max) {
   window._sizeSoldSelected = size;
   window._sizeSoldMaxQty = max;
-  // Highlight selected size button
-  document.querySelectorAll('.size-sold-btn').forEach(b => b.style.background = '');
-  const btn = document.getElementById('sizeSoldBtn-' + size);
-  if (btn) btn.style.background = 'var(--burgundy)';
-  // Show qty row
-  const qtyRow = document.getElementById('sizeSoldQtyRow');
-  const qtyNum = document.getElementById('sizeSoldQtyNum');
-  const confirmBtn = document.getElementById('sizeSoldConfirmBtn');
-  if (qtyNum) qtyNum.textContent = '1';
-  if (qtyRow) { qtyRow.style.display = 'flex'; }
-  if (confirmBtn) { confirmBtn.style.display = 'block'; confirmBtn.disabled = false; confirmBtn.innerHTML = 'Confirm sale'; }
+  document.querySelectorAll('.size-sold-btn').forEach(b => b.classList.toggle('active', b.id === 'sizeSoldBtn-' + size));
+  document.getElementById('sizeSoldQtyNum').textContent = '1';
+  document.getElementById('sizeSoldConfirmBtn').disabled = false;
 }
 
 function _sizeSoldQtyStep(delta) {
@@ -14568,7 +14517,7 @@ async function _markSizeAsSold(size, qty) {
     if (_commitProductChange(id, sold.update)) { initDetailSizeSteppers(currentProduct); _paintStockStatus(sold.update.status); }
     renderInventory();
     _invalidateMktPreview();
-    showToast(total === 0 ? 'Inventory updated — item marked Sold Out' : `Inventory updated · ${total} remaining`);
+    showToast(total === 0 ? 'Sold. None left, so it now shows as sold out.' : `Sold. ${total} left.`);
   } catch(e) { showToast('Error: ' + e.message); }
 }
 
@@ -14599,11 +14548,11 @@ async function openMarkAllSoldConfirm() {
   const _copy = document.getElementById('markAllSoldCopy');
   if (_copy) {
     _copy.textContent = _isLegacy
-      ? 'Mark this product sold out in all sizes? This will replace the old letter-size inventory with the new numeric size system at zero quantity.'
-      : 'This will set every remaining size quantity to 0 and show the item as sold in future marketing materials.';
+      ? 'This replaces the old letter sizes with number sizes, all at 0.'
+      : 'This sets every size to 0. The piece will show as sold in Stock and in new marketing.';
   }
   const btn = document.getElementById('markAllSoldConfirmBtn');
-  if (btn) { btn.disabled = false; btn.innerHTML = _isLegacy ? 'Mark Sold Out' : 'Mark sold and clear remaining inventory'; }
+  if (btn) { btn.disabled = false; btn.innerHTML = 'Mark All Sold Out'; }
   openSheet('markAllSoldSheet');
 }
 
@@ -14626,9 +14575,9 @@ async function _confirmMarkAllSold(btn) {
     if (_commitProductChange(id, update)) { initDetailSizeSteppers(currentProduct); _paintStockStatus('sold'); }
     renderInventory();
     _invalidateMktPreview();
-    showToast('All inventory cleared — marked Sold Out');
+    showToast('Every size is now 0');
   } catch(e) {
-    if (btn) { btn.disabled = false; btn.innerHTML = 'Mark sold and clear remaining inventory'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Mark All Sold Out'; }
     showToast('Error: ' + e.message);
   }
 }
