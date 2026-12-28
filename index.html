@@ -107,7 +107,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 /* One row of a list to choose from; the whole row can be tapped */
 .pick-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 4px; font-size: 14px; color: var(--ink); cursor: pointer; }
 .pick-row + .pick-row { border-top: 1px solid var(--border); }
-.pick-row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pick-row > div:last-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .stat-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 28px; font-size: 13px; color: var(--ink); }
 .stat-row b { font-weight: 600; }
 .empty-note { padding: 32px 24px; text-align: center; font-size: 13px; line-height: 1.6; color: var(--muted); }
@@ -171,7 +171,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .coll-catalog-cover { background: var(--burgundy); padding: 28px 20px 22px; text-align: center; }
 .coll-cover-logo { height: 38px; width: auto; object-fit: contain; margin-bottom: 14px; filter: brightness(0) invert(1); opacity: 0.92; }
 .coll-cover-title { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--gold-light); letter-spacing: 0.5px; margin-bottom: 4px; }
-.coll-cover-sub { font-size: 11px; color: rgba(255,255,255,0.65); }
+.coll-cover-sub { justify-content: center; color: rgba(255,255,255,0.85); }
 
 /* Catalog item row */
 .catalog-item-photo { width: 72px; height: 96px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--gold-pale); display: flex; align-items: center; justify-content: center; font-size: 28px; overflow: hidden; }
@@ -185,13 +185,11 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .collection-thumb-placeholder { width: 36px; height: 36px; border-radius: 6px; background: var(--gold-pale); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
 .collection-info { flex: 1; min-width: 0; }
 .collection-name-text { font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.collection-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-.collection-pkg-badge { font-size: 10px; background: var(--emerald); color: white; border-radius: 20px; padding: 2px 8px; margin-top: 4px; display: inline-block; }
 
 /* Collection suggestion chips */
 .coll-suggestion, .chip { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 20px; background: white; color: var(--ink); font-size: 13px; cursor: pointer; }
 .coll-suggestion::after, .chip::after { content: ''; position: absolute; inset: -4px; }
-.coll-suggestion.on { background: var(--burgundy); border-color: var(--burgundy); color: white; }
+.coll-suggestion.on, .chip.on { background: var(--burgundy); border-color: var(--burgundy); color: white; }
 
 /* WhatsApp Import */
 .whatsapp-import-btn { width:100%; background:white; border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; display:flex; align-items:center; gap:12px; cursor:pointer; margin-bottom:14px; text-align:left; font-family:'Inter',sans-serif; }
@@ -337,7 +335,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .catalog-overlay { position:fixed; inset:0; background:white; z-index:2000; display:flex; flex-direction:column; overflow:hidden; }
 .catalog-overlay.hidden { display:none; }
 .catalog-toolbar { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid #e0e0e0; background:white; flex-shrink:0; }
-.catalog-toolbar-title { font-size:13px; font-weight:600; color:var(--ink); }
+.catalog-toolbar-title { font-size:15px; font-weight:600; color:var(--ink); }
 .catalog-body { flex:1; overflow-y:auto; background:#f5f5f0; }
 .catalog-actions { display:flex; gap:8px; padding:10px 16px; padding-bottom:max(10px, env(safe-area-inset-bottom)); border-top:1px solid #e0e0e0; background:white; flex-shrink:0; }
 .catalog-actions .btn { flex:1; margin:0; gap:6px; }
@@ -349,10 +347,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .catalog-sel-thumb img { width:100%; height:100%; object-fit:cover; }
 .catalog-sel-info { flex:1; min-width:0; }
 .catalog-sel-name { font-size:13px; font-weight:500; color:var(--ink); }
-.catalog-sel-meta { font-size:11px; color:var(--muted); margin-top:2px; }
-.catalog-sel-price { font-size:12px; font-weight:600; color:var(--emerald-mid); margin-top:2px; }
 .catalog-sel-check { width:24px; height:24px; border-radius:6px; border:2px solid var(--border); background:white; flex-shrink:0; display:flex; align-items:center; justify-content:center; cursor:pointer; }
-.catalog-sel-check.on { background:var(--emerald); border-color:var(--emerald); color:white; }
+.catalog-sel-check.on { background:var(--burgundy); border-color:var(--burgundy); color:white; }
 
 /* Catalog preview / print */
 .catalog-preview { padding:0; }
@@ -370,13 +366,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .preview-img { width: 100%; height: auto; object-fit: contain; border-radius: 10px; margin-bottom: 12px; background: var(--sand-light); }
 
 /* Catalog per-product image controls */
-.cat-img-ctrl { display:flex; align-items:center; gap:6px; margin-top:5px; flex-wrap:wrap; }
-.cat-img-btn { font-size:10px; padding:3px 8px; border-radius:12px; border:1.5px solid var(--border); background:#fff; color:var(--ink); cursor:pointer; white-space:nowrap; }
-.cat-img-btn.active { border-color:var(--burgundy); background:var(--burgundy); color:#fff; }
-.cat-img-btn:disabled { opacity:.4; cursor:default; }
-.cat-blur-btn { font-size:10px; padding:3px 8px; border-radius:12px; border:1.5px solid #e67e22; background:#fff; color:#e67e22; cursor:pointer; white-space:nowrap; }
-.cat-blur-btn.ready { border-color:#27ae60; color:#27ae60; }
-.cat-no-image { font-size:10px; color:#c0392b; padding:3px 0; }
+.cat-img-ctrl { display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
+.cat-no-image { font-size:12px; color:#8a1f1f; }
 
 /* Blur editor overlay */
 #blurEditorSheet .sheet { height:92vh; display:flex; flex-direction:column; }
@@ -763,10 +754,10 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div class="catalog-toolbar">
       <button class="icon-btn" aria-label="Close" onclick="closeCatalogBuilder()"><i class="ti ti-x"></i></button>
       <div class="catalog-toolbar-title">Choose Pieces</div>
-      <button class="btn btn-primary btn-sm" onclick="goToCatalogPreview()" style="padding:0 14px">Done</button>
+      <button class="btn btn-primary btn-sm" onclick="goToCatalogPreview()">Done</button>
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:white;border-bottom:1px solid var(--border);flex-shrink:0">
-      <span id="catalogSelCount" style="font-size:12px;color:var(--muted)"></span>
+      <span id="catalogSelCount" style="font-size:13px;color:var(--muted)"></span>
       <div style="display:flex;gap:8px">
         <button class="btn btn-secondary btn-sm" onclick="setCatalogSelAll(true)">All</button>
         <button class="btn btn-secondary btn-sm" onclick="setCatalogSelAll(false)">None</button>
@@ -779,16 +770,16 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div class="catalog-toolbar">
       <button class="icon-btn" aria-label="Close" onclick="closeCatalogBuilder()"><i class="ti ti-x"></i></button>
       <div class="catalog-toolbar-title" id="catalogPreviewTitle"></div>
-      <button class="btn btn-secondary btn-sm" id="catalogPiecesBtn" onclick="goToCatalogSelection()" style="padding:0 10px;font-size:11px;gap:4px"><i class="ti ti-list-check"></i> Pieces</button>
+      <button class="btn btn-secondary btn-sm" id="catalogPiecesBtn" onclick="goToCatalogSelection()">Pieces</button>
     </div>
     <div id="catalogWarnings" style="display:none"></div>
     <div class="catalog-body" id="catalogPreviewBody">
       <div class="catalog-preview" id="catalogPreviewContent"></div>
     </div>
     <div class="catalog-actions">
-      <button class="btn btn-secondary" onclick="openPrintCatalogSheet()" title="Printable Letter catalog"><i class="ti ti-printer"></i> Print</button>
-      <button class="btn btn-secondary" id="catDownloadBtn" onclick="downloadCatalogPDF()" title="Download PDF catalog"><i class="ti ti-file-type-pdf"></i> PDF</button>
-      <button class="btn btn-primary" id="catShareBtn" onclick="shareCatalogWithAsset()" title="Share catalog PDF"><i class="ti ti-share"></i> Share</button>
+      <button class="btn btn-secondary" onclick="openPrintCatalogSheet()">Print</button>
+      <button class="btn btn-secondary" id="catDownloadBtn" onclick="downloadCatalogPDF()">PDF</button>
+      <button class="btn btn-primary" id="catShareBtn" onclick="shareCatalogWithAsset()">Share</button>
     </div>
   </div>
 </div>
@@ -797,18 +788,17 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay over-fullscreen" id="printCatalogSheet" onclick="closeSheetOutside(event,'printCatalogSheet')">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div class="sheet-title">Letter Print Catalog</div>
-    <div id="printCatalogSummary" style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5"></div>
-    <div class="group-title">Layout</div>
-    <div class="seg">
+    <div class="sheet-title">Print Catalog</div>
+    <div id="printCatalogSummary" class="note" style="margin-bottom:16px"></div>
+        <div class="seg">
       <button class="active" id="printLayoutLookbook" onclick="setPrintCatalogLayout('lookbook')">1 per page</button>
       <button id="printLayoutCompact" onclick="setPrintCatalogLayout('compact')">4 per page</button>
     </div>
-    <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink);margin-bottom:18px;cursor:pointer">
-      <input type="checkbox" id="printCatalogCover" checked onchange="_renderPrintCatalogSummary()" style="accent-color:var(--burgundy);width:17px;height:17px;flex-shrink:0"> Include cover page
+    <label class="check-row" style="margin-bottom:14px">
+      <input type="checkbox" id="printCatalogCover" checked onchange="_renderPrintCatalogSummary()"> Include cover page
     </label>
     <div id="printCatalogError" style="display:none;background:#fdecea;color:#8a1f1f;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.5;margin-bottom:12px"></div>
-    <button class="btn btn-primary" id="printGenerateBtn" style="width:100%;margin-bottom:8px" onclick="downloadPrintCatalog()"><i class="ti ti-file-type-pdf"></i> Generate Letter PDF</button>
+    <button class="btn btn-primary" id="printGenerateBtn" style="width:100%;margin-bottom:8px" onclick="downloadPrintCatalog()">Generate Letter PDF</button>
     <button class="btn btn-secondary" style="width:100%" onclick="closeSheet('printCatalogSheet')">Cancel</button>
   </div>
 </div>
@@ -1094,9 +1084,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="collectionDetailSheet" onclick="closeSheetOutside(event,'collectionDetailSheet')">
   <div class="sheet" style="padding:0;overflow-x:hidden">
     <div style="padding:16px 16px 0">
-      <div class="sheet-handle" style="margin:-8px auto 10px"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between">
-        <div style="font-size:11px;color:var(--muted)" id="collDetailMeta"></div>
+      <div class="sheet-handle" style="margin:-8px auto 0"></div>
+      <div style="display:flex;justify-content:flex-end;padding-bottom:8px">
         <button class="icon-btn" aria-label="Close" onclick="closeSheet('collectionDetailSheet')"><i class="ti ti-x"></i></button>
       </div>
     </div>
@@ -1104,33 +1093,32 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div class="coll-catalog-cover" id="collCatalogCover">
       <img id="collCoverLogo" class="coll-cover-logo" src="" alt="Meraki by Saima">
       <div class="coll-cover-title" id="collDetailName"></div>
-      <div class="coll-cover-sub" id="collCoverSub"></div>
+      <div class="meta-line coll-cover-sub" id="collCoverSub"></div>
     </div>
     <!-- Actions bar -->
-    <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px">
+    <div style="padding:16px 16px 8px">
       <div style="display:flex;gap:8px">
-        <button class="btn btn-gold" id="collPkgBtn" onclick="generateCollectionPackage()" style="flex:1;margin:0"><i class="ti ti-package"></i> Marketing Package</button>
-        <button class="btn btn-secondary btn-sm" onclick="toggleCollRename()" style="padding:0 12px;height:38px" title="Rename"><i class="ti ti-pencil"></i></button>
+        <button class="btn btn-plain" id="collPkgBtn" onclick="generateCollectionPackage()" style="flex:1;margin:0">Create Marketing Package</button>
+        <button class="btn btn-plain" id="collRenameBtn" onclick="toggleCollRename()" style="width:48px;padding:0;margin:0;flex:none" aria-label="Rename"><i class="ti ti-pencil"></i></button>
       </div>
-      <div id="collWebsiteRow" style="margin:12px 0"></div>
+      <div id="collWebsiteRow" style="margin:8px 0"></div>
       <div style="display:flex;gap:8px">
-        <button class="btn btn-primary" onclick="openCatalogBuilder(currentCollection)" style="flex:1;margin:0"><i class="ti ti-book"></i> Catalog</button>
-        <button class="btn btn-secondary" onclick="openCollAddPiecesSheet()" style="flex:1;margin:0"><i class="ti ti-plus"></i> Add Pieces</button>
+        <button class="btn btn-primary" onclick="openCatalogBuilder(currentCollection)" style="flex:1;margin:0">Catalog</button>
+        <button class="btn btn-secondary" id="collAddPiecesBtn" onclick="openCollAddPiecesSheet()" style="flex:1;margin:0">Add Pieces</button>
       </div>
     </div>
-    <div id="collRenameRow" style="display:none;padding:10px 16px;border-bottom:1px solid var(--border);gap:6px;flex-direction:row">
-      <input type="text" id="collRenameInput" class="field-input" style="flex:1;margin-bottom:0;font-size:13px" placeholder="Collection name...">
+    <div id="collRenameRow" style="display:none;padding:8px 16px;gap:8px">
+      <input type="text" id="collRenameInput" class="field-input" style="flex:1" aria-label="Collection name" placeholder="Collection name">
       <button class="btn btn-primary btn-sm" onclick="renameCollection()" style="white-space:nowrap">Save</button>
     </div>
-    <div id="collPkgOutput" style="display:none;padding:0 16px 14px;border-bottom:1px solid var(--border)"></div>
+    <div id="collPkgOutput" style="display:none;padding:0 16px 14px"></div>
     <!-- Catalog item list -->
     <div id="collDetailItems" style="padding:0 16px 16px"></div>
     <!-- Manage Collection -->
-    <div id="collManageSection" style="padding:0 16px 24px;border-top:1px solid #e8e0d8;padding-top:14px;margin-top:4px">
-      <div class="group-title">Manage Collection</div>
-      <button id="archiveCollBtn" class="btn" style="width:100%;background:#fff;color:#7a4500;border:1.5px solid #c8a060;font-weight:600;margin-bottom:8px" onclick="archiveCollection(this)"><i class="ti ti-archive"></i> Archive Collection</button>
-      <button id="restoreCollBtn" class="btn" style="width:100%;background:#fff;color:var(--emerald-mid);border:1.5px solid var(--emerald-mid);font-weight:600;margin-bottom:8px;display:none" onclick="restoreCollection(this)"><i class="ti ti-archive-off"></i> Restore Collection</button>
-      <button id="deleteCollBtn" class="btn" style="width:100%;background:#fff;color:#c0392b;border:1.5px solid #c0392b;font-weight:600" onclick="openSheet('deleteCollectionSheet')">Delete Collection</button>
+    <div id="collManageSection" style="padding:16px 16px 24px">
+      <button id="archiveCollBtn" class="btn btn-plain" onclick="archiveCollection(this)">Archive Collection</button>
+      <button id="restoreCollBtn" class="btn btn-plain" style="display:none" onclick="restoreCollection(this)">Restore Collection</button>
+      <button id="deleteCollBtn" class="btn btn-quiet-danger" onclick="openSheet('deleteCollectionSheet')">Delete Collection</button>
     </div>
   </div>
 </div>
@@ -1358,12 +1346,11 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
   <div class="sheet">
     <div class="sheet-handle"></div>
     <div class="sheet-head">
-      <div class="sheet-title">Add Pieces to Collection</div>
+      <div class="sheet-title">Add Pieces</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('collAddPiecesSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Tap a product to select or deselect it.</div>
-    <div id="collAddPiecesGrid" style="display:flex;flex-direction:column;gap:8px"></div>
-    <button class="btn btn-primary" id="saveCollAddPiecesBtn" style="width:100%;margin-top:14px" onclick="saveCollAddPieces(this)"><i class="ti ti-check"></i> Add Selected</button>
+    <div id="collAddPiecesGrid"></div>
+    <button class="btn btn-primary" id="saveCollAddPiecesBtn" style="width:100%;margin-top:14px" onclick="saveCollAddPieces(this)">Add Selected</button>
   </div>
 </div>
 
@@ -1375,16 +1362,16 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title">New Collection</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('newCollectionSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div class="field-label">Collection Name *</div>
-    <input type="text" id="newCollNameInput" class="field-input" placeholder="e.g. Summer Edition, Eid 2026…" style="margin-bottom:4px">
+    <div class="field-label">Name</div>
+    <input type="text" id="newCollNameInput" class="field-input" placeholder="e.g. Eid 2026" style="margin-bottom:12px">
     <div id="newCollNameError" style="color:#c0392b;font-size:12px;margin-bottom:10px;display:none"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <div class="field-label" style="margin-bottom:0">Select Pieces from Stock</div>
+      <div class="field-label" style="margin-bottom:0">Pieces</div>
       <span id="newCollCount" style="font-size:12px;color:var(--muted)">0 selected</span>
     </div>
-    <div id="newCollPiecesGrid" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
+    <div id="newCollPiecesGrid" style="margin-bottom:14px"></div>
     <div style="display:flex;gap:8px">
-      <button class="btn btn-primary" id="saveNewCollBtn" style="flex:1" onclick="saveNewCollection()"><i class="ti ti-check"></i> Save Collection</button>
+      <button class="btn btn-primary" id="saveNewCollBtn" style="flex:1" onclick="saveNewCollection()">Save Collection</button>
       <button class="btn btn-secondary" style="flex:1" onclick="closeSheet('newCollectionSheet')">Cancel</button>
     </div>
   </div>
@@ -1395,8 +1382,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
     <div class="sheet-title" style="margin-bottom:8px">Delete Collection?</div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">Products will stay in Stock but will no longer belong to this collection. <strong>This cannot be undone.</strong> To keep the collection hidden but recoverable, Archive instead.</div>
-    <button class="btn btn-red" id="confirmDeleteCollBtn" onclick="deleteCollection()">Yes, Delete Collection</button>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">Its pieces stay in Stock. This can’t be undone. To hide it and keep it, archive it instead.</div>
+    <button class="btn btn-red" id="confirmDeleteCollBtn" onclick="deleteCollection()">Delete Collection</button>
     <button class="btn btn-secondary" style="width:100%" onclick="closeSheet('deleteCollectionSheet')">Cancel</button>
   </div>
 </div>
@@ -1417,8 +1404,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
     <div class="sheet-title" style="margin-bottom:8px">Delete Product?</div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">This permanently removes this product from Stock, collections, and marketing. <strong>This cannot be undone.</strong> To keep the record but hide it, Archive instead.</div>
-    <button class="btn btn-red" id="confirmDeleteProductBtn" onclick="deleteProduct()">Yes, Delete Permanently</button>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">It goes from Stock, its collections and marketing. This can’t be undone. To hide it and keep it, archive it instead.</div>
+    <button class="btn btn-red" id="confirmDeleteProductBtn" onclick="deleteProduct()">Delete Permanently</button>
     <button class="btn btn-plain" onclick="closeSheet('deleteProductSheet')">Cancel</button>
   </div>
 </div>
@@ -1931,7 +1918,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div class="sheet-title">WhatsApp Catalog</div>
     <div class="whatsapp-box" id="catalogText"></div>
     <button class="copy-btn" onclick="copyCatalog(this)"><i class="ti ti-copy" style="font-size:15px"></i> Copy catalog</button>
-    <a id="catalogWhatsAppLink" href="" target="_blank" class="btn btn-green" style="text-decoration:none;margin-top:10px"><i class="ti ti-brand-whatsapp"></i> Open WhatsApp</a>
+    <a id="catalogWhatsAppLink" href="" target="_blank" class="btn btn-primary" style="text-decoration:none;margin-top:10px">Open WhatsApp</a>
   </div>
 </div>
 
@@ -6189,10 +6176,7 @@ function renderSalePicker() {
     .slice(0, 200);
   list.innerHTML = rows.length ? rows.map(p => {
     const on = !!_saleRules[p.id];
-    return `<label class="pick-row"><input type="checkbox" ${on ? 'checked' : ''} onchange="saleTogglePickProduct('${p.id}')">
-      ${_saleThumbHtml(p, 40)}
-      <div>${_esc(p.name || 'Untitled')}<div class="meta-line"><span>${_esc(p.sku || '')}</span><span>${p.price ? '$' + p.price : 'No price'}</span><span>${_esc(productCollectionNames(p).join(', '))}</span></div></div>
-    </label>`;
+    return _piecePickRow(p, on, 'saleTogglePickProduct');
   }).join('') : `<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">No pieces found.</div>`;
 }
 
@@ -7128,19 +7112,11 @@ function renderCollectionWebsiteControl(name) {
   if (!name) { el.innerHTML = ''; return; }     // the Uncollected pseudo-collection
   const live = isCollectionLive(name);
   const locked = live ? campaignCollectionLock(name) : null;
-  el.innerHTML = `<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:${locked ? 'var(--sand-light)' : '#fff'};cursor:${locked ? 'default' : 'pointer'}">
+  el.innerHTML = `<label class="check-row" style="${locked ? 'color:var(--muted);cursor:default' : ''}">
       <input type="checkbox" ${live ? 'checked' : ''} ${locked ? 'disabled' : ''}
-        onchange="setCollectionWebsiteVisibility(window._collDetailName, this.checked, this)"
-        style="accent-color:var(--burgundy);width:17px;height:17px;flex-shrink:0${locked ? ';opacity:.45' : ''}">
-      <span style="flex:1;min-width:0">
-        <span style="font-size:13px;color:var(--ink)">Show on website</span>
-        ${locked ? '<span style="display:block;font-size:10px;color:#7a4500;background:#fff6e5;border-radius:10px;padding:2px 8px;margin-top:4px;width:fit-content">Used by current campaign</span>' : ''}
-        <span style="display:block;font-size:11px;color:${locked ? '#7a4500' : 'var(--muted)'};line-height:1.5;margin-top:2px">${
-          locked ? _esc(locked)
-                 : (live ? 'This collection can appear on the website.' : 'Hidden — this collection will not appear on the website.')
-        }</span>
-      </span>
-    </label>`;
+        onchange="setCollectionWebsiteVisibility(window._collDetailName, this.checked, this)">
+      <span>Show on website</span>
+    </label>${locked ? `<div class="note-warn">${_esc(locked)}</div>` : ''}`;
 }
 
 async function _writeCollectionLive(name, visible) {
@@ -10888,19 +10864,19 @@ function closeSheetOutside(e, id) { if (e.target === document.getElementById(id)
 // Each entry resets async button state so sheets always open clean.
 _sheetOpenResets['deleteCollectionSheet'] = () => {
   const btn = document.getElementById('confirmDeleteCollBtn');
-  if (btn) { btn.disabled = false; btn.innerHTML = 'Yes, Delete Collection'; }
+  if (btn) { btn.disabled = false; btn.innerHTML = 'Delete Collection'; }
 };
 _sheetOpenResets['deleteProductSheet'] = () => {
   const btn = document.getElementById('confirmDeleteProductBtn');
-  if (btn) { btn.disabled = false; btn.innerHTML = 'Yes, Delete Permanently'; }
+  if (btn) { btn.disabled = false; btn.innerHTML = 'Delete Permanently'; }
 };
 _sheetOpenResets['collAddPiecesSheet'] = () => {
   const btn = document.getElementById('saveCollAddPiecesBtn');
-  if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-check"></i> Add Selected'; }
+  if (btn) { btn.disabled = false; btn.innerHTML = 'Add Selected'; }
 };
 _sheetOpenResets['newCollectionSheet'] = () => {
   const btn = document.getElementById('saveNewCollBtn');
-  if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-check"></i> Save Collection'; }
+  if (btn) { btn.disabled = false; btn.innerHTML = 'Save Collection'; }
 };
 
 function toggleLang() {
@@ -12733,6 +12709,12 @@ function setCollFilter(f, btn) {
   renderCollections();
 }
 
+// How many pieces, and how many can be sold when that is not all of them.
+function _collCounts(items) {
+  const n = items.length, available = items.filter(p => isProductAvailable(p)).length;
+  return `<span>${n} piece${n !== 1 ? 's' : ''}</span>${available === n ? '' : `<span>${available} available</span>`}`;
+}
+
 function renderCollections() {
   window._collActions = [];
   const grid = document.getElementById('collectionsGrid');
@@ -12741,7 +12723,7 @@ function renderCollections() {
     // Show only archived collections
     const archivedList = [...archivedCollectionNames];
     if (!archivedList.length) {
-      grid.innerHTML = '<div class="empty"><i class="ti ti-archive"></i><p>No archived collections.</p></div>';
+      grid.innerHTML = '<div class="empty-note">No archived collections.</div>';
       return;
     }
     let html = '';
@@ -12754,10 +12736,10 @@ function renderCollections() {
         return src ? `<img class="collection-thumb" src="${_esc(src)}" alt="" loading="lazy">` : `<div class="collection-thumb-placeholder"><i class="ti ti-hanger"></i></div>`;
       }).join('');
       html += `<div class="collection-card" onclick="openCollectionDetail(window._collActions[${collIdx}])" style="opacity:0.75">
-        <div class="collection-thumb-row">${thumbs || '<div class="collection-thumb-placeholder">📦</div>'}</div>
+        <div class="collection-thumb-row">${thumbs || '<div class="collection-thumb-placeholder"><i class="ti ti-hanger"></i></div>'}</div>
         <div class="collection-info">
-          <div class="collection-name-text">${name}</div>
-          <div class="collection-sub">${items.length} piece${items.length !== 1 ? 's' : ''} · <span style="color:#7a4500">Archived${isCollectionLive(name) ? ', still on the website' : ''}</span></div>
+          <div class="collection-name-text">${_esc(name)}</div>
+          <div class="meta-line"><span>${items.length} piece${items.length !== 1 ? 's' : ''}</span>${isCollectionLive(name) ? '<span style="color:#7a4500">Still on the website</span>' : ''}</div>
         </div>
         <i class="ti ti-chevron-right" style="color:var(--muted);font-size:16px;flex-shrink:0"></i>
       </div>`;
@@ -12786,7 +12768,7 @@ function renderCollections() {
   const uncollected = grouped['__none__'] || [];
 
   if (!collections.length && !uncollected.length) {
-    grid.innerHTML = '<div class="empty"><i class="ti ti-stack-2"></i><p>No collections yet. Tap <strong>+ New Collection</strong> to create one and pick pieces from Stock.</p></div>';
+    grid.innerHTML = '<div class="empty-note">No collections yet. Make one to group pieces for the website and the catalog.</div>';
     return;
   }
 
@@ -12796,26 +12778,23 @@ function renderCollections() {
       const src = productImageSrc(p);
       return src ? `<img class="collection-thumb" src="${_esc(src)}" alt="" loading="lazy">` : `<div class="collection-thumb-placeholder"><i class="ti ti-hanger"></i></div>`;
     }).join('');
-    const hasPkg = items.some(p => p.caption_en);
-    const available = items.filter(p => isProductAvailable(p)).length;
     const collIdx = window._collActions.length;
     window._collActions.push(name);
     html += `<div class="collection-card" onclick="openCollectionDetail(window._collActions[${collIdx}])">
       <div class="collection-thumb-row">${thumbs}</div>
       <div class="collection-info">
-        <div class="collection-name-text">${name}</div>
-        <div class="collection-sub">${items.length} piece${items.length !== 1 ? 's' : ''} · ${available} available</div>
-        ${hasPkg ? '<span class="collection-pkg-badge">✓ Has marketing package</span>' : ''}
+        <div class="collection-name-text">${_esc(name)}</div>
+        <div class="meta-line">${_collCounts(items)}</div>
       </div>
       <i class="ti ti-chevron-right" style="color:var(--muted);font-size:16px;flex-shrink:0"></i>
     </div>`;
   }
   if (uncollected.length) {
     html += `<div class="collection-card" onclick="openCollectionDetail(null)">
-      <div class="collection-thumb-placeholder">📦</div>
+      <div class="collection-thumb-placeholder"><i class="ti ti-hanger"></i></div>
       <div class="collection-info">
         <div class="collection-name-text">Uncollected Items</div>
-        <div class="collection-sub">${uncollected.length} piece${uncollected.length !== 1 ? 's' : ''} without a collection</div>
+        <div class="meta-line">${_collCounts(uncollected)}</div>
       </div>
       <i class="ti ti-chevron-right" style="color:var(--muted);font-size:16px;flex-shrink:0"></i>
     </div>`;
@@ -12833,9 +12812,7 @@ function openCollectionDetail(name) {
 
   // Cover
   document.getElementById('collDetailName').textContent = name || 'Uncollected Items';
-  const available = items.filter(p => isProductAvailable(p)).length;
-  document.getElementById('collDetailMeta').textContent = `${items.length} pieces · ${available} available`;
-  document.getElementById('collCoverSub').textContent = `${items.length} piece${items.length !== 1 ? 's' : ''} · ${available} available`;
+  document.getElementById('collCoverSub').innerHTML = _collCounts(items);
   document.getElementById('collCoverLogo').src = MERAKI_LOGO_SRC;
 
   // Website publishing. Held in a global because the collection name is used in
@@ -12851,7 +12828,9 @@ function openCollectionDetail(name) {
   const hasPkg = !!sessionStorage.getItem('collPkg_' + name);
   const pkgBtn = document.getElementById('collPkgBtn');
   const pkgOut = document.getElementById('collPkgOutput');
-  pkgBtn.innerHTML = '<i class="ti ti-package"></i> ' + (hasPkg ? 'Regenerate' : 'Create') + ' Collection Marketing Package';
+  pkgBtn.textContent = hasPkg ? 'Rewrite Marketing Package' : 'Create Marketing Package';
+  // Pieces without a collection have no name to change and nothing to add to.
+  ['collRenameBtn', 'collAddPiecesBtn', 'collWebsiteRow'].forEach(id => { document.getElementById(id).style.display = name === null ? 'none' : ''; });
   if (hasPkg) {
     pkgOut.style.display = 'block';
     pkgOut.innerHTML = sessionStorage.getItem('collPkg_' + name);
@@ -12872,8 +12851,8 @@ function openCollectionDetail(name) {
   } else {
     if (manageSection) manageSection.style.display = 'block';
     const isArch = archivedCollectionNames.has(name);
-    if (archCollBtn) { archCollBtn.style.display = isArch ? 'none' : 'block'; archCollBtn.disabled = false; archCollBtn.innerHTML = '<i class="ti ti-archive"></i> Archive Collection'; }
-    if (restCollBtn) { restCollBtn.style.display = isArch ? 'block' : 'none'; restCollBtn.disabled = false; restCollBtn.innerHTML = '<i class="ti ti-archive-off"></i> Restore Collection'; }
+    if (archCollBtn) { archCollBtn.style.display = isArch ? 'none' : ''; archCollBtn.disabled = false; archCollBtn.textContent = 'Archive Collection'; }
+    if (restCollBtn) { restCollBtn.style.display = isArch ? '' : 'none'; restCollBtn.disabled = false; restCollBtn.textContent = 'Restore Collection'; }
     if (delCollBtn) { delCollBtn.disabled = false; delCollBtn.innerHTML = 'Delete Collection'; }
   }
 
@@ -12882,19 +12861,15 @@ function openCollectionDetail(name) {
 
 // ── Collection Detail helpers ─────────────────────────────────────────────────
 
-function _collReadinessBadges(p) {
-  const badges = [];
-  if (!p.price) badges.push(`<span style="font-size:10px;background:#fff3cd;color:#856404;border-radius:3px;padding:1px 5px">No price</span>`);
-  if (!getPrimaryProductImage(p)) badges.push(`<span style="font-size:10px;background:#f8f9fa;color:var(--muted);border-radius:3px;padding:1px 5px">No photos</span>`);
-  if (!getSizeInventory(p) && isProductAvailable(p)) badges.push(`<span style="font-size:10px;background:#fff3cd;color:#856404;border-radius:3px;padding:1px 5px">No sizes</span>`);
-  if (!p.caption_en) badges.push(`<span style="font-size:10px;background:#f8f9fa;color:var(--muted);border-radius:3px;padding:1px 5px">No marketing</span>`);
-  return badges.join('');
+// What still has to be done on a piece. A missing price or photo shows already.
+function _collMissing(p) {
+  return [!getSizeInventory(p) && isProductAvailable(p) ? 'No sizes yet' : '', p.caption_en ? '' : 'No marketing yet'].filter(Boolean);
 }
 
 function _renderCollDetailItems(items) {
   const itemsEl = document.getElementById('collDetailItems');
   if (!items.length) {
-    itemsEl.innerHTML = '<div class="empty" style="padding:30px 0"><i class="ti ti-hanger"></i><p>No items in this collection yet.<br>Tap Add Pieces to add some.</p></div>';
+    itemsEl.innerHTML = '<div class="empty-note">Nothing in this collection yet. Tap Add Pieces to choose some.</div>';
     return;
   }
   window._collItemActions = [];
@@ -12904,26 +12879,19 @@ function _renderCollDetailItems(items) {
     const photoHTML = _dPhoto
       ? `<div class="catalog-item-photo"><img src="${_esc(_dPhoto)}" loading="lazy" alt="${_esc(p.name || '')}"></div>`
       : `<div class="catalog-item-photo" style="display:flex;align-items:center;justify-content:center;color:var(--gold-light)"><i class="ti ti-hanger" style="font-size:20px"></i></div>`;
-    const meta = [p.garment_type, p.season].filter(Boolean).join(' · ');
-    const sizeSummary = getAvailableSizeSummary(p);
-    const statusColor = p.status === 'sold' ? 'var(--error,#c0392b)' : p.status === 'reserved' ? '#C08000' : 'var(--emerald-mid)';
-    const readiness = _collReadinessBadges(p);
-    return `<div style="display:flex;align-items:flex-start;gap:0;background:white;border-radius:10px;overflow:hidden;border:1px solid var(--border);margin-bottom:0">
-      <div style="cursor:pointer;flex:1;display:flex;gap:10px;align-items:flex-start;padding:10px" onclick="openProductDetail(window._collItemActions[${i}],{returnSheet:'collectionDetailSheet'})">
+    const sizes = isProductSoldOut(p) ? [] : getAvailableSizeLabels(p), inv = getSizeInventory(p) || {};
+    const spans = list => list.map(f => `<span>${_esc(f)}</span>`).join('');
+    return `<div style="display:flex;align-items:stretch;border-top:${i ? '1px solid var(--border)' : 'none'}">
+      <div style="cursor:pointer;flex:1;min-width:0;display:flex;gap:12px;align-items:flex-start;padding:12px 0" onclick="openProductDetail(window._collItemActions[${i}],{returnSheet:'collectionDetailSheet'})">
         ${photoHTML}
         <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:2px">${p.name}</div>
-          ${meta ? `<div style="font-size:11px;color:var(--muted);margin-bottom:3px">${meta}</div>` : ''}
-          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-            <span style="font-size:12px;font-weight:600;color:${p.price ? 'var(--ink)' : 'var(--muted)'}">${p.price ? '$' + p.price : 'No price'}</span>
-            <span style="font-size:10px;color:${statusColor};font-weight:600">${p.status}</span>
-          </div>
-          ${sizeSummary ? `<div style="font-size:11px;color:var(--muted);margin-bottom:4px">${sizeSummary}</div>` : ''}
-          ${readiness ? `<div style="display:flex;gap:3px;flex-wrap:wrap">${readiness}</div>` : ''}
+          <div class="row-name">${_esc(p.name || '')}</div>
+          <div style="font-size:14px;${p.price ? '' : 'color:var(--muted)'}">${p.price ? '$' + p.price : 'No price'}</div>
+          <div class="meta-line">${isProductSoldOut(p) ? '<span>Sold out</span>' : ''}${p.status === 'reserved' ? '<span>Reserved</span>' : ''}${spans(sizes.map(s => `${s} ×${inv[s]}`))}</div>
+          <div class="meta-line">${spans(_collMissing(p))}</div>
         </div>
-        <i class="ti ti-chevron-right" style="color:var(--muted);font-size:14px;flex-shrink:0;margin-top:2px"></i>
       </div>
-      <button onclick="removeFromCollection('${p.id}',this)" style="background:none;border:none;border-left:1px solid var(--border);padding:10px 12px;color:var(--muted);cursor:pointer;font-size:20px;align-self:stretch;display:flex;align-items:center" title="Remove from collection"><i class="ti ti-x"></i></button>
+      <button onclick="removeFromCollection('${p.id}',this)" style="background:none;border:none;width:44px;margin-right:-8px;color:var(--muted);cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center" aria-label="Remove ${_esc(p.name || 'this piece')} from the collection"><i class="ti ti-x"></i></button>
     </div>`;
   }).join('');
 }
@@ -12943,8 +12911,7 @@ async function removeFromCollection(productId, btn) {
     const remaining = currentCollection === null
       ? inventory.filter(x => !getProductCollections(x).filter(n => !archivedCollectionNames.has(n)).length)
       : inventory.filter(x => productBelongsToCollection(x, currentCollection));
-    document.getElementById('collDetailMeta').textContent = `${remaining.length} pieces · ${remaining.filter(x => isProductAvailable(x)).length} available`;
-    document.getElementById('collCoverSub').textContent = `${remaining.length} piece${remaining.length !== 1 ? 's' : ''} · ${remaining.filter(x => isProductAvailable(x)).length} available`;
+    document.getElementById('collCoverSub').innerHTML = _collCounts(remaining);
     _renderCollDetailItems(remaining);
     renderCollections();
     showToast('Removed from collection');
@@ -12966,42 +12933,24 @@ function openCollAddPiecesSheet() {
   const candidates = inventory.filter(p => !inCollection.has(p.id) && !p.is_archived);
   const grid = document.getElementById('collAddPiecesGrid');
   if (!candidates.length) {
-    grid.innerHTML = '<div style="font-size:13px;color:var(--muted);text-align:center;padding:20px 0">All items are already in this collection.</div>';
+    grid.innerHTML = '<div class="empty-note">Every piece is already in this collection.</div>';
   } else {
-    grid.innerHTML = candidates.map(p => {
-      const photo = productImageSrc(p);
-      const existingColls = getProductCollections(p);
-      const collLabel = existingColls.length ? `<span style="font-size:10px;color:var(--muted)">In: ${existingColls.join(', ')}</span>` : '';
-      const statusColor = p.status === 'sold' ? 'var(--error,#c0392b)' : p.status === 'reserved' ? '#C08000' : 'var(--emerald-mid)';
-      return `<div id="collAddPiece_${p.id}" onclick="toggleCollAddPiece('${p.id}')" style="display:flex;gap:10px;align-items:center;padding:10px;background:white;border-radius:10px;border:2px solid var(--border);cursor:pointer">
-        ${photo ? `<img src="${_esc(photo)}" loading="lazy" style="width:48px;height:60px;object-fit:cover;border-radius:6px;flex-shrink:0">` : `<div style="width:48px;height:60px;border-radius:6px;flex-shrink:0;background:var(--sand-light);display:flex;align-items:center;justify-content:center;color:var(--gold-light)"><i class="ti ti-hanger" style="font-size:18px"></i></div>`}
-        <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:600;color:var(--ink)">${p.name}</div>
-          <div style="font-size:11px;color:var(--muted)">${p.sku} · <span style="color:${statusColor}">${p.status}</span></div>
-          ${p.price ? `<div style="font-size:12px;color:var(--ink)">$${p.price}</div>` : ''}
-          ${collLabel}
-        </div>
-        <i class="ti ti-circle" id="collAddPieceCheck_${p.id}" style="font-size:20px;color:var(--border);flex-shrink:0"></i>
-      </div>`;
-    }).join('');
+    grid.innerHTML = candidates.map(p => _piecePickRow(p, false, 'toggleCollAddPiece')).join('');
   }
   openSheet('collAddPiecesSheet');
 }
 
 function toggleCollAddPiece(productId) {
-  const el = document.getElementById('collAddPiece_' + productId);
-  const icon = document.getElementById('collAddPieceCheck_' + productId);
-  if (_collAddPiecesSelected.has(productId)) {
-    _collAddPiecesSelected.delete(productId);
-    el.style.borderColor = 'var(--border)';
-    icon.className = 'ti ti-circle';
-    icon.style.color = 'var(--border)';
-  } else {
-    _collAddPiecesSelected.add(productId);
-    el.style.borderColor = 'var(--burgundy)';
-    icon.className = 'ti ti-circle-check';
-    icon.style.color = 'var(--burgundy)';
-  }
+  if (!_collAddPiecesSelected.delete(productId)) _collAddPiecesSelected.add(productId);
+}
+
+// One piece in a list to choose from.
+function _piecePickRow(p, on, handler) {
+  const facts = [p.sku, p.price ? '$' + p.price : 'No price', isProductSoldOut(p) ? 'Sold out' : p.status === 'reserved' ? 'Reserved' : '', getProductCollections(p).join(', ')];
+  return `<label class="pick-row"><input type="checkbox" ${on ? 'checked' : ''} onchange="${handler}('${p.id}')">
+    ${_saleThumbHtml(p, 40)}
+    <div>${_esc(p.name || 'Untitled')}<div class="meta-line">${facts.filter(Boolean).map(f => `<span>${_esc(f)}</span>`).join('')}</div></div>
+  </label>`;
 }
 
 async function saveCollAddPieces(btn) {
@@ -13028,8 +12977,7 @@ async function saveCollAddPieces(btn) {
       closeSheet('collAddPiecesSheet');
       if (btn) { btn.disabled = false; btn.innerHTML = defaultHTML; }
       const items = inventory.filter(p => productBelongsToCollection(p, currentCollection));
-      document.getElementById('collDetailMeta').textContent = `${items.length} pieces · ${items.filter(p => isProductAvailable(p)).length} available`;
-      document.getElementById('collCoverSub').textContent = `${items.length} piece${items.length !== 1 ? 's' : ''} · ${items.filter(p => isProductAvailable(p)).length} available`;
+      document.getElementById('collCoverSub').innerHTML = _collCounts(items);
       _renderCollDetailItems(items);
       renderCollections();
       showToast(`Added ${count} item${count !== 1 ? 's' : ''} to collection`);
@@ -13102,7 +13050,7 @@ async function restoreCollection(btn) {
     if (btn) { btn.innerHTML = '<i class="ti ti-check"></i> Restored'; }
     const archCollBtn = document.getElementById('archiveCollBtn');
     if (btn) { setTimeout(() => { btn.style.display = 'none'; btn.disabled = false; btn.innerHTML = defaultHTML; }, 600); }
-    if (archCollBtn) { setTimeout(() => { archCollBtn.style.display = 'block'; }, 600); }
+    if (archCollBtn) { setTimeout(() => { archCollBtn.style.display = ''; }, 600); }
     renderCollections();
     // Never published by restoring. The switch for it is on this same sheet.
     showToast(`"${currentCollection}" restored` + (isCollectionLive(currentCollection) ? '' : '. Still hidden from the website: tick Show on website to bring it back.'), 6000);
@@ -13141,13 +13089,13 @@ async function deleteCollection() {
       try { await _saveArchivedCollections(); }
       catch (e) { archiveNote = ' Its name may still show under Archived.'; }
     }
-    if (btn) { btn.disabled = false; btn.innerHTML = 'Yes, Delete Collection'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Delete Collection'; }
     closeSheet('deleteCollectionSheet');
     closeSheet('collectionDetailSheet');
     renderCollections();
     showToast(`Collection deleted. ${members.length} product${members.length !== 1 ? 's' : ''} returned to Stock.${archiveNote}`);
   } catch(e) {
-    if (btn) { btn.disabled = false; btn.innerHTML = 'Yes, Delete Collection'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Delete Collection'; }
     showToast('Could not delete: ' + e.message);
   }
 }
@@ -13172,38 +13120,14 @@ function _renderNewCollPieces() {
   if (!grid) return;
   const activeInventory = inventory.filter(p => !p.is_archived);
   if (!activeInventory.length) {
-    grid.innerHTML = '<div style="font-size:13px;color:var(--muted);text-align:center;padding:20px 0">No active items in Stock yet.</div>';
+    grid.innerHTML = '<div class="empty-note">No pieces in Stock yet.</div>';
     return;
   }
-  grid.innerHTML = activeInventory.map(p => {
-    const photo = productImageSrc(p);
-    const _nc = getProductCollections(p); const collLabel = _nc.length ? `<span style="font-size:10px;color:var(--muted)">In: ${_nc.join(', ')}</span>` : '';
-    const statusColor = p.status === 'sold' ? 'var(--error,#c0392b)' : p.status === 'reserved' ? '#C08000' : 'var(--emerald-mid)';
-    const sel = _newCollSelected.has(p.id);
-    return `<div id="newCollPiece_${p.id}" onclick="toggleNewCollPiece('${p.id}')" style="display:flex;gap:10px;align-items:center;padding:10px;background:white;border-radius:10px;border:2px solid ${sel ? 'var(--burgundy)' : 'var(--border)'};cursor:pointer">
-      ${photo ? `<img src="${_esc(photo)}" style="width:48px;height:60px;object-fit:cover;border-radius:6px;flex-shrink:0" loading="lazy">` : `<div style="width:48px;height:60px;border-radius:6px;flex-shrink:0;background:var(--sand-light);display:flex;align-items:center;justify-content:center;color:var(--gold-light)"><i class="ti ti-hanger" style="font-size:18px"></i></div>`}
-      <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:600;color:var(--ink)">${p.name}</div>
-        <div style="font-size:11px;color:var(--muted)">${p.sku} · <span style="color:${statusColor}">${p.status}</span></div>
-        ${p.price ? `<div style="font-size:12px;color:var(--ink)">$${p.price}</div>` : ''}
-        ${collLabel}
-      </div>
-      <i class="ti ti-${sel ? 'circle-check' : 'circle'}" id="newCollCheck_${p.id}" style="font-size:20px;color:${sel ? 'var(--burgundy)' : 'var(--border)'};flex-shrink:0"></i>
-    </div>`;
-  }).join('');
+  grid.innerHTML = activeInventory.map(p => _piecePickRow(p, _newCollSelected.has(p.id), 'toggleNewCollPiece')).join('');
 }
 
 function toggleNewCollPiece(productId) {
-  if (_newCollSelected.has(productId)) {
-    _newCollSelected.delete(productId);
-  } else {
-    _newCollSelected.add(productId);
-  }
-  const sel = _newCollSelected.has(productId);
-  const el = document.getElementById('newCollPiece_' + productId);
-  const icon = document.getElementById('newCollCheck_' + productId);
-  if (el) el.style.borderColor = sel ? 'var(--burgundy)' : 'var(--border)';
-  if (icon) { icon.className = `ti ti-${sel ? 'circle-check' : 'circle'}`; icon.style.color = sel ? 'var(--burgundy)' : 'var(--border)'; }
+  if (!_newCollSelected.delete(productId)) _newCollSelected.add(productId);
   _updateNewCollCount();
 }
 
@@ -13361,7 +13285,7 @@ async function generateCollectionPackage() {
   btn.disabled = true;
   btn.innerHTML = '<div class="loading"><span></span><span></span><span></span></div>';
   out.style.display = 'block';
-  out.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:12px 0">Generating collection package — this takes about 20 seconds...</div>';
+  out.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:12px 0">Writing it now. This takes about 20 seconds.</div>';
 
   const listing = items.map(p =>
     `• ${p.name} (${p.sku}) — ${p.price ? '$' + p.price : 'price on request'} — ${[p.colors, p.occasion, p.category].filter(Boolean).join(', ')}`
@@ -13408,11 +13332,11 @@ Create a collection-level marketing package in this EXACT JSON format (no markdo
     sessionStorage.setItem('collPkg_' + name, html);
     out.innerHTML = html;
     btn.disabled = false;
-    btn.innerHTML = '<i class="ti ti-package"></i> Regenerate Collection Marketing Package';
+    btn.textContent = 'Rewrite Marketing Package';
     showToast('Collection package ready');
   } catch(e) {
     btn.disabled = false;
-    btn.innerHTML = '<i class="ti ti-package"></i> Create Collection Marketing Package';
+    btn.textContent = 'Create Marketing Package';
     out.innerHTML = '<div style="font-size:12px;color:var(--burgundy);padding:8px 0">Error: ' + e.message + '</div>';
   }
 }
@@ -14840,7 +14764,7 @@ async function deleteProduct() {
   try {
     await db('delete', 'products', { id: deletedId });
     inventory = inventory.filter(p => p.id !== deletedId);
-    if (btn) { btn.disabled = false; btn.innerHTML = 'Yes, Delete Permanently'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Delete Permanently'; }
     closeSheet('deleteProductSheet');
     closeSheet('productDetailSheet');
     closeSheet('collectionDetailSheet');
@@ -15076,7 +15000,7 @@ function _invalidateCatalogCache(reason) {
       if (!existing) {
         const n = document.createElement('div');
         n.className = 'cat-warning-bar cat-stale-notice';
-        n.textContent = 'Catalog choices changed — preview again.';
+        n.textContent = 'Your choices changed. Open the preview again.';
         warn.prepend(n);
       }
     }
@@ -15173,8 +15097,8 @@ function _showCatalogPreview() {
   });
   document.getElementById('catalogSelScreen').style.display = 'none';
   document.getElementById('catalogPreviewScreen').style.display = 'flex';
-  document.getElementById('catalogPiecesBtn').innerHTML =
-    `<i class="ti ti-list-check"></i> Pieces ${catalogSelected.size}/${catalogItems.length}`;
+  document.getElementById('catalogPiecesBtn').textContent =
+    catalogSelected.size === catalogItems.length ? 'Pieces' : `Pieces (${catalogSelected.size} of ${catalogItems.length})`;
   renderCatalogPreview().catch(err => {
     console.error('[Meraki] renderCatalogPreview failed', err);
     showToast('Catalog preview failed: ' + (err.message || String(err)));
@@ -15186,29 +15110,22 @@ function _catalogImgCtrlHTML(p) {
   const hasModel = !!getModelProductImage(p);
   const hasOrig = !!getOriginalProductImage(p);
   if (!hasModel && !hasOrig) {
-    return '<div class="cat-no-image"><i class="ti ti-photo-off"></i> No image — exclude to preview</div>';
+    return '<div class="cat-no-image">No photo. Leave this piece out to see the catalog.</div>';
   }
   if (!ch) return ''; // still loading
   const canonActive = ch.source === 'canonical';
   const aiActive = ch.source === 'model';
   const origActive = ch.source === 'original';
-  let html = '<div class="cat-img-ctrl">';
-  if (getPrimaryProductImage(p)) {
-    html += `<button class="cat-img-btn${canonActive ? ' active' : ''}" title="The photo the website leads with" onclick="event.stopPropagation();_setCatalogImgSource('${p.id}','canonical')">Website</button>`;
-  }
-  if (hasModel) {
-    html += `<button class="cat-img-btn${aiActive ? ' active' : ''}" onclick="event.stopPropagation();_setCatalogImgSource('${p.id}','model')">AI</button>`;
-  }
-  if (hasOrig) {
-    html += `<button class="cat-img-btn${origActive ? ' active' : ''}" onclick="event.stopPropagation();_setCatalogImgSource('${p.id}','original')">Original</button>`;
-  }
+  const chip = (on, label, call) => `<button class="chip${on ? ' on' : ''}" onclick="event.stopPropagation();${call}">${label}</button>`;
+  const sources = [
+    getPrimaryProductImage(p) && chip(canonActive, 'Website', `_setCatalogImgSource('${p.id}','canonical')`),
+    hasModel && chip(aiActive, 'AI', `_setCatalogImgSource('${p.id}','model')`),
+    hasOrig && chip(origActive, 'Original', `_setCatalogImgSource('${p.id}','original')`),
+  ].filter(Boolean);
+  let html = '<div class="cat-img-ctrl">' + (sources.length > 1 ? sources.join('') : '');
   if (origActive && hasOrig) {
-    const blurOn = ch.blurFace;
-    html += `<button class="cat-img-btn${blurOn ? ' active' : ''}" style="${blurOn ? '' : 'border-color:#e67e22;color:#e67e22'}" onclick="event.stopPropagation();_setCatalogBlurFace('${p.id}',${!blurOn})">${blurOn ? '✓ Blur face' : 'Blur face'}</button>`;
-    if (blurOn) {
-      const ready = !!ch.blurredDataUrl;
-      html += `<button class="cat-blur-btn${ready ? ' ready' : ''}" onclick="event.stopPropagation();_catalogPrepareBlur('${p.id}')">${ready ? '✓ Blur ready' : 'Prepare blur'}</button>`;
-    }
+    html += chip(ch.blurFace, 'Blur face', `_setCatalogBlurFace('${p.id}',${!ch.blurFace})`);
+    if (ch.blurFace) html += chip(false, ch.blurredDataUrl ? 'Change blur' : 'Prepare blur', `_catalogPrepareBlur('${p.id}')`);
   }
   html += '</div>';
   return html;
@@ -15265,25 +15182,22 @@ function renderCatalogSelection() {
 
   const list = document.getElementById('catalogSelList');
   if (!catalogItems.length) {
-    list.innerHTML = '<div class="empty" style="padding:40px 20px"><i class="ti ti-hanger"></i><p>No items in this collection.</p></div>';
+    list.innerHTML = '<div class="empty-note">No pieces in this collection.</div>';
     return;
   }
 
   list.innerHTML = '<div style="background:white">' + catalogItems.map((p, i) => {
     const on = catalogSelected.has(p.id);
-    const noPrice = !p.price;
     // isProductSoldOut is stock-aware and never true for a reserved piece, so a
     // held piece is no longer described as sold out.
-    const stateNote = isProductSoldOut(p) ? 'Sold out — excluded by default'
+    const stateNote = isProductSoldOut(p) ? 'Sold out'
                     : p.status === 'reserved' ? 'Reserved' : '';
     return `<div class="catalog-sel-item" onclick="toggleCatalogItem('${p.id}',${i})">
       <div class="catalog-sel-thumb" id="cat-thumb-${p.id}">${_catalogThumbHTML(p)}</div>
       <div class="catalog-sel-info">
         <div class="catalog-sel-name">${_esc(p.name)}</div>
-        <div class="catalog-sel-meta">${_esc([p.garment_type, p.season].filter(Boolean).join(' · '))}</div>
-        <div class="catalog-sel-price ${noPrice ? 'no-price' : ''}">${p.price ? '$' + p.price : 'No price'}</div>
+        <div class="meta-line"><span>${p.price ? '$' + p.price : 'No price'}</span>${stateNote ? `<span>${stateNote}</span>` : ''}</div>
         ${on ? `<div id="cat-img-ctrl-${p.id}">${_catalogImgCtrlHTML(p)}</div>` : ''}
-        ${stateNote ? `<div style="font-size:10px;color:var(--muted)">${stateNote}</div>` : ''}
       </div>
       <div class="catalog-sel-check ${on ? 'on' : ''}" id="cat-chk-${p.id}">
         ${on ? '<i class="ti ti-check" style="font-size:14px"></i>' : ''}
@@ -15364,19 +15278,17 @@ async function renderCatalogPreview() {
   const run = ++_catalogPreviewRun;
   const selected = catalogSelectedInOrder();
   const noPrice = selected.filter(p => !p.price);
-  const noModel = selected.filter(p => !getModelProductImage(p));
 
   // Warnings
   const warnEl = document.getElementById('catalogWarnings');
   const warns = [];
-  if (noPrice.length) warns.push(`${noPrice.length} item${noPrice.length > 1 ? 's' : ''} missing a price — will show "Reach out for price".`);
-  if (noModel.length) warns.push(`${noModel.length} item${noModel.length > 1 ? 's' : ''} have no model photo — product photo or placeholder will be used.`);
+  if (noPrice.length) warns.push(`${noPrice.length} item${noPrice.length > 1 ? 's' : ''} without a price. The catalog will say “Reach out for price”.`);
   warnEl.style.display = warns.length ? 'block' : 'none';
   warnEl.innerHTML = warns.map(w => `<div class="cat-warning-bar">${w}</div>`).join('');
 
   // Show loading state immediately so the screen doesn't feel stuck
   const content = document.getElementById('catalogPreviewContent');
-  content.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--muted);font-size:13px"><div class="loading"><span></span><span></span><span></span></div><div style="margin-top:14px">Building catalog preview…<br><span style="font-size:11px">Loading images and rendering pages</span></div></div>';
+  content.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--muted);font-size:13px"><div class="loading"><span></span><span></span><span></span></div><div style="margin-top:14px">Making the catalog…</div></div>';
 
   try {
     const { pages } = await _buildCatalogPages({ isCancelled: () => run !== _catalogPreviewRun });
@@ -15902,7 +15814,7 @@ function _catalogToPdf(pages, W, H) {
 // Download catalog as PDF — cover page + one page per product
 async function downloadCatalogPDF() {
   const btn = document.getElementById('catDownloadBtn');
-  const def = '<i class="ti ti-file-type-pdf"></i> PDF';
+  const def = 'PDF';
   _btnState(btn, 'preparing', def);
   try {
     const { pages, W, H } = await _buildCatalogPages();
@@ -15918,7 +15830,7 @@ async function downloadCatalogPDF() {
 
 async function shareCatalogWithAsset() {
   const btn = document.getElementById('catShareBtn');
-  const def = '<i class="ti ti-share"></i> Share';
+  const def = 'Share';
   _btnState(btn, 'preparing', def);
 
   // Clean message — no blob URLs, no internal URLs
@@ -16018,8 +15930,7 @@ function _renderPrintCatalogSummary() {
   const cover = document.getElementById('printCatalogCover').checked;
   const pages = (printCatalogLayout === 'compact' ? Math.ceil(n / 4) : n) + (cover ? 1 : 0);
   document.getElementById('printCatalogSummary').textContent =
-    `${catalogTitle()} · ${n} piece${n !== 1 ? 's' : ''} · ${pages} Letter page${pages !== 1 ? 's' : ''}. ` +
-    'Photo and name only — prices, sizes and availability stay in the Digital catalog.';
+    `${n} piece${n !== 1 ? 's' : ''} on ${pages} Letter page${pages !== 1 ? 's' : ''}. Photos and names only, no prices.`;
 }
 
 function openPrintCatalogSheet() {
@@ -16317,7 +16228,7 @@ async function _buildPrintCatalogPdf({ layout, cover, onProgress }) {
 
 async function downloadPrintCatalog() {
   const btn = document.getElementById('printGenerateBtn');
-  const def = '<i class="ti ti-file-type-pdf"></i> Generate Letter PDF';
+  const def = 'Generate Letter PDF';
   const errEl = document.getElementById('printCatalogError');
   errEl.style.display = 'none';
   const problem = _catalogSelectionProblem();
