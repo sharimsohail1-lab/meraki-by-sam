@@ -38,7 +38,7 @@ body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--
 .settings-btn { background: none; border: none; color: var(--gold); cursor: pointer; font-size: 22px; width: 44px; height: 44px; margin: -6px -10px -6px 0; }
 .home-btn { background: rgba(201,168,76,0.15); border: 1px solid rgba(201,168,76,0.4); color: var(--gold-light); border-radius: 20px; padding: 0 12px; min-height: 36px; font-size: 13px; cursor: pointer; position: relative; display: none; align-items: center; gap: 4px; white-space: nowrap; }
 .home-btn i { font-size: 14px; }
-.collection-picker-display { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: white; cursor: pointer; min-height: 42px; }
+.collection-picker-display { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: white; cursor: pointer; min-height: 44px; }
 .collection-picker-display:active { background: var(--gold-pale); }
 
 /* Nav */
@@ -132,8 +132,6 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 
 /* Bottom sheet */
 .sheet-overlay { display: none; position: fixed; inset: 0; background: rgba(28,20,16,0.75); z-index: 300; align-items: flex-end; justify-content: center; }
-.bio-edit-cta { display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 20px;border-radius:999px;border:1.5px solid rgba(122,35,55,0.35);background:#fff8f2;color:#7a2337;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 2px 10px rgba(122,35,55,0.10); }
-.bio-edit-cta:active { transform:translateY(1px); }
 .sheet-overlay.open { display: flex; }
 .sheet-overlay.exh-top { z-index: 901; }
 /* A sheet opened from inside a full-screen .catalog-overlay (z-index 2000).
@@ -158,7 +156,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .coll-catalog-cover { background: var(--burgundy); padding: 28px 20px 22px; text-align: center; }
 .coll-cover-logo { height: 38px; width: auto; object-fit: contain; margin-bottom: 14px; filter: brightness(0) invert(1); opacity: 0.92; }
 .coll-cover-title { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--gold-light); letter-spacing: 0.5px; margin-bottom: 4px; }
-.coll-cover-sub { font-size: 11px; color: rgba(255,255,255,0.65); letter-spacing: 1px; text-transform: uppercase; }
+.coll-cover-sub { font-size: 11px; color: rgba(255,255,255,0.65); }
 
 /* Catalog item row */
 .catalog-item-photo { width: 72px; height: 96px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--gold-pale); display: flex; align-items: center; justify-content: center; font-size: 28px; overflow: hidden; }
@@ -176,8 +174,9 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .collection-pkg-badge { font-size: 10px; background: var(--emerald); color: white; border-radius: 20px; padding: 2px 8px; margin-top: 4px; display: inline-block; }
 
 /* Collection suggestion chips */
-.coll-suggestion { background: var(--gold-pale); color: #8B6914; border: 1px solid #D4A843; border-radius: 20px; padding: 5px 12px; font-size: 12px; cursor: pointer; white-space: nowrap; }
-.coll-suggestion:active { background: #F5D78A; }
+.coll-suggestion, .chip { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 20px; background: white; color: var(--ink); font-size: 13px; cursor: pointer; }
+.coll-suggestion::after, .chip::after { content: ''; position: absolute; inset: -4px; }
+.coll-suggestion.on { background: var(--burgundy); border-color: var(--burgundy); color: white; }
 
 /* WhatsApp Import */
 .whatsapp-import-btn { width:100%; background:white; border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; display:flex; align-items:center; gap:12px; cursor:pointer; margin-bottom:14px; text-align:left; font-family:'Inter',sans-serif; }
@@ -246,33 +245,21 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .inq-act.primary { background: #25D366; border-color: #25D366; color: #fff; }
 
 .ws-err { display: none; font-size: 11px; color: #8a1f1f; margin: 3px 0 0; line-height: 1.4; }
-.photo-slot { border: 2px dashed var(--border); border-radius: var(--radius); overflow: hidden; position: relative; aspect-ratio: 3/4; background: var(--gold-pale); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.photo-slot.filled { border-color: var(--emerald-mid); border-style: solid; }
-.photo-slot.required-missing { border-color: var(--burgundy); }
+.photo-slot { border: 1px dashed var(--border); border-radius: var(--radius); overflow: hidden; position: relative; aspect-ratio: 3/4; background: var(--gold-pale); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.photo-slot.filled { border-style: solid; }
 .photo-slot img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
-.slot-label { font-size: 11px; font-weight: 500; color: var(--ink); text-align: center; padding: 0 6px; z-index: 1; }
-.slot-badge { font-size: 9px; padding: 2px 7px; border-radius: 20px; margin-top: 4px; z-index: 1; }
-.slot-badge.required { background: var(--burgundy); color: white; }
-.slot-badge.optional { background: var(--border); color: var(--muted); }
-.slot-check { position: absolute; top: 6px; right: 6px; background: var(--emerald-mid); color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 13px; z-index: 2; }
-.slot-photo-btns { display: flex; gap: 6px; margin-bottom: 6px; z-index: 1; }
-.slot-action-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; background: white; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 10px; color: var(--ink); cursor: pointer; }
-.slot-action-btn i { font-size: 18px; color: var(--gold); }
+.slot-label { font-size: 13px; font-weight: 500; color: var(--ink); text-align: center; padding: 0 6px; }
+.slot-required { font-size: 12px; color: var(--burgundy); margin-top: 2px; }
+.slot-photo-btns { display: flex; gap: 6px; margin-bottom: 8px; }
+.slot-action-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 60px; min-height: 52px; background: white; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; color: var(--ink); cursor: pointer; }
+.slot-action-btn i { font-size: 20px; color: var(--burgundy); }
 .slot-action-btn:active { background: var(--bg); }
 .extras-section { margin-top: 8px; margin-bottom: 12px; }
 .extras-title { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
 .add-extra-row { display: flex; gap: 8px; margin-top: 8px; }
-.add-extra-input { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-family: 'Inter', sans-serif; }
-.add-extra-btn { padding: 9px 14px; background: var(--burgundy); color: white; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: 'Inter', sans-serif; white-space: nowrap; }
-.chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.chip { padding: 6px 13px; background: white; border: 1px solid var(--border); border-radius: 20px; font-size: 12px; color: var(--muted); cursor: pointer; font-family: 'Inter', sans-serif; }
-.chip.selected, .chip.selected:hover { background: var(--burgundy); color: white; border-color: var(--burgundy); }
-.chip:hover { border-color: var(--burgundy); color: var(--burgundy); }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 
 /* Analysis result */
-.result-box { background: var(--gold-pale); border: 1px solid var(--gold-light); border-radius: 8px; padding: 14px; margin-top: 10px; font-size: 13px; line-height: 1.7; color: var(--ink); }
-.result-label { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
-.sku-badge { display: inline-block; background: var(--burgundy); color: var(--gold-light); font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px; letter-spacing: 1px; margin-bottom: 10px; }
 
 /* STOCK / Inventory */
 .inventory-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -326,15 +313,13 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 /* Marketing Package */
 .pkg-section { margin-bottom: 12px; }
 .pkg-label { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; display: flex; align-items: center; justify-content: space-between; }
-.pkg-copy { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 18px; padding: 0; }
+.pkg-copy, .pkg-edit-btn { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 18px; min-width: 44px; height: 44px; }
 .pkg-copy:active { color: var(--burgundy); }
-.pkg-text { background: var(--gold-pale); border: 1px solid var(--gold-light); border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.7; white-space: pre-wrap; color: var(--ink); }
+.pkg-text { background: var(--gold-pale); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; color: var(--ink); }
 .pkg-text.urdu { font-family: 'Noto Nastaliq Urdu', Arial, serif; direction: rtl; text-align: right; font-size: 14px; line-height: 2.2; }
-.pkg-saved-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; background: #E8F5E9; color: #2E7D32; border-radius: 20px; padding: 3px 9px; margin-bottom: 10px; }
-.pkg-edit-btn { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 15px; padding: 0 0 0 4px; }
 .pkg-field-editor { display:none; margin-top:6px; }
-.pkg-field-editor textarea { width:100%; font-size:12px; line-height:1.7; padding:8px 10px; border:1px solid var(--gold-light); border-radius:8px; font-family:'Inter',sans-serif; background:white; resize:vertical; min-height:60px; box-sizing:border-box; }
-.pkg-field-editor .pkg-save-edit { font-size:11px; background:var(--emerald); color:white; border:none; border-radius:6px; padding:5px 12px; cursor:pointer; margin-top:4px; }
+.pkg-field-editor textarea { width:100%; font-size:13px; line-height:1.6; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:white; resize:vertical; min-height:60px; box-sizing:border-box; }
+.pkg-field-editor .pkg-save-edit { min-height:44px; padding:0 18px; border:none; border-radius:8px; background:var(--burgundy); color:white; font-size:13px; cursor:pointer; margin:6px 0; }
 
 /* Catalog overlay — fullscreen, on top of everything */
 .catalog-overlay { position:fixed; inset:0; background:white; z-index:2000; display:flex; flex-direction:column; overflow:hidden; }
@@ -371,12 +356,6 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 
 /* Model photo */
 .preview-img { width: 100%; height: auto; object-fit: contain; border-radius: 10px; margin-bottom: 12px; background: var(--sand-light); }
-
-/* Marketing image source selector */
-.mkt-img-src-row { display:flex; gap:8px; margin-bottom:14px; }
-.mkt-img-src-btn { flex:1; padding:9px 6px; border-radius:8px; border:1.5px solid var(--border); background:#fff; font-size:12px; color:var(--ink); cursor:pointer; text-align:center; line-height:1.3; }
-.mkt-img-src-btn.active { border-color:var(--burgundy); background:var(--burgundy); color:#fff; }
-.mkt-img-src-btn:disabled { opacity:.45; cursor:default; }
 
 /* Catalog per-product image controls */
 .cat-img-ctrl { display:flex; align-items:center; gap:6px; margin-top:5px; flex-wrap:wrap; }
@@ -546,16 +525,13 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
           <button class="tab-pill" onclick="setSeason('casual',this)">Casual عام</button>
           <button class="tab-pill" onclick="setSeason('formal',this)">Formal رسمی</button>
         </div>
-        <div class="card" style="margin-top:12px">
-          <div class="field-label" id="t-collectionLabel">Collection (Optional)</div>
-          <input type="hidden" id="collectionNameInput">
-          <div class="collection-picker-display" onclick="openCollectionPicker()">
-            <i class="ti ti-stack-2" style="color:var(--muted);font-size:16px;flex-shrink:0"></i>
-            <span id="collectionPickerLabel" style="flex:1;font-size:14px;color:var(--muted)">Choose or create collection...</span>
-            <i class="ti ti-chevron-right" style="color:var(--muted);font-size:14px;flex-shrink:0"></i>
-          </div>
+        <div class="field-label" id="t-collectionLabel">Collection (Optional)</div>
+        <input type="hidden" id="collectionNameInput">
+        <div class="collection-picker-display" onclick="openCollectionPicker()" style="margin-bottom:20px">
+          <span id="collectionPickerLabel" style="flex:1;font-size:14px;color:var(--muted)">Choose or create a collection</span>
+          <i class="ti ti-chevron-right" style="color:var(--muted);font-size:16px;flex-shrink:0"></i>
         </div>
-        <button class="btn btn-primary" onclick="goToStep(2)"><span id="t-nextStep">Next: Add Photos →</span></button>
+        <button class="btn btn-primary" onclick="goToStep(2)"><span id="t-nextStep">Next: Add Photos</span></button>
       </div>
 
       <!-- Step 2: Photos -->
@@ -568,12 +544,9 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
           <button class="tab-pill" onclick="setGarmentType('dupatta',this)" id="t-gtDupatta">Dupatta</button>
           <button class="tab-pill" onclick="setGarmentType('other',this)" id="t-gtOther">Other</button>
         </div>
-        <div style="font-size:11px;color:var(--muted);background:var(--sand-light);border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.5">
-          <i class="ti ti-camera" style="color:var(--burgundy)"></i> <strong>Best results:</strong> Add one clear full-front photo. Back, neckline, sleeve, border, trouser, or dupatta photos are optional and help with catalog details.
-        </div>
         <div class="slot-grid" id="photoSlotGrid"></div>
         <div class="extras-section">
-          <div class="extras-title" id="t-extraPhotos">Add More Detail Photos (Optional)</div>
+          <div class="extras-title" id="t-extraPhotos">More Photos (Optional)</div>
           <div class="chip-row" id="extraChips">
             <div class="chip" onclick="addExtraSlot('Side View')">Side View</div>
             <div class="chip" onclick="addExtraSlot('Sleeves Detail')">Sleeves</div>
@@ -585,13 +558,13 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
           </div>
           <div id="extraSlotGrid" class="slot-grid" style="margin-top:8px"></div>
           <div class="add-extra-row">
-            <input type="text" id="extraLabelInput" class="add-extra-input" placeholder="Custom label...">
-            <button class="add-extra-btn" onclick="addExtraSlot(document.getElementById('extraLabelInput').value)">+ Add</button>
+            <input type="text" id="extraLabelInput" class="field-input" aria-label="Another detail" placeholder="Another detail">
+            <button class="btn btn-plain btn-sm" onclick="addExtraSlot(document.getElementById('extraLabelInput').value)">Add</button>
           </div>
         </div>
         <div style="display:flex;gap:8px">
-          <button class="btn btn-secondary" style="flex:1" onclick="goToStep(1)">← Back</button>
-          <button class="btn btn-primary" style="flex:2" id="analyzeBtn" onclick="analyzePhoto()"><i class="ti ti-wand"></i><span id="t-analyzeBtn">Analyze Garment →</span></button>
+          <button class="btn btn-secondary" style="flex:1" onclick="goToStep(1)">Back</button>
+          <button class="btn btn-primary" style="flex:2" id="analyzeBtn" onclick="analyzePhoto()"><i class="ti ti-wand"></i><span id="t-analyzeBtn">Analyze Garment</span></button>
         </div>
       </div>
 
@@ -602,40 +575,34 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
           <div style="font-size:13px;color:var(--muted);margin-top:12px" id="t-analyzing">Analyzing your garment...</div>
         </div>
         <div id="analysisResult" style="display:none">
-          <div class="group-title">Review &amp; Save</div>
-          <div id="generatedSKU" class="sku-badge"></div>
+          <div id="generatedSKU" class="note" style="margin-bottom:10px"></div>
           <div class="field-label" id="t-itemNameLabel">Item Name</div>
           <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">
             <input type="text" id="itemNameInput" class="field-input" style="flex:1;margin-bottom:0">
-            <button class="btn btn-secondary btn-sm" onclick="suggestItemNames()" id="suggestItemNameBtn" style="white-space:nowrap;padding:0 10px"><i class="ti ti-wand"></i></button>
-            <button class="change-name-btn" data-action="change-product-name" data-context="intake" title="Edit name"><i class="ti ti-pencil"></i></button>
+            <button class="btn btn-plain btn-sm" onclick="suggestItemNames()" id="suggestItemNameBtn">Suggest names</button>
           </div>
-          <div id="itemNameSuggestions" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
-          <div class="result-box">
-            <div class="result-label" id="t-analysisLabel">Garment Analysis</div>
-            <div id="analysisText" style="white-space:pre-wrap"></div>
-          </div>
-          <button id="intakeAmendBtn" onclick="openAmendAnalysisSheet('intake')" style="background:none;border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--burgundy);cursor:pointer;padding:6px 14px;width:100%;margin-top:8px;margin-bottom:2px"><i class="ti ti-edit" style="font-size:12px"></i> Amend AI analysis</button>
-          <div class="card" style="margin-top:14px">
+          <div id="itemNameSuggestions" style="display:none;flex-wrap:wrap;gap:8px;margin:10px 0"></div>
+          <div class="field-label" id="t-analysisLabel" style="margin-top:14px">Garment Analysis</div>
+          <div id="analysisText" style="white-space:pre-wrap;font-size:13px;line-height:1.6;margin-bottom:10px"></div>
+          <button id="intakeAmendBtn" class="line-btn" onclick="openAmendAnalysisSheet('intake')">Amend AI analysis</button>
+          <div style="margin:16px 0 20px">
             <div class="field-label" id="t-priceLabel">Price (USD)</div>
             <input type="number" id="priceInput" class="field-input" min="0" placeholder="e.g. 150">
             <div class="field-label" style="margin-top:12px" id="t-costLabel">Your Cost (Optional)</div>
             <div style="display:flex;gap:6px;align-items:center">
               <input type="number" id="costInput" class="field-input" min="0" placeholder="e.g. 80" style="flex:1;margin-bottom:0">
-              <div class="tab-pills" style="margin:0;flex-shrink:0">
-                <button class="tab-pill active" id="costUsdBtn" onclick="setCostCurrency('usd',this)" style="padding:6px 10px;font-size:11px">USD</button>
-                <button class="tab-pill" id="costPkrBtn" onclick="setCostCurrency('pkr',this)" style="padding:6px 10px;font-size:11px">PKR</button>
+              <div class="seg" style="margin:0;width:128px;flex-shrink:0">
+                <button class="active" id="costUsdBtn" onclick="setCostCurrency('usd',this)">USD</button>
+                <button id="costPkrBtn" onclick="setCostCurrency('pkr',this)">PKR</button>
               </div>
             </div>
-            <div id="costConversionNote" style="display:none;font-size:10px;color:var(--muted);margin-top:4px"></div>
-            <div class="field-label" style="margin-top:14px">Sizes Available</div>
+            <div id="costConversionNote" class="note" style="display:none;margin-top:4px"></div>
+            <div class="field-label" style="margin-top:14px">Sizes</div>
             <div class="size-stepper-grid" id="intakeSizeGrid"></div>
-            <div style="font-size:11px;color:var(--muted);margin-bottom:4px" id="intakeSizeTotalNote"></div>
+            <div class="note" id="intakeSizeTotalNote"></div>
           </div>
-          <div style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:6px">Save this piece to finish adding it.</div>
-          <button class="btn btn-green" id="saveProductBtn" onclick="saveProduct()"><i class="ti ti-device-floppy"></i><span id="t-saveProduct">Save to Inventory</span></button>
-          <div id="saveSuccess" style="display:none"></div>
-          <button class="btn btn-secondary" id="backToPhotosBtn" onclick="goToStep(2)" style="margin-top:4px">← Back to Photos</button>
+          <button class="btn btn-primary" id="saveProductBtn" onclick="saveProduct()"><i class="ti ti-device-floppy"></i><span id="t-saveProduct">Save to Inventory</span></button>
+          <button class="btn btn-secondary" id="backToPhotosBtn" onclick="goToStep(2)" style="margin-top:4px">Back to Photos</button>
         </div>
       </div>
     </div>
@@ -824,9 +791,9 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div class="sheet-title">Letter Print Catalog</div>
     <div id="printCatalogSummary" style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5"></div>
     <div class="group-title">Layout</div>
-    <div class="mkt-img-src-row">
-      <button class="mkt-img-src-btn active" id="printLayoutLookbook" onclick="setPrintCatalogLayout('lookbook')">Lookbook<br><span style="font-size:10px;opacity:.8">1 per page</span></button>
-      <button class="mkt-img-src-btn" id="printLayoutCompact" onclick="setPrintCatalogLayout('compact')">Compact<br><span style="font-size:10px;opacity:.8">4 per page</span></button>
+    <div class="seg">
+      <button class="active" id="printLayoutLookbook" onclick="setPrintCatalogLayout('lookbook')">1 per page</button>
+      <button id="printLayoutCompact" onclick="setPrintCatalogLayout('compact')">4 per page</button>
     </div>
     <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink);margin-bottom:18px;cursor:pointer">
       <input type="checkbox" id="printCatalogCover" checked onchange="_renderPrintCatalogSummary()" style="accent-color:var(--burgundy);width:17px;height:17px;flex-shrink:0"> Include cover page
@@ -1223,7 +1190,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div class="detail-sku" id="detailSKU"></div>
     <div style="display:flex;align-items:flex-start;gap:8px">
       <div class="detail-name" id="detailName" style="flex:1"></div>
-      <button class="line-btn" data-action="change-product-name" data-context="detail">Change name</button>
+      <button class="line-btn" data-action="change-product-name">Change name</button>
     </div>
     <div class="detail-meta" id="detailMeta"></div>
     <div id="mktShareSection">
@@ -1346,20 +1313,19 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="bioEditSheet" onclick="closeSheetOutside(event,'bioEditSheet')">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div class="sheet-title" style="margin-bottom:8px">Update Garment Bio</div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.5">Regenerate from scratch or edit the bio text directly. The share image and catalog will update automatically.</div>
+    <div class="sheet-title" style="margin-bottom:8px">Description</div>
     <div id="bioEditContent">
       <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn btn-primary" onclick="_openBioRegenerate()" style="width:100%"><i class="ti ti-wand"></i> Regenerate Bio</button>
+        <button class="btn btn-primary" onclick="_openBioRegenerate()" style="width:100%">Regenerate Bio</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap" id="bioStylePills">
-          <div style="font-size:11px;color:var(--muted);width:100%;margin-bottom:-2px">Quick style:</div>
-          <button onclick="_openBioRegenerate('elegant')" style="font-size:11px;background:var(--sand-light);border:none;border-radius:16px;padding:5px 12px;cursor:pointer;color:var(--ink)">More elegant</button>
-          <button onclick="_openBioRegenerate('simple')" style="font-size:11px;background:var(--sand-light);border:none;border-radius:16px;padding:5px 12px;cursor:pointer;color:var(--ink)">More simple</button>
-          <button onclick="_openBioRegenerate('detailed')" style="font-size:11px;background:var(--sand-light);border:none;border-radius:16px;padding:5px 12px;cursor:pointer;color:var(--ink)">More detailed</button>
-          <button onclick="_openBioRegenerate('luxury')" style="font-size:11px;background:var(--sand-light);border:none;border-radius:16px;padding:5px 12px;cursor:pointer;color:var(--ink)">More luxury</button>
+          
+          <button class="line-btn" onclick="_openBioRegenerate('elegant')">More elegant</button>
+          <button class="line-btn" onclick="_openBioRegenerate('simple')">More simple</button>
+          <button class="line-btn" onclick="_openBioRegenerate('detailed')">More detailed</button>
+          <button class="line-btn" onclick="_openBioRegenerate('luxury')">More luxury</button>
         </div>
         <div style="border-top:1px solid var(--border);padding-top:10px">
-          <button class="btn" onclick="_openBioManualEdit()" style="width:100%;background:var(--border);color:var(--ink)"><i class="ti ti-edit"></i> Edit Manually</button>
+          <button class="btn btn-plain" onclick="_openBioManualEdit()">Edit Manually</button>
         </div>
         <button class="btn btn-secondary" onclick="closeSheet('bioEditSheet')" style="width:100%">Cancel</button>
       </div>
@@ -1371,8 +1337,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="changeNameSheet" onclick="closeSheetOutside(event,'changeNameSheet')">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div class="sheet-title" style="margin-bottom:8px">Change Product Name</div>
-    <input type="text" id="changeNameInput" class="field-input" placeholder="Product name" style="margin-bottom:12px">
+    <div class="sheet-title" style="margin-bottom:8px">Change Name</div>
+    <input type="text" id="changeNameInput" class="field-input" aria-label="Name" style="margin-bottom:12px">
     <div id="changeNameError" style="color:#c0392b;font-size:12px;margin-bottom:8px;display:none"></div>
     <div style="display:flex;gap:8px">
       <button class="btn btn-primary" onclick="_saveChangedName()" style="flex:1"><i class="ti ti-device-floppy"></i> Save Name</button>
@@ -1436,7 +1402,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div class="sheet-title" style="margin-bottom:8px">Discard this unsaved piece?</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">Your uploaded photos and entered details have not been saved.</div>
     <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="closeSheet('discardIntakeSheet');_intakePendingNav=null;">Keep Editing</button>
-    <button class="btn" style="width:100%;background:var(--sand-light);color:var(--ink)" onclick="_confirmDiscardIntake()">Discard</button>
+    <button class="btn btn-quiet-danger" onclick="_confirmDiscardIntake()">Discard</button>
   </div>
 </div>
 
@@ -1447,7 +1413,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div class="sheet-title" style="margin-bottom:8px">Delete Product?</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">This permanently removes this product from Stock, collections, and marketing. <strong>This cannot be undone.</strong> To keep the record but hide it, Archive instead.</div>
     <button class="btn btn-red" id="confirmDeleteProductBtn" onclick="deleteProduct()">Yes, Delete Permanently</button>
-    <button class="btn btn-secondary" style="width:100%" onclick="closeSheet('deleteProductSheet')">Cancel</button>
+    <button class="btn btn-plain" onclick="closeSheet('deleteProductSheet')">Cancel</button>
   </div>
 </div>
 
@@ -1513,15 +1479,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title">Amend garment analysis</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('analyzeAmendSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.5">Tell the AI what it misunderstood or what should be changed.</div>
-    <div style="font-size:11px;color:var(--muted);background:var(--sand-light);padding:8px 12px;border-radius:8px;line-height:1.8;margin-bottom:12px">
-      Examples:<br>
-      <em>This is a kaftan, not a kameez.</em><br>
-      <em>The birds are peacocks, not phoenixes.</em><br>
-      <em>The fabric is raw silk, not satin.</em>
-    </div>
-    <textarea id="amendFeedbackInput" class="field-input" rows="4" placeholder="Describe what needs to change…" style="resize:none;margin-bottom:12px"></textarea>
-    <button id="amendSubmitBtn" class="btn btn-primary" onclick="_submitAmendAnalysis(this)" style="width:100%;margin-bottom:8px"><i class="ti ti-wand"></i> Amend analysis</button>
+    <textarea id="amendFeedbackInput" class="field-input" rows="4" aria-label="What needs to change" placeholder="What needs to change? For example: this is a kaftan, not a kameez." style="resize:none;margin-bottom:12px"></textarea>
+    <button id="amendSubmitBtn" class="btn btn-primary" onclick="_submitAmendAnalysis(this)" style="width:100%;margin-bottom:8px">Amend analysis</button>
     <button class="btn btn-secondary" onclick="closeSheet('analyzeAmendSheet')" style="width:100%">Cancel</button>
   </div>
 </div>
@@ -1549,16 +1508,13 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('collectionPickerSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div id="collPickerExisting"></div>
-    <div class="field-label">Create New</div>
+    <div class="field-label">New Collection</div>
     <div style="display:flex;gap:6px;margin-bottom:8px">
-      <input type="text" id="collPickerNewInput" class="field-input" placeholder="Type collection name for ideas..." style="flex:1;margin-bottom:0">
-      <button class="btn btn-secondary btn-sm" onclick="applyCollPickerNew()" style="padding:0 14px;white-space:nowrap;margin-bottom:0">Use</button>
+      <input type="text" id="collPickerNewInput" class="field-input" placeholder="e.g. Eid 2026" style="flex:1;margin-bottom:0">
+      <button class="btn btn-plain btn-sm" onclick="applyCollPickerNew()">Use</button>
     </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <div class="field-label" style="margin-bottom:0">Suggested Names</div>
-      <button class="btn btn-secondary btn-sm" onclick="suggestCollectionNames()" id="suggestCollBtn" style="padding:4px 10px;margin-bottom:0"><i class="ti ti-wand"></i> Suggest</button>
-    </div>
-    <div id="collectionSuggestions" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
+    <button class="line-btn" onclick="suggestCollectionNames()" id="suggestCollBtn" style="margin-bottom:16px">Suggest names</button>
+    <div id="collectionSuggestions" style="display:none;flex-wrap:wrap;gap:8px;margin-bottom:16px"></div>
     <div style="display:flex;gap:8px">
       <button class="btn btn-secondary" style="flex:1;margin-bottom:0" onclick="clearCollectionPicker()">Clear</button>
       <button class="btn btn-primary" style="flex:1;margin-bottom:0" onclick="_applyCollPickerDone()">Done</button>
@@ -2349,17 +2305,16 @@ const T = {
     seasonLabel: 'Season / Occasion',
     collectionLabel: 'Collection (Optional)',
     priceLabel: 'Price (USD)', costLabel: 'Your Cost (Optional)',
-    nextStep: 'Next: Add Photos →',
+    nextStep: 'Next: Add Photos',
     garmentTypeLabel: 'Garment Type',
     gtFullSuit: 'Full Suit', gtKameez: 'Kameez', gtLehenga: 'Lehenga',
     gtDupatta: 'Dupatta', gtOther: 'Other',
-    extraPhotos: 'Add More Detail Photos (Optional)',
-    analyzeBtn: 'Analyze Garment →',
+    extraPhotos: 'More Photos (Optional)',
+    analyzeBtn: 'Analyze Garment',
     analyzing: 'Analyzing your garment...',
     itemNameLabel: 'Item Name', analysisLabel: 'Garment Analysis',
     genModel: 'Generate AI Model Photo',
-    saveProduct: 'Save to Inventory', savedMsg: 'Saved to inventory!',
-    addAnother: 'Add Another', viewStock: 'View in Stock',
+    saveProduct: 'Save to Inventory',
     stockTitle: 'My Stock',
     filterAll: 'All', filterAvail: 'Available', filterRes: 'Reserved',
     filterSold: 'Sold',
@@ -2387,17 +2342,16 @@ const T = {
     seasonLabel: 'موسم / موقع',
     collectionLabel: 'مجموعہ کا نام (اختیاری)',
     priceLabel: 'قیمت (ڈالر)', costLabel: 'آپ کی لاگت (اختیاری)',
-    nextStep: 'اگلا: تصویریں →',
+    nextStep: 'اگلا: تصویریں',
     garmentTypeLabel: 'کپڑے کی قسم',
     gtFullSuit: 'مکمل سوٹ', gtKameez: 'قمیض', gtLehenga: 'لہنگا',
     gtDupatta: 'دوپٹہ', gtOther: 'دیگر',
     extraPhotos: 'مزید تصویریں شامل کریں (اختیاری)',
-    analyzeBtn: 'کپڑا جانچیں →',
+    analyzeBtn: 'کپڑا جانچیں',
     analyzing: 'کپڑا جانچا جا رہا ہے...',
     itemNameLabel: 'چیز کا نام', analysisLabel: 'کپڑے کا تجزیہ',
     genModel: 'AI ماڈل تصویر بنائیں',
-    saveProduct: 'ذخیرے میں محفوظ کریں', savedMsg: 'ذخیرے میں محفوظ ہو گیا!',
-    addAnother: 'اور شامل کریں', viewStock: 'ذخیرہ دیکھیں',
+    saveProduct: 'ذخیرے میں محفوظ کریں',
     stockTitle: 'میرا ذخیرہ',
     filterAll: 'سب', filterAvail: 'دستیاب', filterRes: 'محفوظ',
     filterSold: 'فروخت',
@@ -11046,8 +11000,7 @@ function applyTranslations() {
     't-extraPhotos': t.extraPhotos, 't-analyzeBtn': t.analyzeBtn,
     't-analyzing': t.analyzing, 't-itemNameLabel': t.itemNameLabel,
     't-analysisLabel': t.analysisLabel, 't-genModel': t.genModel,
-    't-saveProduct': t.saveProduct, 't-savedMsg': t.savedMsg,
-    't-addAnother': t.addAnother, 't-viewStock': t.viewStock,
+    't-saveProduct': t.saveProduct,
     't-stockTitle': t.stockTitle,
     't-filterAll': t.filterAll, 't-filterAvail': t.filterAvail,
     't-filterRes': t.filterRes, 't-filterSold': t.filterSold,
@@ -11305,19 +11258,22 @@ function setGarmentType(type, btn) {
 function renderPhotoSlots() {
   const slots = PHOTO_SLOTS[garmentType] || PHOTO_SLOTS['other'];
   const grid = document.getElementById('photoSlotGrid');
-  grid.innerHTML = slots.map(slot => {
-    const filled = uploadedPhotos[slot.id];
-    return `<div class="photo-slot ${filled ? 'filled' : ''} ${slot.required && !filled ? 'required-missing' : ''}" id="slot-${slot.id}">
-      ${filled ? `<img src="${filled.dataUrl}" alt="${slot.label}" onclick="triggerSlotUpload('${slot.id}')"><div class="slot-check"><i class="ti ti-check"></i></div>` : `<div class="slot-photo-btns">
+  grid.innerHTML = slots.map(_photoSlotHtml).join('');
+}
+
+// Once a photo is in, the photo itself is the button to swap it.
+function _photoSlotHtml(slot) {
+  const filled = uploadedPhotos[slot.id];
+  return `<div class="photo-slot ${filled ? 'filled' : ''}" id="slot-${slot.id}">
+      ${filled ? `<img src="${filled.dataUrl}" alt="${_esc(slot.label)}" onclick="triggerSlotUpload('${slot.id}')"><div class="photo-tag" style="bottom:6px;left:6px;pointer-events:none">${_esc(slot.label)}</div>` : `<div class="slot-photo-btns">
         <button class="slot-action-btn" onclick="triggerSlotCamera('${slot.id}')"><i class="ti ti-camera"></i><span>Camera</span></button>
         <button class="slot-action-btn" onclick="triggerSlotUpload('${slot.id}')"><i class="ti ti-photo"></i><span>Gallery</span></button>
-      </div>`}
-      <div class="slot-label">${slot.label}</div>
-      <div class="slot-badge ${slot.required ? 'required' : 'optional'}">${slot.required ? 'Required' : 'Optional'}</div>
+      </div>
+      <div class="slot-label">${_esc(slot.label)}</div>
+      ${slot.required ? '<div class="slot-required">Required</div>' : ''}`}
       <input type="file" accept="image/*" capture="environment" style="display:none" id="input-cam-${slot.id}" onchange="handleSlotFile('${slot.id}',this)">
       <input type="file" accept="image/*" style="display:none" id="input-gal-${slot.id}" onchange="handleSlotFile('${slot.id}',this)">
     </div>`;
-  }).join('');
 }
 
 function triggerSlotCamera(slotId) {
@@ -11363,19 +11319,7 @@ function addExtraSlot(label) {
 
 function renderExtraSlots() {
   const grid = document.getElementById('extraSlotGrid');
-  grid.innerHTML = extraSlots.map(slot => {
-    const filled = uploadedPhotos[slot.id];
-    return `<div class="photo-slot ${filled ? 'filled' : ''}" id="slot-${slot.id}">
-      ${filled ? `<img src="${filled.dataUrl}" alt="${slot.label}" onclick="triggerSlotUpload('${slot.id}')"><div class="slot-check"><i class="ti ti-check"></i></div>` : `<div class="slot-photo-btns">
-        <button class="slot-action-btn" onclick="triggerSlotCamera('${slot.id}')"><i class="ti ti-camera"></i><span>Camera</span></button>
-        <button class="slot-action-btn" onclick="triggerSlotUpload('${slot.id}')"><i class="ti ti-photo"></i><span>Gallery</span></button>
-      </div>`}
-      <div class="slot-label">${slot.label}</div>
-      <div class="slot-badge optional">Optional</div>
-      <input type="file" accept="image/*" capture="environment" style="display:none" id="input-cam-${slot.id}" onchange="handleSlotFile('${slot.id}',this)">
-      <input type="file" accept="image/*" style="display:none" id="input-gal-${slot.id}" onchange="handleSlotFile('${slot.id}',this)">
-    </div>`;
-  }).join('');
+  grid.innerHTML = extraSlots.map(_photoSlotHtml).join('');
 }
 
 function goToStep(n) {
@@ -11674,7 +11618,7 @@ Return only the JSON object. No explanation, no markdown fences.` }
     goToStep(2);
   } finally {
     // Restore Analyze button regardless of outcome
-    if (analyzeBtn) { analyzeBtn.disabled = false; analyzeBtn.innerHTML = '<i class="ti ti-wand"></i><span id="t-analyzeBtn">Analyze Garment →</span>'; }
+    if (analyzeBtn) { analyzeBtn.disabled = false; analyzeBtn.innerHTML = '<i class="ti ti-wand"></i><span id="t-analyzeBtn">Analyze Garment</span>'; }
   }
 }
 
@@ -11932,7 +11876,6 @@ function resetIntake() {
   document.getElementById('costConversionNote').style.display = 'none';
   document.getElementById('itemNameInput').value = '';
   document.getElementById('analysisResult').style.display = 'none';
-  document.getElementById('saveSuccess').style.display = 'none';
   document.getElementById('saveProductBtn').style.display = '';
   document.getElementById('backToPhotosBtn').style.display = '';
   const _mpo = document.getElementById('modelPhotoOutput'); if (_mpo) _mpo.style.display = 'none';
@@ -13524,7 +13467,7 @@ Create a collection-level marketing package in this EXACT JSON format (no markdo
     catch { pkg = JSON.parse(resp.replace(/```json|```/g, '').trim()); }
 
     const sections = [
-      { label: '💡 Collection Angle', text: pkg.collection_angle, cls: 'angle' },
+      { label: 'Best Shared As', text: pkg.collection_angle, cls: 'angle' },
       { label: 'Instagram Caption', text: pkg.collection_caption, cls: '' },
       { label: 'Story Text', text: pkg.collection_story, cls: '' },
       { label: 'WhatsApp Broadcast', text: pkg.collection_whatsapp, cls: 'whatsapp' },
@@ -13532,12 +13475,11 @@ Create a collection-level marketing package in this EXACT JSON format (no markdo
       { label: 'Catalog Introduction', text: pkg.collection_catalog_intro, cls: '' },
     ].filter(s => s.text);
 
-    const html = `<div class="pkg-saved-badge"><i class="ti ti-check"></i> Collection package ready — tap any section to copy</div>` +
-      sections.map(s => `<div class="pkg-section">
+    const html = sections.map(s => `<div class="pkg-section">
         <div class="pkg-label">${s.label}
-          <button class="pkg-copy" onclick="copyPkgField(${JSON.stringify(s.text)},this)" title="Copy"><i class="ti ti-copy"></i></button>
+          <button class="pkg-copy" onclick="copyPkgField(this)" title="Copy" aria-label="Copy"><i class="ti ti-copy"></i></button>
         </div>
-        <div class="pkg-text ${s.cls}">${s.text}</div>
+        <div class="pkg-text ${s.cls}">${_esc(s.text)}</div>
       </div>`).join('');
 
     sessionStorage.setItem('collPkg_' + name, html);
@@ -13588,11 +13530,11 @@ function openCollectionPicker(opts) {
   const container = document.getElementById('collPickerExisting');
   if (names.length) {
     container.innerHTML = `
-      <div class="field-label" style="margin-bottom:6px">Existing Collections</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">${
+      <div class="field-label">Your Collections</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">${
         names.map((n, i) => {
           const active = window._collPickerSelected.has(n);
-          return `<div class="coll-suggestion" id="collPickerChip-${i}" style="${active ? 'background:#F5D78A;border-color:var(--gold)' : ''}" onclick="toggleCollPickerChip(${i})">${n}</div>`;
+          return `<div class="coll-suggestion${active ? ' on' : ''}" id="collPickerChip-${i}" onclick="toggleCollPickerChip(${i})">${n}</div>`;
         }).join('')
       }</div>`;
   } else {
@@ -13615,13 +13557,13 @@ function _renderCollPickerChips() {
   const container = document.getElementById('collPickerExisting');
   if (!container) return;
   if (!names.length && !extras.length) { container.innerHTML = ''; return; }
-  let html = '<div class="field-label" style="margin-bottom:6px">Existing Collections</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">';
+  let html = '<div class="field-label">Your Collections</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">';
   names.forEach((n, i) => {
     const active = [...selected].some(s => s.toLowerCase() === n.toLowerCase());
-    html += `<div class="coll-suggestion" id="collPickerChip-${i}" style="${active ? 'background:#F5D78A;border-color:var(--gold)' : ''}" onclick="toggleCollPickerChip(${i})">${n}</div>`;
+    html += `<div class="coll-suggestion${active ? ' on' : ''}" id="collPickerChip-${i}" onclick="toggleCollPickerChip(${i})">${n}</div>`;
   });
   extras.forEach((n, xi) => {
-    html += `<div class="coll-suggestion" style="background:#F5D78A;border-color:var(--gold)" onclick="_toggleCollPickerByName(window._cpExtras[${xi}])">${n} ✕</div>`;
+    html += `<div class="coll-suggestion on" onclick="_toggleCollPickerByName(window._cpExtras[${xi}])">${n}</div>`;
   });
   html += '</div>';
   container.innerHTML = html;
@@ -13720,7 +13662,7 @@ function clearCollectionPicker() {
     window._collPickerSelected = new Set();
     (window._collPickerNames || []).forEach((_, j) => {
       const chip = document.getElementById('collPickerChip-' + j);
-      if (chip) { chip.style.background = ''; chip.style.borderColor = ''; }
+      chip?.classList.remove('on');
     });
     document.getElementById('collPickerNewInput').value = '';
     const targetEl = document.getElementById(ctx.targetId);
@@ -13740,7 +13682,7 @@ function updateCollectionPickerDisplay() {
   const val = (document.getElementById('collectionNameInput')?.value || '').trim();
   const label = document.getElementById('collectionPickerLabel');
   if (!label) return;
-  label.textContent = val || 'Choose or create collection...';
+  label.textContent = val || 'Choose or create a collection';
   label.style.color = val ? 'var(--ink)' : 'var(--muted)';
 }
 
@@ -13750,7 +13692,7 @@ async function suggestCollectionNames() {
   btn.disabled = true;
   btn.innerHTML = '<div class="loading" style="scale:0.6"><span></span><span></span><span></span></div>';
   sugDiv.style.display = 'flex';
-  sugDiv.innerHTML = '<span style="font-size:11px;color:var(--muted)">Thinking...</span>';
+  sugDiv.innerHTML = '<span class="note">Thinking…</span>';
 
   const season = intakeSeason;
   const type = garmentType;
@@ -13808,7 +13750,7 @@ Respond with ONLY a JSON array of 4 strings. Example: ["Eid Glow 2026", "Raat Ki
     sugDiv.innerHTML = '<span style="font-size:11px;color:var(--burgundy)">Could not generate suggestions</span>';
   }
   btn.disabled = false;
-  btn.innerHTML = '<i class="ti ti-wand"></i>';
+  btn.innerHTML = 'Suggest names';
 }
 
 async function suggestItemNames() {
@@ -13817,7 +13759,7 @@ async function suggestItemNames() {
   btn.disabled = true;
   btn.innerHTML = '<div class="loading" style="scale:0.6"><span></span><span></span><span></span></div>';
   sugDiv.style.display = 'flex';
-  sugDiv.innerHTML = '<span style="font-size:11px;color:var(--muted)">Thinking...</span>';
+  sugDiv.innerHTML = '<span class="note">Thinking…</span>';
 
   const current = document.getElementById('itemNameInput').value.trim();
   const collection = document.getElementById('collectionNameInput').value.trim();
@@ -13859,13 +13801,12 @@ Respond with ONLY a JSON array of 5 strings. Example: ["Gulabi Shaam", "Rose Dus
     sugDiv.innerHTML = '<span style="font-size:11px;color:var(--burgundy)">Could not generate suggestions</span>';
   }
   btn.disabled = false;
-  btn.innerHTML = '<i class="ti ti-wand"></i>';
+  btn.innerHTML = 'Suggest names';
 }
 
 function applyItemNameSuggestion(el, name) {
   document.getElementById('itemNameInput').value = name;
-  document.querySelectorAll('#itemNameSuggestions .coll-suggestion').forEach(c => c.style.background = '');
-  el.style.background = '#F5D78A';
+  document.querySelectorAll('#itemNameSuggestions .coll-suggestion').forEach(c => c.classList.toggle('on', c === el));
 }
 
 function renderInventory() {
@@ -15013,30 +14954,31 @@ function buildPackageHTML(p) {
   if (p.price_card) sections.push({ label: 'Price Card', key: 'price_card', text: p.price_card, cls: '' });
   if (!sections.length) return '';
   const pid = p.id;
-  return `<div class="pkg-saved-badge"><i class="ti ti-check"></i> Saved — copy or edit any field</div>` +
-    sections.map((s, i) => {
+  return sections.map((s, i) => {
       const edId = `pkg-ed-${i}`;
       return `<div class="pkg-section">
         <div class="pkg-label">${s.label}
-          <span style="display:flex;gap:2px">
-            <button class="pkg-copy" onclick="copyPkgField(${JSON.stringify(s.text)},this)" title="Copy"><i class="ti ti-copy"></i></button>
-            <button class="pkg-edit-btn" onclick="togglePkgEdit('${edId}')" title="Edit"><i class="ti ti-pencil"></i></button>
+          <span style="display:flex">
+            <button class="pkg-copy" onclick="copyPkgField(this)" title="Copy" aria-label="Copy"><i class="ti ti-copy"></i></button>
+            <button class="pkg-edit-btn" onclick="togglePkgEdit('${edId}')" title="Edit" aria-label="Edit"><i class="ti ti-pencil"></i></button>
           </span>
         </div>
-        <div class="pkg-text ${s.cls}" id="pkg-text-${edId}">${s.text}</div>
+        <div class="pkg-text ${s.cls}" id="pkg-text-${edId}">${_esc(s.text)}</div>
         <div class="pkg-field-editor" id="${edId}">
-          <textarea rows="3">${s.text}</textarea>
+          <textarea rows="3" aria-label="${s.label}">${_esc(s.text)}</textarea>
           <button class="pkg-save-edit" onclick="savePkgEdit('${edId}','${s.key}','${pid}')">Save</button>
         </div>
       </div>`;
     }).join('');
 }
 
-function copyPkgField(text, btn) {
+// The text is read from the page: marketing copy is full of quotes, and quotes
+// inside an onclick end it early.
+function copyPkgField(btn) {
   const def = '<i class="ti ti-copy"></i>';
+  const text = btn.closest('.pkg-section').querySelector('.pkg-text').textContent;
   navigator.clipboard.writeText(text).then(() => {
-    if (btn) _btnState(btn, 'copied', def);
-    else showToast('Copied!');
+    _btnState(btn, 'copied', def);
   }).catch(() => showToast('Could not copy'));
 }
 
@@ -16860,38 +16802,17 @@ async function openMktShareWorkspace() {
   const pkgBtnLabel = hasPkg ? 'Regenerate Marketing Copy' : 'Generate Marketing Copy';
 
   output.innerHTML =
-    `<div style="margin-bottom:14px">
-      <div class="group-title">Marketing photo</div>
-      <div class="mkt-img-src-row" id="mktImgSrcRow">
-        <button id="mktSrcAiBtn" class="mkt-img-src-btn${hasModel ? ' active' : ''}" onclick="_setMktImgSource('model')" ${hasModel ? '' : 'disabled'}>
-          <div><i class="ti ti-user"></i> AI model</div>
-          <div style="font-size:10px;margin-top:2px;opacity:.8">${hasModel ? 'Available' : 'Not generated'}</div>
-        </button>
-        <button id="mktSrcOrigBtn" class="mkt-img-src-btn${!hasModel && hasOrig ? ' active' : ''}" onclick="_setMktImgSource('original')" ${hasOrig ? '' : 'disabled'}>
-          <div><i class="ti ti-photo"></i> Original</div>
-          <div id="mktOrigStatus" style="font-size:10px;margin-top:2px;opacity:.8">${hasOrig ? 'Available' : 'Missing'}</div>
-        </button>
-      </div>
-      ${!hasModel && !hasOrig ? '<div style="font-size:12px;color:#c0392b;padding:6px 0">No image available — generate an AI model photo first.</div>' : ''}
-    </div>
-    <div id="mktCardSection" style="margin-bottom:18px">
-      <div class="group-title">Share Image</div>
-      <div id="mktCardArea" style="text-align:center;padding:16px 0;font-size:12px;color:var(--muted)">Select an image source above, then tap Generate to build a share card.</div>
-    </div>
-    <div id="mktCopySection" style="margin-bottom:14px">
-      ${hasPkg ? buildPackageHTML(p) : '<div style="font-size:13px;color:var(--muted);padding:4px 0">No marketing copy yet — tap Generate below.</div>'}
-    </div>
-    <div style="padding-top:12px;border-top:1px solid var(--border)">
-      <button class="btn btn-gold" id="mktGenBtn" onclick="_mktGenerateCard()" style="width:100%">
-        <i class="ti ti-photo"></i> Generate Share Card
-      </button>
-      <button class="btn btn-gold" id="mktCopyGenBtn" onclick="generateMarketingPackage()" style="width:100%;margin-top:8px">
-        <i class="ti ti-package"></i> ${pkgBtnLabel}
-      </button>
-      <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:8px;line-height:1.5">
-        Some apps, especially Instagram, may require pasting the caption manually.
-      </div>
-    </div>`;
+    `<div class="group-title">Share Image</div>
+    ${hasModel && hasOrig ? `<div class="seg" id="mktImgSrcRow">
+      <button id="mktSrcAiBtn" class="active" onclick="_setMktImgSource('model')">AI model photo</button>
+      <button id="mktSrcOrigBtn" onclick="_setMktImgSource('original')">Original photo</button>
+    </div>` : ''}
+    ${!hasModel && !hasOrig ? '<div class="note-warn" style="margin-bottom:10px">Add a photo to this piece first.</div>' : ''}
+    <div id="mktCardArea" style="text-align:center"></div>
+    <button class="btn btn-secondary" id="mktGenBtn" onclick="_mktGenerateCard()">Generate Share Card</button>
+    ${hasPkg ? '<div class="group-title" style="margin-top:20px">Captions and Messages</div>' : ''}
+    <div id="mktCopySection">${hasPkg ? buildPackageHTML(p) : ''}</div>
+    <button class="btn btn-secondary" id="mktCopyGenBtn" onclick="generateMarketingPackage()">${pkgBtnLabel}</button>`;
 
   // Auto-build straight away when the starting source needs no privacy decision.
   if (currentMarketingImageChoice.source === 'model') {
@@ -16907,42 +16828,23 @@ function _setMktImgSource(source) {
   currentMarketingImageChoice.prepared = false;
   const aiBtn = document.getElementById('mktSrcAiBtn');
   const origBtn = document.getElementById('mktSrcOrigBtn');
-  if (aiBtn) { aiBtn.className = 'mkt-img-src-btn' + (source === 'model' ? ' active' : ''); }
-  if (origBtn) { origBtn.className = 'mkt-img-src-btn' + (source === 'original' ? ' active' : ''); }
+  aiBtn?.classList.toggle('active', source === 'model');
+  origBtn?.classList.toggle('active', source === 'original');
   _refreshMktBlurStatus();
   const cardArea = document.getElementById('mktCardArea');
   if (source === 'model') {
-    if (cardArea) cardArea.innerHTML = '<div style="font-size:12px;color:var(--muted)">Building share card…</div>';
+    if (cardArea) cardArea.innerHTML = '<div class="note" style="padding:16px 0">Building share card…</div>';
     const p = inventory.find(x => x.id === currentProduct?.id) || currentProduct;
     _mktBuildAndShowCard(p, { imageSrc: getModelProductImage(p)?.src, sourceType: 'model' });
   } else {
-    if (cardArea) cardArea.innerHTML = '<div style="font-size:12px;color:var(--muted)">Tap Generate Share Card to continue.</div>';
+    if (cardArea) cardArea.innerHTML = '';
   }
 }
 
 function _refreshMktBlurStatus() {
-  const el = document.getElementById('mktOrigStatus');
   const btn = document.getElementById('mktGenBtn');
-  if (el) {
-    if (currentMarketingImageChoice.prepared && currentMarketingImageChoice.blurFace) {
-      el.textContent = 'Blurred ✓';
-      el.style.color = '#2e7d32';
-      el.style.opacity = '1';
-      el.style.fontWeight = '700';
-    } else {
-      el.textContent = 'Available';
-      el.style.color = '';
-      el.style.opacity = '.8';
-      el.style.fontWeight = '';
-    }
-  }
-  if (btn) {
-    if (currentMarketingImageChoice.prepared && currentMarketingImageChoice.blurFace && currentMarketingImageChoice.source === 'original') {
-      btn.innerHTML = '<i class="ti ti-photo"></i> Generate with blurred original';
-    } else {
-      btn.innerHTML = '<i class="ti ti-photo"></i> Generate Share Card';
-    }
-  }
+  const c = currentMarketingImageChoice;
+  if (btn) btn.textContent = c.prepared && c.blurFace && c.source === 'original' ? 'Generate with Blurred Photo' : 'Generate Share Card';
 }
 
 async function _mktGenerateCard() {
@@ -16983,7 +16885,7 @@ async function _mktRePrepareBlur(p) {
   const _origImg = p && getOriginalProductImage(p);
   if (!_origImg) { showToast('No original photo'); return; }
   const cardArea = document.getElementById('mktCardArea');
-  if (cardArea) cardArea.innerHTML = '<div style="font-size:12px;color:var(--muted)">Preparing blur editor…</div>';
+  if (cardArea) cardArea.innerHTML = '<div class="note" style="padding:16px 0">Preparing blur editor…</div>';
   try {
     const blurred = await _openBlurEditor(_origImg.src);
     const rev = ++_blurRevisionCounter;
@@ -16994,16 +16896,16 @@ async function _mktRePrepareBlur(p) {
     currentMarketingImageChoice.prepared = true;
     const aiBtn = document.getElementById('mktSrcAiBtn');
     const origBtn = document.getElementById('mktSrcOrigBtn');
-    if (aiBtn) aiBtn.className = 'mkt-img-src-btn';
-    if (origBtn) origBtn.className = 'mkt-img-src-btn active';
+    aiBtn?.classList.remove('active');
+    origBtn?.classList.add('active');
     _refreshMktBlurStatus();
     _mktBuildAndShowCard(p, { imageSrc: blurred, sourceType: 'blurred-original', blurRevision: rev });
   } catch(e) {
     if (e !== 'cancelled') {
-      if (cardArea) cardArea.innerHTML = `<div style="font-size:12px;color:#c0392b;background:#fdecea;padding:8px 12px;border-radius:6px">${e.message || 'Could not prepare the blurred photo. Try again or use the AI model photo.'}</div>`;
+      if (cardArea) cardArea.innerHTML = `<div style="font-size:13px;color:#8a1f1f;line-height:1.5;padding:8px 0">${e.message || 'Could not prepare the blurred photo. Try again or use the AI model photo.'}</div>`;
     } else {
       if (cardArea && !currentMarketingImageChoice.prepared) {
-        cardArea.innerHTML = '<div style="font-size:12px;color:var(--muted)">Blur cancelled. Tap Generate Share Card to retry.</div>';
+        cardArea.innerHTML = '';
       }
     }
   }
@@ -17018,7 +16920,7 @@ async function _mktBuildAndShowCard(p, opts) {
   const _p = inventory.find(x => x.id === p?.id) || p;
   console.log('[mkt] building card token=' + myToken + ' source=' + sourceType + (blurRevision ? ' rev=' + blurRevision : '') + ' imageLength=' + (imageSrc ? imageSrc.length : 0) + ' isBlurred=' + (imageSrc === currentMarketingImageChoice?.blurredDataUrl));
   const cardArea = document.getElementById('mktCardArea');
-  if (cardArea) cardArea.innerHTML = '<div style="font-size:12px;color:var(--muted)">Generating marketing image…</div>';
+  if (cardArea) cardArea.innerHTML = '<div class="note" style="padding:16px 0">Generating marketing image…</div>';
   try {
     if (!imageSrc) { console.warn('[mkt] no imageSrc for token=' + myToken + ' sourceType=' + sourceType); }
     const cardUrl = await _buildItemShareCard(p, { imageSrc, sourceType, blurRevision });
@@ -17036,28 +16938,21 @@ async function _mktBuildAndShowCard(p, opts) {
     const safeName = (p.name || 'piece').replace(/[^a-z0-9]/gi, '-');
     const safeNameOnclick = (p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     const blurBanner = sourceType === 'blurred-original'
-      ? `<div style="display:flex;align-items:center;justify-content:space-between;background:#e8f5e9;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:11px">
-          <span style="color:#2e7d32;font-weight:700"><i class="ti ti-shield-check"></i> Blurred original ready</span>
-          <div style="display:flex;gap:6px">
-            <button onclick="_mktRePrepareBlur()" style="background:none;border:1px solid #2e7d32;border-radius:14px;font-size:11px;color:#2e7d32;cursor:pointer;padding:3px 10px">Edit blur</button>
-            <button onclick="_mktPrivacyChoice('as-is')" style="background:none;border:1px solid var(--muted);border-radius:14px;font-size:11px;color:var(--muted);cursor:pointer;padding:3px 10px">Use original as is</button>
-          </div>
+      ? `<div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px">
+          <button class="line-btn" onclick="_mktRePrepareBlur()">Edit blur</button>
+          <button class="line-btn" onclick="_mktPrivacyChoice('as-is')">Use photo without blur</button>
         </div>`
       : '';
     if (cardArea) cardArea.innerHTML =
       `${blurBanner}<img src="${cardUrl}" style="width:100%;max-width:320px;border-radius:10px;display:block;margin:0 auto 10px" alt="Share card">
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:6px">
-        ${canWebShare ? `<button onclick="_shareItemCard(window._currentShareCardUrl,window._shareTexts[0]||'','${safeNameOnclick}')" style="background:var(--burgundy);color:#fff;border:none;border-radius:20px;font-size:12px;cursor:pointer;padding:6px 16px"><i class="ti ti-share"></i> Share Image + Caption</button>` : ''}
-        <button id="shareCardDownloadBtn" onclick="_downloadShareCard('Meraki-${safeName}.jpg',this)" style="background:none;border:1px solid var(--burgundy);border-radius:20px;font-size:12px;color:var(--burgundy);cursor:pointer;padding:6px 16px"><i class="ti ti-download"></i> Download Image</button>
+        ${canWebShare ? `<button class="btn btn-primary btn-sm" onclick="_shareItemCard(window._currentShareCardUrl,window._shareTexts[0]||'','${safeNameOnclick}')">Share Image + Caption</button>` : ''}
+        <button class="btn btn-plain btn-sm" id="shareCardDownloadBtn" onclick="_downloadShareCard('Meraki-${safeName}.jpg',this)">Download Image</button>
       </div>
-      ${!canWebShare ? '<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Download the image and copy a caption below to share.</div>' : ''}
-      <div style="text-align:center;margin-top:14px;margin-bottom:2px">
-        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Not happy with the wording?</div>
-        <button class="bio-edit-cta" onclick="openBioEditor('marketing')"><i class="ti ti-edit"></i> Don't like the bio?</button>
-      </div>`;
+      <button class="line-btn" style="margin:4px 0 14px" onclick="openBioEditor('marketing')">Edit description</button>`;
   } catch(e) {
     console.error('[ProductShare] share card render failed', e);
-    if (cardArea) cardArea.innerHTML = `<div style="font-size:12px;color:#c0392b;background:#fdecea;padding:8px 12px;border-radius:6px">Could not generate share image: ${e.message}. You can still copy the captions below.</div>`;
+    if (cardArea) cardArea.innerHTML = `<div style="font-size:13px;color:#8a1f1f;line-height:1.5;padding:8px 0">Could not generate share image: ${e.message}. You can still copy the captions below.</div>`;
   }
 }
 
@@ -17165,7 +17060,7 @@ function openAmendAnalysisSheet(ctx) {
   const input = document.getElementById('amendFeedbackInput');
   if (input) input.value = '';
   const btn = document.getElementById('amendSubmitBtn');
-  if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-wand"></i> Amend analysis'; }
+  if (btn) { btn.disabled = false; btn.innerHTML = 'Amend analysis'; }
   window._amendInProgress = false;
   openSheet('analyzeAmendSheet');
 }
@@ -17304,7 +17199,7 @@ Revise the garment analysis to incorporate this correction precisely. Keep every
 
   } catch(e) {
     btn.disabled = false;
-    btn.innerHTML = '<i class="ti ti-wand"></i> Amend analysis';
+    btn.innerHTML = 'Amend analysis';
     showToast('Amendment failed: ' + e.message);
   } finally {
     window._amendInProgress = false;
@@ -17362,11 +17257,11 @@ function _showAmendReview(revised, ctx, before, currentName) {
       const isPrompt = c.field === 'ideogram_prompt';
       const prevDisp = _amendFormatFieldDisplay(c.field, c.before);
       const nextDisp = isPrompt ? _amendFormatFieldDisplay(c.field, c.after).slice(0, 160) + '…' : _amendFormatFieldDisplay(c.field, c.after);
-      html += `<div style="margin-bottom:10px;padding:10px 12px;background:var(--sand-light);border-radius:8px">
-        <div style="font-size:11px;font-weight:600;color:var(--burgundy);margin-bottom:4px">${c.label}</div>
-        <div style="font-size:11px;color:var(--muted);margin-bottom:3px;text-decoration:line-through;line-height:1.4">${prevDisp}</div>
-        <div style="font-size:12px;color:var(--ink);line-height:1.4">${nextDisp}</div>
-        ${isPrompt ? '<div style="font-size:10px;color:var(--burgundy);margin-top:5px"><i class="ti ti-info-circle"></i> Future AI model generations will use the revised garment description.</div>' : ''}
+      html += `<div style="margin-bottom:14px">
+        <div class="field-label">${c.label}</div>
+        <div class="note" style="text-decoration:line-through">${prevDisp}</div>
+        <div style="font-size:13px;line-height:1.5">${nextDisp}</div>
+        
       </div>`;
     }
   }
@@ -17375,42 +17270,32 @@ function _showAmendReview(revised, ctx, before, currentName) {
   if (descProtected && descChanged) {
     const suggested = _amendFormatFieldDisplay('description_en', revised.description_en);
     html += `<div style="margin-bottom:10px">
-      <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:#fdf3f3;border-radius:8px;margin-bottom:6px">
-        <input type="checkbox" id="amendReplaceDescToggle" onchange="_toggleAmendDescReplace(this.checked)" style="width:16px;height:16px;accent-color:var(--burgundy);flex-shrink:0;cursor:pointer;margin-top:1px">
-        <label for="amendReplaceDescToggle" style="font-size:12px;color:var(--ink);cursor:pointer;line-height:1.4">Also replace my description<div style="font-size:11px;color:var(--muted);margin-top:2px">You wrote this description yourself. It is kept unless you tick this.</div></label>
-      </div>
-      <div id="amendDescPreview" style="display:none;padding:10px 12px;background:var(--sand-light);border-radius:8px">
-        <div style="font-size:11px;font-weight:600;color:var(--burgundy);margin-bottom:4px">Suggested description</div>
-        <div style="font-size:12px;color:var(--ink);line-height:1.4">${suggested}</div>
-      </div>
+      <label class="check-row"><input type="checkbox" id="amendReplaceDescToggle" onchange="_toggleAmendDescReplace(this.checked)">Also replace the description I wrote myself</label>
+      <div id="amendDescPreview" style="display:none;font-size:13px;line-height:1.5">${suggested}</div>
     </div>`;
   } else if (descProtected) {
-    html += `<div style="font-size:11px;color:var(--muted);padding:8px 10px;background:var(--sand-light);border-radius:8px;margin-bottom:10px;line-height:1.4"><i class="ti ti-lock"></i> Your hand-written description will be kept.</div>`;
+    html += `<div class="note" style="margin-bottom:10px">The description you wrote yourself will be kept.</div>`;
   }
 
   // Name suggestions
   if (revised.nameSuggestions.length) {
     if (ctx === 'intake') {
       html += '<div style="margin-bottom:12px"><div class="group-title">Name suggestions</div>';
-      html += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px" id="amendNameChips">';
+      html += '<div style="display:flex;flex-wrap:wrap;gap:8px" id="amendNameChips">';
       revised.nameSuggestions.forEach((name, i) => {
         const esc = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        html += `<button class="amend-name-chip" id="amendChip-${i}" onclick="_selectAmendName(${i},'${esc}')" style="background:var(--border);border:1.5px solid var(--border);border-radius:16px;padding:5px 13px;font-size:12px;cursor:pointer;color:var(--ink)">${name}</button>`;
+        html += `<button class="coll-suggestion amend-name-chip" id="amendChip-${i}" onclick="_selectAmendName(${i},'${esc}')">${name}</button>`;
       });
-      html += '</div>';
-      html += '<div id="amendSelectedNameNote" style="font-size:11px;color:var(--muted)">Tap a suggestion to select it. Current name stays if none selected.</div></div>';
+      html += '</div></div>';
     } else {
       html += `<div style="margin-bottom:10px">
-        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--sand-light);border-radius:8px;margin-bottom:6px">
-          <input type="checkbox" id="amendReplaceNameToggle" onchange="_toggleAmendNameReplace(this.checked)" style="width:16px;height:16px;accent-color:var(--burgundy);flex-shrink:0;cursor:pointer">
-          <label for="amendReplaceNameToggle" style="font-size:12px;color:var(--ink);cursor:pointer;line-height:1.4">Also replace product name</label>
-        </div>
-        <div id="amendDetailNamePicker" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:4px">`;
+        <label class="check-row"><input type="checkbox" id="amendReplaceNameToggle" onchange="_toggleAmendNameReplace(this.checked)">Also replace the name</label>
+        <div id="amendDetailNamePicker" style="display:none;flex-wrap:wrap;gap:8px">`;
       revised.nameSuggestions.forEach((name, i) => {
         const esc = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        html += `<button class="amend-name-chip-d" id="amendChipD-${i}" onclick="_selectAmendName(${i},'${esc}')" style="background:var(--border);border:1.5px solid var(--border);border-radius:16px;padding:5px 13px;font-size:12px;cursor:pointer;color:var(--ink)">${name}</button>`;
+        html += `<button class="coll-suggestion amend-name-chip-d" id="amendChipD-${i}" onclick="_selectAmendName(${i},'${esc}')">${name}</button>`;
       });
-      html += `</div><div id="amendDetailNameNote" style="font-size:11px;color:var(--muted);display:none">Tap a name to select it.</div></div>`;
+      html += `</div></div>`;
     }
   }
 
@@ -17423,13 +17308,9 @@ function _showAmendReview(revised, ctx, before, currentName) {
 
 function _selectAmendName(idx, name) {
   window._amendSelectedName = name;
-  document.querySelectorAll('.amend-name-chip,.amend-name-chip-d').forEach(c => {
-    c.style.background = 'var(--border)'; c.style.borderColor = 'var(--border)'; c.style.color = 'var(--ink)';
-  });
+  document.querySelectorAll('.amend-name-chip,.amend-name-chip-d').forEach(c => c.classList.remove('on'));
   const chip = document.getElementById('amendChip-' + idx) || document.getElementById('amendChipD-' + idx);
-  if (chip) { chip.style.background = 'var(--burgundy)'; chip.style.borderColor = 'var(--burgundy)'; chip.style.color = '#fff'; }
-  const note = document.getElementById('amendSelectedNameNote') || document.getElementById('amendDetailNameNote');
-  if (note) note.textContent = `Selected: "${name}"`;
+  chip?.classList.add('on');
 }
 
 function _toggleAmendDescReplace(checked) {
@@ -17442,13 +17323,9 @@ function _toggleAmendNameReplace(checked) {
   window._amendNameReplaceOn = checked;
   window._amendSelectedName = null;
   const picker = document.getElementById('amendDetailNamePicker');
-  const note = document.getElementById('amendDetailNameNote');
   if (picker) picker.style.display = checked ? 'flex' : 'none';
-  if (note) { note.style.display = checked ? 'block' : 'none'; note.textContent = 'Tap a name to select it.'; }
   if (!checked) {
-    document.querySelectorAll('.amend-name-chip-d').forEach(c => {
-      c.style.background = 'var(--border)'; c.style.borderColor = 'var(--border)'; c.style.color = 'var(--ink)';
-    });
+    document.querySelectorAll('.amend-name-chip-d').forEach(c => c.classList.remove('on'));
   }
 }
 
@@ -17574,17 +17451,15 @@ function _renderBioEditMenu() {
   if (!content) return;
   content.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:10px">
-      <button class="btn btn-primary" onclick="_openBioRegenerate()" style="width:100%"><i class="ti ti-wand"></i> Regenerate Bio</button>
+      <button class="btn btn-primary" onclick="_openBioRegenerate()" style="width:100%">Regenerate Bio</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap" id="bioStylePills">
-        <div style="font-size:11px;color:var(--muted);width:100%;margin-bottom:-2px">Quick style:</div>
-        <button onclick="_openBioRegenerate('elegant')" style="font-size:11px;background:var(--sand-light);border:none;border-radius:16px;padding:5px 12px;cursor:pointer;color:var(--ink)">More elegant</button>
-        <button onclick="_openBioRegenerate('simple')" style="font-size:11px;background:var(--sand-light);border:none;border-radius:16px;padding:5px 12px;cursor:pointer;color:var(--ink)">More simple</button>
-        <button onclick="_openBioRegenerate('detailed')" style="font-size:11px;background:var(--sand-light);border:none;border-radius:16px;padding:5px 12px;cursor:pointer;color:var(--ink)">More detailed</button>
-        <button onclick="_openBioRegenerate('luxury')" style="font-size:11px;background:var(--sand-light);border:none;border-radius:16px;padding:5px 12px;cursor:pointer;color:var(--ink)">More luxury</button>
+        
+        <button class="line-btn" onclick="_openBioRegenerate('elegant')">More elegant</button>
+        <button class="line-btn" onclick="_openBioRegenerate('simple')">More simple</button>
+        <button class="line-btn" onclick="_openBioRegenerate('detailed')">More detailed</button>
+        <button class="line-btn" onclick="_openBioRegenerate('luxury')">More luxury</button>
       </div>
-      <div style="border-top:1px solid var(--border);padding-top:10px">
-        <button class="btn" onclick="_openBioManualEdit()" style="width:100%;background:var(--border);color:var(--ink)"><i class="ti ti-edit"></i> Edit Manually</button>
-      </div>
+      <button class="btn btn-plain" onclick="_openBioManualEdit()">Edit Manually</button>
       <button class="btn btn-secondary" onclick="closeSheet('bioEditSheet')" style="width:100%">Cancel</button>
     </div>`;
 }
@@ -17611,7 +17486,7 @@ function _bioSheetError(msg, retryStyle) {
     <div style="color:var(--burgundy);font-size:13px;padding:12px 0;line-height:1.5">${msg}</div>
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
       <button class="btn btn-primary" onclick="_openBioRegenerate(${retryStyle ? `'${retryStyle}'` : 'undefined'},true)" style="width:100%"><i class="ti ti-refresh"></i> Try Again</button>
-      <button class="btn" onclick="_openBioManualEdit()" style="width:100%;background:var(--border);color:var(--ink)"><i class="ti ti-edit"></i> Edit Manually</button>
+      <button class="btn btn-plain" onclick="_openBioManualEdit()">Edit Manually</button>
       <button class="btn btn-secondary" onclick="closeSheet('bioEditSheet')" style="width:100%">Cancel</button>
     </div>`;
 }
@@ -17622,13 +17497,10 @@ function _confirmBioRegenOverwrite(style) {
   if (!content) return;
   const styleArg = style ? `'${style}'` : 'undefined';
   content.innerHTML = `
-    <div style="background:#fdf3f3;border-radius:8px;padding:12px 14px;margin-bottom:12px">
-      <div style="font-size:13px;font-weight:700;color:var(--burgundy);margin-bottom:6px"><i class="ti ti-alert-triangle"></i> This will replace your own description</div>
-      <div style="font-size:12px;color:var(--ink);line-height:1.5">You wrote this description yourself. Regenerating will replace it with AI-written text. This cannot be undone.</div>
-    </div>
+    <div class="note-warn" style="margin-bottom:12px">You wrote this description yourself. Regenerating replaces it with AI-written text. This cannot be undone.</div>
     <div style="display:flex;flex-direction:column;gap:8px">
-      <button class="btn btn-primary" onclick="_openBioRegenerate(${styleArg},true)" style="width:100%"><i class="ti ti-wand"></i> Replace with AI bio</button>
-      <button class="btn" onclick="_openBioManualEdit()" style="width:100%;background:var(--border);color:var(--ink)"><i class="ti ti-edit"></i> Keep mine — edit it instead</button>
+      <button class="btn btn-primary" onclick="_openBioRegenerate(${styleArg},true)" style="width:100%">Replace with AI bio</button>
+      <button class="btn btn-plain" onclick="_openBioManualEdit()">Keep mine and edit it</button>
       <button class="btn btn-secondary" onclick="closeSheet('bioEditSheet')" style="width:100%">Cancel</button>
     </div>`;
 }
@@ -17737,12 +17609,7 @@ function _openBioManualEdit() {
   const content = document.getElementById('bioEditContent');
   if (!content) return;
   content.innerHTML = `
-    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Write the garment description in your own words. It appears in the catalog and on the share card.</div>
-    <textarea id="bioManualText" dir="auto" oninput="_updateBioCharCount()" style="width:100%;height:150px;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:13px;line-height:1.6;resize:vertical;font-family:Inter,sans-serif"></textarea>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
-      <div style="font-size:11px;color:var(--muted)">Leave empty to clear the description.</div>
-      <div id="bioCharCount" style="font-size:11px;color:var(--muted)"></div>
-    </div>
+    <textarea id="bioManualText" class="field-input" aria-label="Description" dir="auto" style="height:150px;line-height:1.6"></textarea>
     <div style="display:flex;gap:8px;margin-top:10px">
       <button class="btn btn-primary" id="bioManualSaveBtn" onclick="_saveBioManual(this)" style="flex:1"><i class="ti ti-device-floppy"></i> Save Description</button>
       <button class="btn btn-secondary" onclick="closeSheet('bioEditSheet')" style="flex:1">Cancel</button>
@@ -17751,15 +17618,6 @@ function _openBioManualEdit() {
   // apostrophes intact and avoids any markup being parsed.
   const ta = document.getElementById('bioManualText');
   if (ta) { ta.value = currentBio; ta.focus(); }
-  _updateBioCharCount();
-}
-
-function _updateBioCharCount() {
-  const ta = document.getElementById('bioManualText');
-  const el = document.getElementById('bioCharCount');
-  if (!ta || !el) return;
-  const n = ta.value.trim().length;
-  el.textContent = n === 1 ? '1 character' : n + ' characters';
 }
 
 async function _saveBioManual(btn) {
@@ -17802,20 +17660,12 @@ async function _saveBioManual(btn) {
 
 // ─── CHANGE NAME FLOW ──────────────────────────────────────────────────────────
 
-// Track whether the name sheet is editing a saved product or the add-flow
-let _changeNameContext = 'detail'; // 'detail' | 'intake'
-
-function openChangeNameSheet(context) {
-  _changeNameContext = context || 'detail';
+function openChangeNameSheet() {
   const errEl = document.getElementById('changeNameError');
   if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
   const input = document.getElementById('changeNameInput');
   if (!input) return;
-  if (context === 'intake') {
-    input.value = document.getElementById('itemNameInput')?.value || '';
-  } else {
-    input.value = currentProduct?.name || '';
-  }
+  input.value = currentProduct?.name || '';
   openSheet('changeNameSheet');
   requestAnimationFrame(() => input.focus());
 }
@@ -17830,15 +17680,6 @@ async function _saveChangedName() {
   }
   if (errEl) { errEl.style.display = 'none'; }
 
-  if (_changeNameContext === 'intake') {
-    // Just update the add-flow input — name will be used on save
-    const nameEl = document.getElementById('itemNameInput');
-    if (nameEl) nameEl.value = name;
-    closeSheet('changeNameSheet');
-    return;
-  }
-
-  // Saved product — persist to DB
   const p = currentProduct;
   if (!p) { closeSheet('changeNameSheet'); return; }
 
@@ -17878,7 +17719,7 @@ document.addEventListener('click', function(e) {
   const btn = e.target.closest('[data-action="change-product-name"]');
   if (!btn) return;
   e.preventDefault(); e.stopPropagation();
-  openChangeNameSheet(btn.dataset.context || 'detail');
+  openChangeNameSheet();
 });
 
 async function generateDetailModelPhoto() {
