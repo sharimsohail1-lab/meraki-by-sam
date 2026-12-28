@@ -406,34 +406,33 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 /* SHOW / Exhibition */
 .exhibition-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; cursor: pointer; }
 .exhibition-name { font-family: 'Playfair Display', serif; font-size: 16px; color: var(--burgundy); margin-bottom: 4px; }
-.exhibition-meta { font-size: 12px; color: var(--muted); }
-.exhibition-status { display: inline-block; font-size: 10px; padding: 3px 10px; border-radius: 20px; margin-top: 6px; font-weight: 500; }
-.exh-upcoming { background: var(--gold-pale); color: var(--gold); border: 1px solid var(--gold-light); }
-.exh-active { background: #E8F5E9; color: #2E7D32; }
-.exh-completed { background: #FFEBEE; color: #B71C1C; }
 /* Exhibition Tracker */
 .exh-tab-btn { flex:1; padding:11px 4px; background:none; border:none; border-bottom:2px solid transparent; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; min-height:44px; touch-action:manipulation; }
 .exh-tab-btn.active { color:var(--burgundy); border-bottom-color:var(--burgundy); }
 .exh-item-card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:12px; }
 .exh-size-row { display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--sand-light,#f5f0ea); }
 .exh-size-row:last-child { border-bottom:none; }
-.exh-size-stepper { display:flex; align-items:center; gap:0; }
+.exh-size-stepper { display:flex; align-items:center; }
 .exh-step-btn { width:44px; height:44px; border-radius:8px; border:1px solid var(--border); background:#fff; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; touch-action:manipulation; }
 .exh-step-count { width:44px; text-align:center; font-size:16px; font-weight:600; }
-.exh-status-avail { color:#27ae60; }
-.exh-status-low { color:#e67e22; }
-.exh-status-sold { color:var(--error,#c0392b); }
-.exh-item-row { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+.exh-few { color:#7a4500; font-weight:600; }
+.exh-card-btns { display:flex; gap:8px; margin-top:12px; }
+.exh-card-btns .btn { flex:1; margin:0; }
+.exh-card-btns .btn-primary { flex:2; }
+.exh-top-btn { width:44px; height:44px; background:none; border:none; color:#fff; font-size:21px; cursor:pointer; touch-action:manipulation; }
+/* A choice between a few values, such as a size or a way to pay */
+.choices { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+.choices button { flex:1 1 auto; max-width:120px; min-height:44px; padding:0 8px; border:1px solid var(--border); border-radius:8px; background:#fff; color:var(--ink); font-size:14px; cursor:pointer; touch-action:manipulation; }
+.choices button.on { background:var(--burgundy); border-color:var(--burgundy); color:#fff; }
+.product-card.picked { outline:2px solid var(--burgundy); outline-offset:-1px; }
+.exh-item-row { padding:12px 0; display:flex; align-items:flex-start; gap:12px; border-top:1px solid var(--border); }
+.exh-item-row:first-child { border-top:none; }
 .exh-item-thumb { width: 50px; height: 65px; border-radius: 6px; object-fit: cover; background: var(--gold-pale); flex-shrink: 0; }
 .exh-item-info { flex: 1; min-width: 0; }
-.exh-item-name { font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.exh-item-sku { font-size: 10px; color: var(--gold); font-weight: 500; }
-.exh-action-btns { display: flex; gap: 6px; }
-.exh-btn-sold { padding: 8px 10px; background: var(--emerald); color: white; border: none; border-radius: 8px; font-size: 11px; font-weight: 500; cursor: pointer; font-family: 'Inter', sans-serif; }
-.exh-btn-res { padding: 8px 10px; background: #FFF8E1; color: #E65100; border: 1px solid #E65100; border-radius: 8px; font-size: 11px; cursor: pointer; font-family: 'Inter', sans-serif; }
-.exh-summary { background: var(--gold-pale); border: 1px solid var(--gold-light); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 8px; }
-.exh-sum-num { font-size: 22px; font-weight: 700; color: var(--burgundy); }
-.exh-sum-label { font-size: 10px; color: var(--muted); }
+.exh-action-btns { display:flex; flex-direction:column; gap:8px; }
+.exh-summary { display:flex; gap:32px; margin-bottom:16px; }
+.exh-sum-num { font-size:22px; font-weight:600; color:var(--ink); }
+.exh-sum-label { font-size:12px; color:var(--muted); }
 
 .urdu { font-family: 'Noto Nastaliq Urdu', 'Arial', serif; direction: rtl; text-align: right; font-size: 15px; line-height: 2.2; }
 </style>
@@ -1691,13 +1690,13 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title" id="t-newExhibition">New Exhibition</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('addExhibitionSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div class="field-label">Exhibition Name *</div>
+    <div class="field-label">Name</div>
     <input type="text" id="exhNameInput" class="field-input" placeholder="e.g. Edison Eid Mela" style="margin-bottom:12px">
     <div class="field-label">Date</div>
     <input type="date" id="exhDateInput" class="field-input" style="margin-bottom:12px">
     <div class="field-label">Location</div>
     <input type="text" id="exhLocationInput" class="field-input" placeholder="e.g. Edison NJ" style="margin-bottom:12px">
-    <button class="btn btn-primary" onclick="saveExhibition()"><i class="ti ti-device-floppy"></i> Save Exhibition</button>
+    <button class="btn btn-primary" onclick="saveExhibition()">Save Exhibition</button>
   </div>
 </div>
 
@@ -1708,24 +1707,24 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">
         <div class="sheet-title" style="margin-bottom:0;flex:1;min-width:0" id="exhDetailName"></div>
-        <button onclick="openRenameExhSheet()" style="background:none;border:none;padding:4px 6px;cursor:pointer;color:var(--muted);font-size:16px;flex-shrink:0;touch-action:manipulation" title="Rename"><i class="ti ti-pencil"></i></button>
+        <button class="icon-btn" style="font-size:18px;margin-right:0" aria-label="Rename" onclick="openRenameExhSheet()"><i class="ti ti-pencil"></i></button>
       </div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('exhibitionDetailSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:14px" id="exhDetailMeta"></div>
+    <div class="meta-line" style="margin-bottom:14px" id="exhDetailMeta"></div>
     <div class="exh-summary" id="exhSummary" style="display:none">
       <div><div class="exh-sum-num" id="exhSumSold">0</div><div class="exh-sum-label">Sold</div></div>
-      <div><div class="exh-sum-num" id="exhSumRes">0</div><div class="exh-sum-label">Reserved</div></div>
+      <div id="exhSumResBox"><div class="exh-sum-num" id="exhSumRes">0</div><div class="exh-sum-label">Reserved</div></div>
       <div><div class="exh-sum-num" id="exhSumRev">$0</div><div class="exh-sum-label">Revenue</div></div>
     </div>
-    <button onclick="openExhTracker(currentExhibition?.id)" style="width:100%;padding:13px;background:var(--burgundy);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;touch-action:manipulation;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px"><i class="ti ti-package"></i> Track Inventory</button>
-    <div id="exhStatusActions" style="margin-bottom:14px"></div>
-    <div class="field-label" id="t-exhItems">Items</div>
+    <button class="btn btn-primary" onclick="openExhTracker(currentExhibition?.id)">Track Inventory</button>
+    <div id="exhStatusActions" style="display:flex;gap:8px;margin-bottom:14px"></div>
+    <div class="group-title" id="t-exhItems">Items</div>
     <div id="exhItemsList"></div>
     <div id="exhSelectItems" style="display:none">
-      <div class="field-label" style="margin-top:14px" id="t-selectToBring">Select items to bring</div>
+      <div class="group-title" style="margin-top:18px" id="t-selectToBring">Select items to bring</div>
       <div class="inventory-grid" id="exhSelectGrid"></div>
-      <button class="btn btn-primary" style="margin-top:10px" onclick="saveExhibitionItems()">Save Selection</button>
+      <button class="btn btn-primary" style="margin-top:12px" onclick="saveExhibitionItems()">Add to Exhibition</button>
     </div>
   </div>
 </div>
@@ -1734,12 +1733,12 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div id="exhTrackerOverlay" style="display:none;position:fixed;inset:0;z-index:800;background:var(--parchment,#faf7f2);flex-direction:column">
   <!-- header -->
   <div style="background:var(--burgundy);color:#fff;padding:env(safe-area-inset-top,0) 0 0;flex-shrink:0">
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px">
-      <button onclick="closeExhTracker()" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:4px;touch-action:manipulation"><i class="ti ti-arrow-left"></i></button>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 6px 0">
+      <button class="exh-top-btn" aria-label="Back" onclick="closeExhTracker()"><i class="ti ti-arrow-left"></i></button>
       <div id="exhTrackerTitle" style="font-family:'Playfair Display',serif;font-size:17px;font-weight:600;text-align:center"></div>
-      <button id="exhRefreshBtn" onclick="refreshExhTracker()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;padding:4px;touch-action:manipulation;width:36px" title="Refresh"><i class="ti ti-refresh"></i></button>
+      <button class="exh-top-btn" id="exhRefreshBtn" aria-label="Refresh" onclick="refreshExhTracker()"><i class="ti ti-refresh"></i></button>
     </div>
-    <div id="exhLastUpdated" style="text-align:center;font-size:11px;color:rgba(255,255,255,0.65);padding:0 16px 8px"></div>
+    <div id="exhLastUpdated" style="text-align:center;font-size:12px;color:rgba(255,255,255,0.8);padding:0 16px 10px"></div>
   </div>
   <!-- tab bar -->
   <div style="display:flex;background:#fff;border-bottom:1px solid var(--border);flex-shrink:0">
@@ -1750,7 +1749,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
   <!-- content -->
   <div id="exhTrackerContent" style="flex:1;overflow-y:auto;padding:16px 16px 100px"></div>
   <!-- FAB -->
-  <button onclick="openAddExhItemSheet()" style="position:fixed;bottom:28px;right:20px;z-index:810;background:var(--burgundy);color:#fff;border:none;border-radius:50px;padding:14px 20px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.25);display:flex;align-items:center;gap:8px;touch-action:manipulation"><i class="ti ti-plus" style="font-size:17px"></i> Add Item</button>
+  <button onclick="openAddExhItemSheet()" style="position:fixed;bottom:28px;right:20px;z-index:810;background:#fff;color:var(--burgundy);border:1px solid var(--burgundy);border-radius:50px;padding:0 20px;min-height:48px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.12);display:flex;align-items:center;gap:8px;touch-action:manipulation"><i class="ti ti-plus" style="font-size:17px"></i> Add Item</button>
 </div>
 
 <!-- ADD / EDIT EXHIBITION ITEM SHEET -->
@@ -1764,12 +1763,12 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 
     <!-- Photo -->
     <div style="margin-bottom:14px">
-      <div class="field-label" id="exhItemPhotoLabel">Photo (optional)</div>
+      <div class="field-label" >Photo</div>
       <div style="display:flex;gap:12px;align-items:center">
-        <div id="exhItemPhotoPreview" onclick="document.getElementById('exhItemPhotoInput').click()" style="width:72px;height:72px;border-radius:10px;border:2px dashed var(--border);background:var(--sand-light,#f5f0ea);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;overflow:hidden">
+        <div id="exhItemPhotoPreview" onclick="document.getElementById('exhItemPhotoInput').click()" style="width:72px;height:72px;border-radius:10px;border:1px dashed var(--border);background:var(--sand-light);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;overflow:hidden">
           <i class="ti ti-camera" style="font-size:24px;color:var(--muted)"></i>
         </div>
-        <div id="exhProductNote" style="display:none;flex:1;font-size:12px;color:var(--muted);line-height:1.5">From Products. Sizes saved here change this product's stock everywhere, including its product page.</div>
+        <div id="exhProductNote" style="display:none;flex:1;font-size:12px;color:var(--muted);line-height:1.5">Changing sizes here changes this piece’s stock everywhere.</div>
         <div style="flex:1" id="exhItemPhotoActions">
           <button onclick="document.getElementById('exhItemPhotoInput').click()" class="btn btn-secondary btn-sm" style="width:100%;margin-bottom:8px">Upload Photo</button>
           <button id="exhSuggestNameBtn" onclick="suggestExhItemName()" class="btn btn-secondary btn-sm" style="width:100%"><i class="ti ti-wand"></i> Suggest name</button>
@@ -1785,34 +1784,34 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     </div>
 
     <!-- Name -->
-    <div class="field-label" id="exhItemNameLabel">Item Name *</div>
+    <div class="field-label" >Name</div>
     <input type="text" id="exhItemNameInput" class="field-input" placeholder="e.g. Ivory Lawn Suit" style="margin-bottom:12px">
 
     <!-- Price / Cost -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
       <div>
-        <div class="field-label">Price USD</div>
+        <div class="field-label">Price (USD)</div>
         <input type="number" id="exhItemPriceInput" class="field-input" placeholder="e.g. 100" min="0" step="1">
       </div>
       <div id="exhItemCostWrap">
-        <div class="field-label">Cost PKR</div>
+        <div class="field-label">Cost (PKR)</div>
         <input type="number" id="exhItemCostInput" class="field-input" placeholder="e.g. 18000" min="0" step="100">
       </div>
     </div>
 
     <!-- Size Inventory -->
-    <div class="field-label">Size Quantities</div>
-    <div id="exhSizeGrid" style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:0 12px;margin-bottom:14px"></div>
+    <div class="field-label">Sizes</div>
+    <div id="exhSizeGrid" style="margin-bottom:14px"></div>
 
     <!-- Notes -->
     <div id="exhItemNotesWrap">
-      <div class="field-label">Notes (optional)</div>
+      <div class="field-label">Notes</div>
       <textarea id="exhItemNotesInput" class="field-input" rows="2" placeholder="Colours, fabric, etc." style="resize:none;margin-bottom:16px"></textarea>
     </div>
 
     <input type="hidden" id="exhItemEditId" value="">
-    <button onclick="saveExhItem()" class="btn btn-primary" id="saveExhItemBtn" style="width:100%"><i class="ti ti-device-floppy"></i> Save Item</button>
-    <button onclick="openFullProductFromExh(_exhEditProductId)" class="btn btn-secondary" id="exhOpenProductBtn" style="width:100%;margin-top:10px;display:none"><i class="ti ti-external-link"></i> Open Full Product</button>
+    <button onclick="saveExhItem()" class="btn btn-primary" id="saveExhItemBtn" style="width:100%">Save Item</button>
+    <button onclick="openFullProductFromExh(_exhEditProductId)" class="btn btn-secondary" id="exhOpenProductBtn" style="width:100%;display:none">Open Full Product</button>
   </div>
 </div>
 
@@ -1827,14 +1826,14 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 
     <!-- Size buttons -->
     <div class="field-label">Size</div>
-    <div id="exhSaleSizeButtons" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
+    <div id="exhSaleSizeButtons" class="choices"></div>
 
     <!-- Quantity -->
-    <div class="field-label">Quantity</div>
-    <div style="display:flex;align-items:center;gap:0;margin-bottom:14px">
-      <button class="exh-step-btn" onclick="_exhSaleQtyChange(-1)">−</button>
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:14px">
+      <div style="font-size:14px;flex:1">How many</div>
+      <button class="exh-step-btn" aria-label="One less" onclick="_exhSaleQtyChange(-1)">−</button>
       <div id="exhSaleQtyDisplay" class="exh-step-count">1</div>
-      <button class="exh-step-btn" onclick="_exhSaleQtyChange(1)">+</button>
+      <button class="exh-step-btn" aria-label="One more" onclick="_exhSaleQtyChange(1)">+</button>
     </div>
 
     <!-- Sold price -->
@@ -1845,19 +1844,19 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div style="height:14px"></div>
 
     <!-- Payment method -->
-    <div class="field-label">Payment <span style="font-weight:400;color:var(--muted)">(skip = Unaccounted)</span></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px" id="exhPaymentBtns">
-      <button class="exh-pay-btn" onclick="selectExhPayment('Cash')" data-method="Cash" style="padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:13px;cursor:pointer;touch-action:manipulation">Cash</button>
-      <button class="exh-pay-btn" onclick="selectExhPayment('Zelle')" data-method="Zelle" style="padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:13px;cursor:pointer;touch-action:manipulation">Zelle</button>
-      <button class="exh-pay-btn" onclick="selectExhPayment('Venmo')" data-method="Venmo" style="padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:13px;cursor:pointer;touch-action:manipulation">Venmo</button>
-      <button class="exh-pay-btn" onclick="selectExhPayment('Square')" data-method="Square" style="padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:13px;cursor:pointer;touch-action:manipulation">Square</button>
-      <button class="exh-pay-btn" onclick="selectExhPayment('Other')" data-method="Other" style="padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:13px;cursor:pointer;touch-action:manipulation">Other</button>
+    <div class="field-label">Payment, if you know it</div>
+    <div class="choices" id="exhPaymentBtns">
+      <button class="exh-pay-btn" onclick="selectExhPayment('Cash')" data-method="Cash">Cash</button>
+      <button class="exh-pay-btn" onclick="selectExhPayment('Zelle')" data-method="Zelle">Zelle</button>
+      <button class="exh-pay-btn" onclick="selectExhPayment('Venmo')" data-method="Venmo">Venmo</button>
+      <button class="exh-pay-btn" onclick="selectExhPayment('Square')" data-method="Square">Square</button>
+      <button class="exh-pay-btn" onclick="selectExhPayment('Other')" data-method="Other">Other</button>
     </div>
 
     <!-- Notes -->
-    <textarea id="exhSaleNotesInput" class="field-input" rows="2" placeholder="Notes (optional)" style="resize:none;margin-bottom:16px"></textarea>
+    <textarea id="exhSaleNotesInput" class="field-input" rows="2" placeholder="Notes" aria-label="Notes" style="resize:none;margin-bottom:16px"></textarea>
 
-    <button onclick="saveExhSale()" class="btn btn-primary" style="width:100%"><i class="ti ti-receipt"></i> Save Sale</button>
+    <button onclick="saveExhSale()" class="btn btn-primary" style="width:100%">Save Sale</button>
   </div>
 </div>
 
@@ -1873,14 +1872,14 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <input type="text" id="renameExhInput" class="field-input" placeholder="Exhibition name" style="margin-bottom:16px">
     <div style="display:flex;gap:10px">
       <button onclick="closeSheet('renameExhSheet')" class="btn btn-secondary" style="flex:1">Cancel</button>
-      <button onclick="saveExhRename()" class="btn btn-primary" style="flex:1"><i class="ti ti-check"></i> Save</button>
+      <button onclick="saveExhRename()" class="btn btn-primary" style="flex:1">Save</button>
     </div>
   </div>
 </div>
 
 <!-- EXHIBITION PHOTO LIGHTBOX -->
 <div id="exhPhotoLightbox" style="display:none;position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,0.92);flex-direction:column;align-items:center;justify-content:center" onclick="closeExhPhotoLightbox()">
-  <button onclick="closeExhPhotoLightbox()" style="position:absolute;top:env(safe-area-inset-top,0);right:16px;background:none;border:none;color:#fff;font-size:28px;cursor:pointer;padding:12px;z-index:1;touch-action:manipulation"><i class="ti ti-x"></i></button>
+  <button aria-label="Close" onclick="closeExhPhotoLightbox()" style="position:absolute;top:env(safe-area-inset-top,0);right:16px;background:none;border:none;color:#fff;font-size:28px;cursor:pointer;padding:12px;z-index:1;touch-action:manipulation"><i class="ti ti-x"></i></button>
   <img id="exhLightboxImg" src="" alt="" style="max-width:92vw;max-height:72vh;object-fit:contain;border-radius:10px;display:block">
   <div id="exhLightboxCaption" style="color:#fff;text-align:center;padding:14px 20px 0;font-size:14px;font-weight:500;max-width:92vw"></div>
 </div>
@@ -2330,7 +2329,7 @@ const T = {
     saveSettings: 'Save',
     updateStatus: 'Status', generateContent: 'Generate Content',
     addCustomer: 'Add Customer', newExhibition: 'New Exhibition',
-    exhItems: 'Items at This Exhibition',
+    exhItems: 'Items at this exhibition',
     exhPriceEach: 'Sold price for each piece (USD)',
     exhOnSale: 'On sale in {sale}: {percent} off the regular {price}', exhASale: 'a sale',
     selectToBring: 'Select items to bring',
@@ -18268,20 +18267,30 @@ async function saveImportedCustomer() {
 }
 
 // ─── SHOW / EXHIBITIONS ───────────────────────────────────────────────────────
+function _exhFilterBar(current, handler, archivedCount) {
+  const btn = (v, label) => `<button class="${current === v ? 'active' : ''}" onclick="${handler}('${v}')">${label}</button>`;
+  return `<div class="seg">${btn('active', 'Active')}${btn('archived', `Archived${archivedCount ? ` (${archivedCount})` : ''}`)}</div>`;
+}
+
+// Where, when, and its state. Only one that is running now stands out.
+function _exhFacts(e) {
+  const facts = [e.location, e.date && _saleDayLabel(String(e.date).slice(0, 10)),
+    { upcoming: 'Upcoming', completed: 'Completed' }[e.status]].filter(Boolean);
+  return facts.map(f => `<span>${_esc(f)}</span>`).join('') +
+    (e.status === 'active' ? '<span class="status-pill status-available">Active</span>' : '');
+}
+
 function renderExhibitions() {
   const list = document.getElementById('exhibitionList');
   const nonDeleted = exhibitions.filter(e => e.status !== 'deleted');
   const visible = nonDeleted.filter(e => _exhListFilter === 'archived' ? e.status === 'archived' : e.status !== 'archived');
   const archivedCount = nonDeleted.filter(e => e.status === 'archived').length;
 
-  const filterBar = `<div style="display:flex;gap:0;margin-bottom:14px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#fff">
-    <button onclick="_setExhListFilter('active')" style="flex:1;padding:10px;border:none;background:${_exhListFilter==='active'?'var(--burgundy)':'transparent'};color:${_exhListFilter==='active'?'#fff':'var(--ink)'};font-size:13px;font-weight:600;cursor:pointer;touch-action:manipulation">Active</button>
-    <button onclick="_setExhListFilter('archived')" style="flex:1;padding:10px;border:none;border-left:1px solid var(--border);background:${_exhListFilter==='archived'?'var(--burgundy)':'transparent'};color:${_exhListFilter==='archived'?'#fff':'var(--ink)'};font-size:13px;font-weight:600;cursor:pointer;touch-action:manipulation">Archived${archivedCount ? ' (' + archivedCount + ')' : ''}</button>
-  </div>`;
+  const filterBar = _exhFilterBar(_exhListFilter, '_setExhListFilter', archivedCount);
 
   const failed = _listErrorHtml('exhibitions');
   if (!visible.length) {
-    list.innerHTML = filterBar + (failed || `<div class="empty"><i class="ti ti-building-store"></i><p>${_exhListFilter === 'archived' ? 'No archived exhibitions.' : 'No exhibitions yet. Add one to track what you bring and sell.'}</p></div>`);
+    list.innerHTML = filterBar + (failed || `<div class="empty-note">${_exhListFilter === 'archived' ? 'No archived exhibitions.' : 'No exhibitions yet. Add one to track what you bring and sell.'}</div>`);
     return;
   }
 
@@ -18290,10 +18299,9 @@ function renderExhibitions() {
     const idx = window._exhMenuIds.length;
     window._exhMenuIds.push(e.id);
     return `<div class="exhibition-card" style="position:relative" onclick="openExhibitionDetail('${e.id}')">
-      <button onclick="event.stopPropagation();showExhMenu(window._exhMenuIds[${idx}])" style="position:absolute;top:10px;right:10px;background:none;border:none;padding:4px 6px;cursor:pointer;font-size:18px;color:var(--muted);touch-action:manipulation;z-index:1">⋯</button>
-      <div class="exhibition-name" style="padding-right:28px">${e.name}</div>
-      <div class="exhibition-meta">${[e.location, e.date].filter(Boolean).join(' · ')}</div>
-      <span class="exhibition-status exh-${e.status}">${e.status}</span>
+      <button class="icon-btn" style="position:absolute;top:14px;right:14px" aria-label="More" onclick="event.stopPropagation();showExhMenu(window._exhMenuIds[${idx}])">⋯</button>
+      <div class="exhibition-name" style="padding-right:36px">${_esc(e.name)}</div>
+      <div class="meta-line">${_exhFacts(e)}</div>
     </div>`;
   }).join('');
 }
@@ -18319,13 +18327,15 @@ function showExhMenu(id) {
   _showActionMenu(e.name, actions);
 }
 
-function _showActionMenu(title, actions) {
+// `note` says what will happen, above the button that does it.
+function _showActionMenu(title, actions, note) {
   const el = document.createElement('div');
   el.style.cssText = 'position:fixed;inset:0;z-index:2000;background:rgba(28,20,16,0.55);display:flex;align-items:flex-end;justify-content:center';
   el.innerHTML = `<div style="background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:480px;padding:20px;padding-bottom:max(20px,env(safe-area-inset-bottom))">
-    <div style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:14px;font-weight:500">${title}</div>
-    ${actions.map((a, i) => `<button data-ai="${i}" style="width:100%;padding:14px;border:none;border-top:${i>0?'1px solid var(--border)':'none'};background:#fff;font-size:15px;color:${a.danger?'#c0392b':'var(--ink)'};font-weight:${a.danger?'700':'500'};cursor:pointer;text-align:center;touch-action:manipulation">${a.label}</button>`).join('')}
-    <button style="width:100%;padding:14px;border:none;border-top:1px solid var(--border);background:#fff;font-size:15px;color:var(--muted);cursor:pointer;touch-action:manipulation;margin-top:4px">Cancel</button>
+    <div style="font-size:15px;font-weight:600;color:var(--ink);text-align:center;margin-bottom:6px">${_esc(title)}</div>
+    ${note ? `<div style="font-size:13px;line-height:1.5;color:var(--muted);text-align:center;margin-bottom:8px">${_esc(note)}</div>` : ''}
+    ${actions.map((a, i) => `<button data-ai="${i}" style="width:100%;min-height:50px;border:none;border-bottom:1px solid var(--border);background:#fff;font-size:15px;color:${a.danger ? '#a32018' : 'var(--ink)'};cursor:pointer;touch-action:manipulation">${a.label}</button>`).join('')}
+    <button style="width:100%;min-height:50px;border:none;background:#fff;font-size:15px;color:var(--muted);cursor:pointer;touch-action:manipulation">Cancel</button>
   </div>`;
   document.body.appendChild(el);
   el.querySelectorAll('[data-ai]').forEach(btn => {
@@ -18360,12 +18370,8 @@ function deleteExhibition(id) {
   const e = exhibitions.find(x => x.id === id);
   if (!e) return;
   _showActionMenu('Delete this exhibition?', [
-    {
-      label: 'This removes the exhibition inventory and sales log for this event. Normal Stock and catalogs are not affected. Tap to confirm delete.',
-      fn: () => _confirmDeleteExhibition(id),
-      danger: true,
-    }
-  ]);
+    { label: 'Delete Exhibition', fn: () => _confirmDeleteExhibition(id), danger: true }
+  ], 'Its items and sales log are deleted too. Your Stock stays as it is. This can’t be undone.');
 }
 
 async function _confirmDeleteExhibition(id) {
@@ -18406,7 +18412,7 @@ async function openExhibitionDetail(id) {
   if (!currentExhibition) return;
   const e = currentExhibition;
   document.getElementById('exhDetailName').textContent = e.name;
-  document.getElementById('exhDetailMeta').textContent = [e.location, e.date].filter(Boolean).join(' · ');
+  document.getElementById('exhDetailMeta').innerHTML = _exhFacts(e);
 
   if (_pendingExhFor !== e.id) { pendingExhItems.clear(); _pendingExhFor = e.id; }
 
@@ -18434,19 +18440,18 @@ async function openExhibitionDetail(id) {
 
   const summary = document.getElementById('exhSummary');
   if (itemProducts.length || sales.length) {
-    summary.style.display = 'grid';
+    summary.style.display = 'flex';
     document.getElementById('exhSumSold').textContent = sold;
     document.getElementById('exhSumRes').textContent = res;
+    document.getElementById('exhSumResBox').style.display = res ? '' : 'none';
     document.getElementById('exhSumRev').textContent = '$' + Math.round(rev * 100) / 100;
   } else summary.style.display = 'none';
 
   // Status actions
   const statusDiv = document.getElementById('exhStatusActions');
   statusDiv.innerHTML = `
-    <div style="display:flex;gap:8px">
-      ${e.status !== 'active' ? `<button class="btn btn-green btn-sm" style="flex:1" onclick="setExhStatus('active')">Mark Active</button>` : ''}
-      ${e.status !== 'completed' ? `<button class="btn btn-secondary btn-sm" style="flex:1" onclick="setExhStatus('completed')">Mark Completed</button>` : ''}
-    </div>`;
+    ${e.status !== 'active' ? `<button class="btn btn-plain" onclick="setExhStatus('active')">Mark Active</button>` : ''}
+    ${e.status !== 'completed' ? `<button class="btn btn-plain" onclick="setExhStatus('completed')">Mark Completed</button>` : ''}`;
 
   // Items list
   const itemsList = document.getElementById('exhItemsList');
@@ -18454,31 +18459,30 @@ async function openExhibitionDetail(id) {
     itemsList.innerHTML = itemProducts.map(ei => {
       const p = ei.product;
       // Product inventory is the source of truth — no copy lives on the join row.
-      // getAvailableSizeSummary is union-based, so a product still on letter
-      // sizes shows "S ×1, M ×2" rather than breaking.
-      const summary  = getAvailableSizeSummary(p);
+      // The labels are union-based, so a product still on letter sizes shows
+      // "S ×1, M ×2" rather than breaking.
+      const sizes    = getAvailableSizeLabels(p);
+      const inv      = getSizeInventory(p) || {};
       const soldOut  = isProductSoldOut(p);
-      const canSell  = !soldOut && getAvailableSizeLabels(p).length > 0;
-      const sizeLine = soldOut
-        ? '<div class="exh-item-sizes" style="font-size:11px;color:var(--muted)">Sold Out</div>'
-        : (summary ? `<div class="exh-item-sizes" style="font-size:11px;color:var(--muted)">${summary}</div>` : '');
+      const canSell  = !soldOut && sizes.length > 0;
+      const facts    = soldOut ? '<span>Sold out</span>' : sizes.map(s => `<span>${_esc(s)} ×${inv[s]}</span>`).join('');
       return `
       <div class="exh-item-row">
         ${(() => { const _s = productImageSrc(p); return _s ? `<img src="${_esc(_s)}" class="exh-item-thumb" alt="" loading="lazy">` : '<div class="exh-item-thumb" style="display:flex;align-items:center;justify-content:center"><i class="ti ti-hanger" style="font-size:20px;color:var(--gold-light)"></i></div>'; })()}
         <div class="exh-item-info">
-          <div class="exh-item-name">${p.name}</div>
-          <div class="exh-item-sku">${p.sku}</div>
-          ${sizeLine}
-          <span class="status-pill status-${p.status}">${p.status}</span>
+          <div class="row-name">${_esc(p.name || '')}</div>
+          <div class="note">${_esc(p.sku || '')}</div>
+          <div class="meta-line">${facts}</div>
+          ${p.status === 'reserved' ? '<span class="status-pill status-reserved">Reserved</span>' : ''}
         </div>
         <div class="exh-action-btns">
-          ${canSell ? `<button class="exh-btn-sold" id="exhSellProd-${p.id}" onclick="openLogExhSaleProduct('${p.id}',this)">Log Sale</button>` : ''}
-          ${p.status !== 'reserved' && !soldOut ? `<button class="exh-btn-res" onclick="markExhItemStatus('${p.id}','reserved')">Reserve</button>` : ''}
+          ${canSell ? `<button class="line-btn" id="exhSellProd-${p.id}" onclick="openLogExhSaleProduct('${p.id}',this)">Log Sale</button>` : ''}
+          ${p.status !== 'reserved' && !soldOut ? `<button class="line-btn" onclick="markExhItemStatus('${p.id}','reserved')">Reserve</button>` : ''}
         </div>
       </div>`;
     }).join('');
   } else {
-    itemsList.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px 0">No items assigned yet.</div>';
+    itemsList.innerHTML = '<div class="note">Nothing added yet. Choose pieces below.</div>';
   }
 
   // Show item picker
@@ -18492,13 +18496,12 @@ async function openExhibitionDetail(id) {
     const thumbSrc = productImageSrc(p);
     const added = assignedIds.has(p.id);
     const marked = added || pendingExhItems.has(p.id);
-    return `<div class="product-card ${added ? 'selected' : ''}" id="exh-sel-${p.id}" onclick="toggleExhibitionItem('${p.id}',this)" style="${marked ? 'border-color:var(--burgundy);border-width:2px' : ''}">
+    return `<div class="product-card ${marked ? 'picked' : ''}" id="exh-sel-${p.id}" onclick="toggleExhibitionItem('${p.id}',this)">
       <div class="product-thumb">
         ${thumbSrc ? `<img src="${_esc(thumbSrc)}" alt="${_esc(p.name || '')}" loading="lazy">` : '<i class="ti ti-hanger"></i>'}
-        <div class="product-sku">${p.sku}</div>
-        ${added ? '<div style="position:absolute;top:6px;right:6px;background:var(--burgundy);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px"><i class="ti ti-check"></i> Added</div>' : ''}
+        ${added ? '<div class="photo-tag" style="top:6px;right:6px">Added</div>' : ''}
       </div>
-      <div class="product-info"><div class="product-name">${p.name}</div></div>
+      <div class="product-info"><div class="product-name">${_esc(p.name || '')}</div><div class="product-sku">${_esc(p.sku || '')}</div></div>
     </div>`;
   }).join('');
 
@@ -18518,17 +18521,15 @@ function _uniqueExhLinks(rows) {
 
 function toggleExhibitionItem(productId, el) {
   if (_exhAssignedProductIds.has(productId)) {
-    showToast('Already in this exhibition. To take it out, use ⋯ → Remove from Exhibition in Track Inventory.', 5000);
+    showToast('Already in this exhibition. To take it out, open Track Inventory and tap ⋯ on the piece.', 5000);
     return;
   }
   if (pendingExhItems.has(productId)) {
     pendingExhItems.delete(productId);
-    el.style.borderColor = '';
-    el.style.borderWidth = '';
+    el.classList.remove('picked');
   } else {
     pendingExhItems.add(productId);
-    el.style.borderColor = 'var(--burgundy)';
-    el.style.borderWidth = '2px';
+    el.classList.add('picked');
   }
 }
 
@@ -18549,7 +18550,7 @@ async function saveExhibitionItems() {
       added++;
       if (_exhDataFor === exhibitionId && rows?.[0]) exhLinks.push(rows[0]);
     }
-    showToast(skipped ? `${added} added · ${skipped} already in this exhibition` : 'Items saved');
+    showToast(skipped ? `${added} added, ${skipped} already in this exhibition` : `${added} added`);
     if (currentExhibition?.id === exhibitionId) await openExhibitionDetail(exhibitionId);
   } catch(e) { showToast('Error: ' + e.message); }
 }
@@ -18865,33 +18866,26 @@ function _exhInventoryHTML() {
     : [...nonDeleted.filter(i => i.status !== 'archived'), ...productRows];
   const archivedCount = nonDeleted.filter(i => i.status === 'archived').length;
 
-  const filterBar = `<div style="display:flex;gap:0;margin-bottom:14px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#fff">
-    <button onclick="_setExhItemFilter('active')" style="flex:1;padding:9px;border:none;background:${_exhItemFilter==='active'?'var(--burgundy)':'transparent'};color:${_exhItemFilter==='active'?'#fff':'var(--ink)'};font-size:12px;font-weight:600;cursor:pointer;touch-action:manipulation">Active</button>
-    <button onclick="_setExhItemFilter('archived')" style="flex:1;padding:9px;border:none;border-left:1px solid var(--border);background:${_exhItemFilter==='archived'?'var(--burgundy)':'transparent'};color:${_exhItemFilter==='archived'?'#fff':'var(--ink)'};font-size:12px;font-weight:600;cursor:pointer;touch-action:manipulation">Archived${archivedCount ? ' (' + archivedCount + ')' : ''}</button>
-  </div>`;
+  const filterBar = _exhFilterBar(_exhItemFilter, '_setExhItemFilter', archivedCount);
 
   if (!nonDeleted.length && !productRows.length) {
-    return filterBar + `<div style="text-align:center;padding:60px 20px;color:var(--muted)">
-      <i class="ti ti-package" style="font-size:44px;display:block;margin-bottom:12px;color:var(--gold,#c9a84c)"></i>
-      <div style="font-size:16px;font-weight:600;margin-bottom:6px">No items yet</div>
-      <div style="font-size:13px">Tap + Add Item to track your first piece</div>
-    </div>`;
+    return filterBar + '<div class="empty-note">Nothing here yet. Add an item to track what you sell.</div>';
   }
   if (!visible.length) {
-    return filterBar + `<div style="text-align:center;padding:40px 20px;color:var(--muted);font-size:13px">${_exhItemFilter === 'archived' ? 'No archived items.' : 'No active items.'}</div>`;
+    return filterBar + `<div class="empty-note">${_exhItemFilter === 'archived' ? 'No archived items.' : 'No active items.'}</div>`;
   }
 
   const sortBar = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
-    <span style="font-size:12px;color:var(--muted);white-space:nowrap">Sort by</span>
-    <select onchange="_setExhSort(this.value)" style="flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation">
-      <option value="default"${_exhInventorySort==='default'?' selected':''}>Default</option>
-      <option value="color"${_exhInventorySort==='color'?' selected':''}>Colour / Shade</option>
-      <option value="name"${_exhInventorySort==='name'?' selected':''}>Name A→Z</option>
-      <option value="remaining_asc"${_exhInventorySort==='remaining_asc'?' selected':''}>Least Remaining</option>
-      <option value="remaining_desc"${_exhInventorySort==='remaining_desc'?' selected':''}>Most Remaining</option>
-      <option value="price_asc"${_exhInventorySort==='price_asc'?' selected':''}>Price Low→High</option>
-      <option value="price_desc"${_exhInventorySort==='price_desc'?' selected':''}>Price High→Low</option>
-      <option value="sold_desc"${_exhInventorySort==='sold_desc'?' selected':''}>Sold Count</option>
+    <label for="exhSort" style="font-size:13px;color:var(--muted);white-space:nowrap">Sort by</label>
+    <select id="exhSort" class="field-input" onchange="_setExhSort(this.value)">
+      <option value="default"${_exhInventorySort==='default'?' selected':''}>Order added</option>
+      <option value="color"${_exhInventorySort==='color'?' selected':''}>Color</option>
+      <option value="name"${_exhInventorySort==='name'?' selected':''}>Name</option>
+      <option value="remaining_asc"${_exhInventorySort==='remaining_asc'?' selected':''}>Fewest left</option>
+      <option value="remaining_desc"${_exhInventorySort==='remaining_desc'?' selected':''}>Most left</option>
+      <option value="price_asc"${_exhInventorySort==='price_asc'?' selected':''}>Lowest price</option>
+      <option value="price_desc"${_exhInventorySort==='price_desc'?' selected':''}>Highest price</option>
+      <option value="sold_desc"${_exhInventorySort==='sold_desc'?' selected':''}>Most sold</option>
     </select>
   </div>`;
 
@@ -18927,7 +18921,7 @@ function _exhInventoryHTML() {
       const shade = getShadeFromExhibitionName(item.name);
       if (shade !== lastShade) {
         lastShade = shade;
-        cards += `<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);padding:4px 0 6px">${shade}</div>`;
+        cards += `<div class="group-title">${shade}</div>`;
       }
     }
     if (item._productId) {
@@ -18947,76 +18941,55 @@ function _exhInventoryHTML() {
 }
 
 function _exhItemCardHTML(item, midx, pidx) {
-  const remaining = _exhItemRemaining(item);
-  const sold = _exhItemSold(item);
   const inv = item.size_inventory || {};
-  const sizeStr = Object.keys(inv).filter(s => (Number(inv[s]) || 0) > 0)
-    .map(s => `${s}:${inv[s]}`).join(' · ');
-  const statusCls = remaining === 0 ? 'exh-status-sold' : remaining <= 2 ? 'exh-status-low' : 'exh-status-avail';
-  const statusLabel = remaining === 0 ? 'Sold out' : remaining <= 2 ? 'Low' : 'Available';
   const isArchived = item.status === 'archived';
-  const _photo = _getExhItemPhoto(item);
-  return `<div class="exh-item-card" data-exh-item-id="${item.id}" style="position:relative;${isArchived?'opacity:0.65':''}">
-      <button onclick="showExhItemMenu(window._exhItemMenuIds[${midx}])" style="position:absolute;top:10px;right:10px;background:none;border:none;padding:4px 6px;cursor:pointer;font-size:18px;color:var(--muted);touch-action:manipulation;z-index:1">⋯</button>
-      <div style="display:flex;gap:12px;align-items:flex-start">
-        <div class="exh-item-thumb-wrap">${_photo
-          ? `<img src="${_photo}" onclick="openExhPhotoLightbox('${pidx}','inv')" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;border:1px solid var(--border);cursor:pointer;touch-action:manipulation">`
-          : `<div style="width:64px;height:64px;border-radius:8px;background:var(--sand-light,#f5f0ea);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-shirt" style="font-size:26px;color:var(--muted)"></i></div>`}</div>
-        <div style="flex:1;min-width:0;padding-right:24px">
-          <div style="font-weight:600;font-size:15px;margin-bottom:3px">${item.name}${isArchived ? ' <span style="font-size:10px;color:var(--muted);font-weight:400">(archived)</span>' : ''}</div>
-          <div style="font-size:12px;color:var(--muted)">${item.price_usd ? '$' + item.price_usd : ''}${item.cost_pkr ? ' · PKR ' + Number(item.cost_pkr).toLocaleString() : ''}</div>
-          ${sizeStr ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${sizeStr}</div>` : ''}
-          <div style="margin-top:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span class="${statusCls}" style="font-size:12px;font-weight:700">${statusLabel}</span>
-            <span style="font-size:12px;color:var(--muted)">${remaining} left · ${sold} sold</span>
-          </div>
-        </div>
-      </div>
-      ${!isArchived ? `<div style="display:flex;gap:8px;margin-top:12px">
-        ${remaining > 0
-          ? `<button onclick="openLogExhSale('${item.id}')" style="flex:2;padding:11px;background:var(--burgundy);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation">Log Sale</button>`
-          : `<button disabled style="flex:2;padding:11px;background:var(--sand-light,#f5f0ea);color:var(--muted);border:1px solid var(--border);border-radius:8px;font-size:14px">Sold Out</button>`}
-        <button onclick="openAdjustExhItem('${item.id}')" style="flex:1;padding:11px;background:#fff;border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;touch-action:manipulation">Adjust</button>
-      </div>` : ''}
-    </div>`;
+  return _exhCardHTML({
+    attr: `data-exh-item-id="${item.id}"`, faded: isArchived,
+    menu: `showExhItemMenu(window._exhItemMenuIds[${midx}])`,
+    photo: _getExhItemPhoto(item), openPhoto: `openExhPhotoLightbox('${pidx}','inv')`,
+    name: item.name, remaining: _exhItemRemaining(item), sold: _exhItemSold(item),
+    sizes: Object.keys(inv).filter(s => (Number(inv[s]) || 0) > 0).map(s => [s, inv[s]]),
+    facts: [item.price_usd ? '$' + Number(item.price_usd) : '', item.cost_pkr ? 'Cost PKR ' + Number(item.cost_pkr).toLocaleString() : ''],
+    sell: isArchived ? '' : `openLogExhSale('${item.id}')`, adjust: isArchived ? '' : `openAdjustExhItem('${item.id}')`,
+  });
 }
 
 // Same card as a standalone item. The stock shown is the product's own
 // size_inventory, and every action edits or sells that same stock.
 function _exhProductCardHTML(row, pidx) {
   const p = row._product;
-  const pid = p.id;
   const inv = getSizeInventory(p);
-  const remaining = _exhItemRemaining(row);
-  const sold = _exhItemSold(row);
-  const sizeStr = inv
-    ? orderedSizeKeys(inv).filter(s => _safeSizeQty(inv[s]) > 0).map(s => `${_esc(s)}:${_safeSizeQty(inv[s])}`).join(' · ')
-    : '';
-  const statusCls = !inv ? 'exh-status-low' : remaining === 0 ? 'exh-status-sold' : remaining <= 2 ? 'exh-status-low' : 'exh-status-avail';
-  const statusLabel = !inv ? 'No sizes yet' : remaining === 0 ? 'Sold out' : remaining <= 2 ? 'Low' : 'Available';
-  const thumb = productImageSrc(p);
-  return `<div class="exh-item-card" data-exh-product-id="${pid}" style="position:relative">
-      <button onclick="showExhProductMenu(window._exhInvProductIds[${pidx}])" style="position:absolute;top:10px;right:10px;background:none;border:none;padding:4px 6px;cursor:pointer;font-size:18px;color:var(--muted);touch-action:manipulation;z-index:1">⋯</button>
+  return _exhCardHTML({
+    attr: `data-exh-product-id="${p.id}"`,
+    menu: `showExhProductMenu(window._exhInvProductIds[${pidx}])`,
+    photo: productImageSrc(p), openPhoto: `openExhPhotoLightbox('${pidx}','prod')`,
+    name: p.name, remaining: _exhItemRemaining(row), sold: _exhItemSold(row), noSizes: !inv,
+    sizes: inv ? orderedSizeKeys(inv).filter(s => _safeSizeQty(inv[s]) > 0).map(s => [s, _safeSizeQty(inv[s])]) : [],
+    facts: [p.price ? '$' + p.price : '', p.status === 'reserved' ? 'Reserved' : ''],
+    sell: `openLogExhSaleProduct('${p.id}',this)`, adjust: `openEditExhProduct('${p.id}')`,
+  });
+}
+
+function _exhCardHTML(c) {
+  const left = c.noSizes ? 'No sizes yet' : c.remaining === 0 ? 'Sold out' : `${c.remaining} left`;
+  const spans = list => list.filter(Boolean).map(f => `<span>${_esc(f)}</span>`).join('');
+  return `<div class="exh-item-card" ${c.attr} style="position:relative;${c.faded ? 'opacity:0.65' : ''}">
+      <button class="icon-btn" style="position:absolute;top:12px;right:12px" aria-label="More" onclick="${c.menu}">⋯</button>
       <div style="display:flex;gap:12px;align-items:flex-start">
-        <div class="exh-item-thumb-wrap">${thumb
-          ? `<img src="${_esc(thumb)}" loading="lazy" onclick="openExhPhotoLightbox('${pidx}','prod')" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;border:1px solid var(--border);cursor:pointer;touch-action:manipulation">`
-          : `<div style="width:64px;height:64px;border-radius:8px;background:var(--sand-light,#f5f0ea);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-hanger" style="font-size:26px;color:var(--muted)"></i></div>`}</div>
-        <div style="flex:1;min-width:0;padding-right:24px">
-          <div class="sheet-title" style="margin-bottom:8px">${_esc(p.name || '')}</div>
-          <div style="font-size:12px;color:var(--muted)">${p.price ? '$' + p.price + ' · ' : ''}<span style="color:var(--burgundy)">From Products</span>${p.status === 'reserved' ? ' · Reserved' : ''}</div>
-          ${sizeStr ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${sizeStr}</div>` : ''}
-          <div style="margin-top:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span class="${statusCls}" style="font-size:12px;font-weight:700">${statusLabel}</span>
-            <span style="font-size:12px;color:var(--muted)">${remaining} left · ${sold} sold</span>
-          </div>
+        <div class="exh-item-thumb-wrap">${c.photo
+          ? `<img src="${_esc(c.photo)}" alt="" loading="lazy" onclick="${c.openPhoto}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;cursor:pointer;touch-action:manipulation">`
+          : `<div style="width:64px;height:64px;border-radius:8px;background:var(--sand-light);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-hanger" style="font-size:26px;color:var(--muted)"></i></div>`}</div>
+        <div style="flex:1;min-width:0;padding-right:36px">
+          <div class="row-name">${_esc(c.name || '')}</div>
+          <div class="meta-line">${spans(c.facts)}</div>
+          <div class="meta-line">${c.sizes.map(([s, n]) => `<span>${_esc(s)} ×${n}</span>`).join('')}</div>
+          <div class="meta-line"><span class="${c.noSizes || c.remaining <= 2 ? 'exh-few' : ''}">${left}</span>${c.sold ? `<span>${c.sold} sold</span>` : ''}</div>
         </div>
       </div>
-      <div style="display:flex;gap:8px;margin-top:12px">
-        ${remaining > 0
-          ? `<button onclick="openLogExhSaleProduct('${pid}',this)" style="flex:2;padding:11px;background:var(--burgundy);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation">Log Sale</button>`
-          : `<button disabled style="flex:2;padding:11px;background:var(--sand-light,#f5f0ea);color:var(--muted);border:1px solid var(--border);border-radius:8px;font-size:14px">Sold Out</button>`}
-        <button onclick="openEditExhProduct('${pid}')" style="flex:1;padding:11px;background:#fff;border:1px solid var(--border);border-radius:8px;font-size:13px;cursor:pointer;touch-action:manipulation">Adjust</button>
-      </div>
+      ${c.adjust ? `<div class="exh-card-btns">
+        ${c.remaining > 0 ? `<button class="btn btn-primary" onclick="${c.sell}">Log Sale</button>` : ''}
+        <button class="btn btn-plain" onclick="${c.adjust}">Adjust</button>
+      </div>` : ''}
     </div>`;
 }
 
@@ -19080,7 +19053,7 @@ function showExhItemMenu(id) {
 function showExhProductMenu(productId) {
   const p = inventory.find(x => x.id === productId);
   if (!p) return;
-  _showActionMenu(_esc(p.name || ''), [
+  _showActionMenu(p.name || '', [
     { label: 'Edit Sizes', fn: () => openEditExhProduct(productId) },
     { label: 'Open Full Product', fn: () => openFullProductFromExh(productId) },
     { label: 'Remove from Exhibition', fn: () => removeExhProduct(productId), danger: true },
@@ -19098,9 +19071,9 @@ function openFullProductFromExh(productId) {
 function removeExhProduct(productId) {
   const p = inventory.find(x => x.id === productId);
   if (!p) return;
-  _showActionMenu(`Remove "${_esc(p.name || '')}" from this exhibition?`, [
-    { label: 'The product, its stock and its sales history stay exactly as they are. Tap to remove.', fn: () => _confirmRemoveExhProduct(productId), danger: true }
-  ]);
+  _showActionMenu(`Remove ${p.name || 'this piece'} from this exhibition?`, [
+    { label: 'Remove from Exhibition', fn: () => _confirmRemoveExhProduct(productId), danger: true }
+  ], 'Its stock and its sales stay as they are.');
 }
 
 async function _confirmRemoveExhProduct(productId) {
@@ -19141,11 +19114,11 @@ function deleteExhItem(id, hasSales) {
   const item = exhItems.find(i => i.id === id);
   if (!item) return;
   const warning = hasSales
-    ? 'This item has sales logged. Its sales will also be removed.'
-    : 'This removes it from this exhibition only.';
-  _showActionMenu(`Delete "${item.name}"?`, [
-    { label: warning + ' Tap to confirm delete.', fn: () => _confirmDeleteExhItem(id), danger: true }
-  ]);
+    ? 'Its logged sales are deleted too. This can’t be undone.'
+    : 'This can’t be undone.';
+  _showActionMenu(`Delete ${item.name}?`, [
+    { label: 'Delete Item', fn: () => _confirmDeleteExhItem(id), danger: true }
+  ], warning);
 }
 
 async function _confirmDeleteExhItem(id) {
@@ -19161,13 +19134,10 @@ async function _confirmDeleteExhItem(id) {
 
 function _exhSalesHTML() {
   if (!exhSales.length) {
-    return `<div style="text-align:center;padding:60px 20px;color:var(--muted)">
-      <i class="ti ti-receipt" style="font-size:44px;display:block;margin-bottom:12px;color:var(--gold,#c9a84c)"></i>
-      <div style="font-size:14px">No sales logged yet</div>
-    </div>`;
+    return '<div class="empty-note">No sales logged yet.</div>';
   }
   window._exhSaleIds = [];
-  return [...exhSales].reverse().map(s => {
+  return `<div class="list-box">${[...exhSales].reverse().map(s => {
     const item = s.item_id ? exhItems.find(i => i.id === s.item_id) : null;
     // Sales of imported catalogue products carry product_id instead of item_id.
     const soldProduct = (!item && s.product_id) ? inventory.find(p => p.id === s.product_id) : null;
@@ -19180,18 +19150,18 @@ function _exhSalesHTML() {
     const thumbIdx = window._exhSaleIds.length;
     window._exhSaleIds.push(s.id);
     const thumb = photo
-      ? `<img src="${photo}" onclick="openExhPhotoLightbox('${thumbIdx}','sale')" style="width:52px;height:52px;object-fit:cover;border-radius:8px;flex-shrink:0;border:1px solid var(--border);cursor:pointer;touch-action:manipulation">`
-      : `<div style="width:52px;height:52px;border-radius:8px;background:var(--sand-light,#f5f0ea);display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid var(--border)"><i class="ti ti-shirt" style="font-size:20px;color:var(--muted)"></i></div>`;
-    return `<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:10px;display:flex;gap:10px;align-items:flex-start">
+      ? `<img src="${photo}" onclick="openExhPhotoLightbox('${thumbIdx}','sale')" style="width:52px;height:52px;object-fit:cover;border-radius:8px;flex-shrink:0;cursor:pointer;touch-action:manipulation">`
+      : `<div style="width:52px;height:52px;border-radius:8px;background:var(--sand-light);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-hanger" style="font-size:20px;color:var(--muted)"></i></div>`;
+    return `<div style="padding:12px;display:flex;gap:12px;align-items:center">
       ${thumb}
       <div style="flex:1;min-width:0">
-        <div style="font-weight:600;font-size:14px;margin-bottom:2px">${itemName}</div>
-        <div style="font-size:12px;color:var(--muted)">Size ${s.size} · <strong><bdi dir="ltr">${_exhSaleAmount(s.sold_price_usd, s.quantity)}</bdi></strong> · ${s.payment_method || 'Unaccounted'}</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:2px">${timeStr}</div>
+        <div class="row-name">${_esc(itemName)}</div>
+        <div class="meta-line"><span>${/size/i.test(s.size) ? "" : "Size "}${_esc(s.size)}</span><span style="color:var(--ink)"><bdi dir="ltr">${_exhSaleAmount(s.sold_price_usd, s.quantity)}</bdi></span><span>${_esc(s.payment_method || 'Unaccounted')}</span></div>
+        <div class="note">${timeStr}</div>
       </div>
-      <button onclick="voidExhSale('${s.id}')" style="padding:6px 10px;background:#fff;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--muted);cursor:pointer;touch-action:manipulation;flex-shrink:0;align-self:center">Void</button>
+      <button class="line-btn" onclick="voidExhSale('${s.id}')">Void</button>
     </div>`;
-  }).join('');
+  }).join('')}</div>`;
 }
 
 function _exhSummaryHTML() {
@@ -19216,11 +19186,7 @@ function _exhSummaryHTML() {
   const costedGrossUSD = exhSales.filter(s => costedIds.has(s.item_id))
     .reduce((a, s) => a + (Number(s.sold_price_usd) || 0) * (Number(s.quantity) || 1), 0);
 
-  const stat = (label, val, color) =>
-    `<div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center">
-      <div style="font-size:26px;font-weight:700;color:${color||'var(--ink)'}">${val}</div>
-      <div style="font-size:12px;color:var(--muted);margin-top:4px">${label}</div>
-    </div>`;
+  const row = (label, value, count) => `<div class="stat-row"><span>${label}</span><span>${count ? `<span style="color:var(--muted);font-size:12px">${count}</span> ` : ''}<b>${value}</b></span></div>`;
 
   // Payment breakdown
   const PAYMENT_LABELS = ['Cash','Zelle','Venmo','Square','Card','Other','Unaccounted'];
@@ -19229,38 +19195,32 @@ function _exhSummaryHTML() {
     if (!sales.length) return null;
     const amt = sales.reduce((a, s) => a + (Number(s.sold_price_usd) || 0) * (Number(s.quantity) || 1), 0);
     const qty = sales.reduce((a, s) => a + (Number(s.quantity) || 1), 0);
-    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
-      <span style="font-size:14px;font-weight:500">${method}</span>
-      <span style="font-size:14px;color:var(--ink)"><strong>$${amt.toFixed(2)}</strong> <span style="color:var(--muted);font-size:12px">· ${qty} pc</span></span>
-    </div>`;
+    return row(method, '$' + amt.toFixed(2), `${qty} piece${qty === 1 ? '' : 's'}`);
   }).filter(Boolean).join('');
 
   const paymentSection = exhSales.length ? `
-    <div style="grid-column:1/-1;background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px">
-      <div style="font-size:13px;font-weight:700;color:var(--burgundy);margin-bottom:4px">Sales by Payment</div>
-      ${paymentRows}
-    </div>` : '';
+    <div class="group-title" style="margin-top:20px">Sales by payment</div>
+    ${paymentRows}` : '';
 
   const profitSection = (costedGrossUSD > 0 && totalCostPkr > 0) ? `
-    <div style="grid-column:1/-1;background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px">
-      <div class="field-label" style="margin-bottom:4px">Profit Estimate (optional)</div>
-      <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Items with a PKR cost only</div>
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
-        <span style="font-size:13px;color:var(--muted);white-space:nowrap">PKR per $1 =</span>
-        <input type="number" id="exhRateInput" class="field-input" placeholder="e.g. 278" min="1" style="margin-bottom:0" oninput="_renderExhProfitCalc()">
-      </div>
-      <div id="exhProfitResult" style="font-size:13px;color:var(--muted)">Enter exchange rate to estimate profit</div>
-    </div>` : '';
+    <div class="group-title" style="margin-top:20px">Profit estimate</div>
+    <div class="note" style="margin-bottom:8px">Counts only items with a PKR cost.</div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <label for="exhRateInput" style="font-size:13px;white-space:nowrap">PKR for $1</label>
+      <input type="number" id="exhRateInput" class="field-input" placeholder="e.g. 278" min="1" oninput="_renderExhProfitCalc()">
+    </div>
+    <div id="exhProfitResult" style="font-size:13px;margin-top:8px"></div>` : '';
 
   window._exhSummaryGross = costedGrossUSD;
   window._exhSummaryCostPkr = totalCostPkr;
 
-  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:80px">
-    ${stat('Items', totalItems, 'var(--burgundy)')}
-    ${stat('Pieces Sold', totalSold, '#27ae60')}
-    ${stat('Remaining', totalRemaining, totalRemaining === 0 ? 'var(--error,#c0392b)' : 'var(--ink)')}
-    ${stat('Gross Sales', '$' + grossUSD.toFixed(2), '#27ae60')}
-    ${totalCostPkr ? stat('Cost of Items Sold (PKR)', Math.round(totalCostPkr).toLocaleString(), 'var(--ink)') : ''}
+  return `<div style="padding-bottom:80px">
+    <div class="note">Gross sales</div>
+    <div style="font-size:30px;font-weight:600;line-height:1.2;margin-bottom:12px">$${grossUSD.toFixed(2)}</div>
+    ${row('Pieces sold', totalSold)}
+    ${row('Pieces left', totalRemaining)}
+    ${row('Items', totalItems)}
+    ${totalCostPkr ? row('Cost of items sold', 'PKR ' + Math.round(totalCostPkr).toLocaleString()) : ''}
     ${paymentSection}
     ${profitSection}
   </div>`;
@@ -19274,9 +19234,7 @@ function _renderExhProfitCalc() {
   const costPkr = window._exhSummaryCostPkr || 0;
   const costUSD = costPkr / rate;
   const profit = gross - costUSD;
-  result.textContent = `Gross $${gross.toFixed(2)} − Cost $${costUSD.toFixed(2)} ≈ Profit $${profit.toFixed(2)}`;
-  result.style.color = profit >= 0 ? '#27ae60' : 'var(--error,#c0392b)';
-  result.style.fontWeight = '600';
+  result.textContent = `About $${profit.toFixed(2)} profit: $${gross.toFixed(2)} sold, $${costUSD.toFixed(2)} cost`;
 }
 
 // ── Add / Edit Item ──────────────────────────────────────────────────────────
@@ -19286,9 +19244,9 @@ function _exhSizeStepperHTML(sizesObj, idPrefix, sizeKeys) {
     `<div class="exh-size-row">
       <span style="font-size:14px;font-weight:500;min-width:36px">${s}</span>
       <div class="exh-size-stepper">
-        <button class="exh-step-btn" onclick="${idPrefix}SizeChange('${s}',-1)">−</button>
+        <button class="exh-step-btn" aria-label="One less in ${s}" onclick="${idPrefix}SizeChange('${s}',-1)">−</button>
         <div class="exh-step-count" id="${idPrefix}Size_${s}">${Number(sizesObj[s]) || 0}</div>
-        <button class="exh-step-btn" onclick="${idPrefix}SizeChange('${s}',1)">+</button>
+        <button class="exh-step-btn" aria-label="One more in ${s}" onclick="${idPrefix}SizeChange('${s}',1)">+</button>
       </div>
     </div>`
   ).join('');
@@ -19313,8 +19271,6 @@ function _setExhItemSheetMode(mode) {
   const preview = document.getElementById('exhItemPhotoPreview');
   preview.style.pointerEvents = isProduct ? 'none' : '';
   preview.style.borderStyle = isProduct ? 'solid' : 'dashed';
-  document.getElementById('exhItemPhotoLabel').textContent = isProduct ? 'Photo' : 'Photo (optional)';
-  document.getElementById('exhItemNameLabel').textContent = isProduct ? 'Name' : 'Item Name *';
   document.getElementById('saveExhItemBtn').disabled = false;
   if (!isProduct) { _exhEditProductId = null; _exhEditOpenedSizes = null; }
 }
@@ -19330,7 +19286,7 @@ function openAddExhItemSheet() {
   document.getElementById('exhItemCostInput').value = '';
   document.getElementById('exhItemNotesInput').value = '';
   document.getElementById('exhItemEditId').value = '';
-  document.getElementById('saveExhItemBtn').innerHTML = '<i class="ti ti-device-floppy"></i> Save Item';
+  document.getElementById('saveExhItemBtn').textContent = 'Save Item';
   document.getElementById('exhSuggestedNames').style.display = 'none';
   const preview = document.getElementById('exhItemPhotoPreview');
   preview.innerHTML = '<i class="ti ti-camera" style="font-size:24px;color:var(--muted)"></i>';
@@ -19352,7 +19308,7 @@ function openEditExhItem(itemId) {
   document.getElementById('exhItemCostInput').value = item.cost_pkr || '';
   document.getElementById('exhItemNotesInput').value = item.notes || '';
   document.getElementById('exhItemEditId').value = item.id;
-  document.getElementById('saveExhItemBtn').innerHTML = '<i class="ti ti-device-floppy"></i> Update Item';
+  document.getElementById('saveExhItemBtn').textContent = 'Update Item';
   document.getElementById('exhSuggestedNames').style.display = 'none';
   const preview = document.getElementById('exhItemPhotoPreview');
   const _editPhoto = _getExhItemPhoto(item);
@@ -19392,7 +19348,7 @@ async function openEditExhProduct(productId) {
   document.getElementById('exhItemEditId').value = '';
   document.getElementById('exhSuggestedNames').style.display = 'none';
   const btn = document.getElementById('saveExhItemBtn');
-  btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Sizes';
+  btn.textContent = 'Save Sizes';
   const thumb = productImageSrc(p);
   document.getElementById('exhItemPhotoPreview').innerHTML = thumb
     ? `<img src="${_esc(thumb)}" style="width:100%;height:100%;object-fit:cover">`
@@ -19468,7 +19424,7 @@ async function _saveExhProductSizes() {
     showToast('Could not save sizes: ' + e.message);
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Sizes';
+    btn.textContent = 'Save Sizes';
   }
 }
 
@@ -19626,7 +19582,7 @@ async function openLogExhSale(itemId) {
   } catch(e) {
     console.warn('[EXHIBITION SALE] latest inventory check failed', e);
     if (logBtn) { logBtn.disabled = false; logBtn.innerHTML = originalBtnHTML; }
-    showToast('Could not check latest inventory. Tap ↻ refresh and try again.');
+    showToast('Could not check latest inventory. Tap Refresh and try again.');
     return;
   } finally {
     if (logBtn) { logBtn.disabled = false; logBtn.innerHTML = originalBtnHTML; }
@@ -19638,13 +19594,11 @@ async function openLogExhSale(itemId) {
   _exhSaleSize = '';
   _exhSaleQty = 1;
   _exhSelectedPayment = '';
-  document.getElementById('logExhSaleTitle').textContent = 'Log Sale — ' + item.name;
+  document.getElementById('logExhSaleTitle').textContent = 'Log Sale: ' + item.name;
   _suggestExhPrice(item.price_usd);
   document.getElementById('exhSaleNotesInput').value = '';
   // Reset payment buttons
-  document.querySelectorAll('.exh-pay-btn').forEach(b => {
-    b.style.background = '#fff'; b.style.borderColor = 'var(--border)'; b.style.fontWeight = '400';
-  });
+  document.querySelectorAll('.exh-pay-btn').forEach(b => b.classList.remove('on'));
   // Build size buttons from latest server inventory
   const inv = item.size_inventory || {};
   const sizesBtns = document.getElementById('exhSaleSizeButtons');
@@ -19653,7 +19607,7 @@ async function openLogExhSale(itemId) {
     sizesBtns.innerHTML = '<div style="font-size:13px;color:var(--muted)">No stock remaining</div>';
   } else {
     sizesBtns.innerHTML = available.map(s =>
-      `<button onclick="selectExhSaleSize('${s}')" id="exhSaleSize_${s}" style="padding:10px 16px;border:2px solid var(--border);border-radius:8px;background:#fff;font-size:14px;font-weight:500;cursor:pointer;touch-action:manipulation">${s} <span style="font-size:11px;color:var(--muted)">(${inv[s]})</span></button>`
+      `<button onclick="selectExhSaleSize('${s}')" id="exhSaleSize_${s}">${s} <small style="font-size:12px">${inv[s]} left</small></button>`
     ).join('');
     if (available.length === 1) selectExhSaleSize(available[0]);
   }
@@ -19709,7 +19663,7 @@ async function _saveExhProductSale() {
     console.warn('[EXH PRODUCT SALE]', e.message);
     showToast(e.message || 'Could not log sale');
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-receipt"></i> Save Sale'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Save Sale'; }
   }
 }
 
@@ -19759,13 +19713,11 @@ async function openLogExhSaleProduct(productId, btnEl) {
   _exhSaleQty = 1;
   _exhSelectedPayment = '';
 
-  document.getElementById('logExhSaleTitle').textContent = 'Log Sale — ' + product.name;
+  document.getElementById('logExhSaleTitle').textContent = 'Log Sale: ' + product.name;
   if (!pricing) pricing = productPricing(product);
   _suggestExhPrice(pricing.isOnSale ? pricing.salePrice : product.price, pricing);
   document.getElementById('exhSaleNotesInput').value = '';
-  document.querySelectorAll('.exh-pay-btn').forEach(b => {
-    b.style.background = '#fff'; b.style.borderColor = 'var(--border)'; b.style.fontWeight = '400';
-  });
+  document.querySelectorAll('.exh-pay-btn').forEach(b => b.classList.remove('on'));
 
   // Only sizes with stock. Whatever key is stored is offered verbatim, so a
   // legacy letter product can still be sold without any mapping.
@@ -19776,7 +19728,7 @@ async function openLogExhSaleProduct(productId, btnEl) {
     sizesBtns.innerHTML = '<div style="font-size:13px;color:var(--muted)">No stock remaining</div>';
   } else {
     sizesBtns.innerHTML = available.map(s =>
-      `<button onclick="selectExhSaleSize('${s}')" id="exhSaleSize_${s}" style="padding:10px 16px;border:2px solid var(--border);border-radius:8px;background:#fff;font-size:14px;font-weight:500;cursor:pointer;touch-action:manipulation">${s} <span style="font-size:11px;color:var(--muted)">(${inv[s]})</span></button>`
+      `<button onclick="selectExhSaleSize('${s}')" id="exhSaleSize_${s}">${s} <small style="font-size:12px">${inv[s]} left</small></button>`
     ).join('');
     if (available.length === 1) selectExhSaleSize(available[0]);
   }
@@ -19830,13 +19782,7 @@ function _exhSaleStockFor(size) {
 
 function selectExhSaleSize(size) {
   _exhSaleSize = size;
-  document.querySelectorAll('[id^="exhSaleSize_"]').forEach(b => {
-    const isSelected = b.id === 'exhSaleSize_' + size;
-    b.style.borderColor = isSelected ? 'var(--burgundy)' : 'var(--border)';
-    b.style.background = isSelected ? 'var(--burgundy)' : '#fff';
-    b.style.color = isSelected ? '#fff' : 'var(--ink)';
-    b.style.fontWeight = isSelected ? '700' : '500';
-  });
+  document.querySelectorAll('[id^="exhSaleSize_"]').forEach(b => b.classList.toggle('on', b.id === 'exhSaleSize_' + size));
   // Clamp qty to remaining for this size
   const maxQty = _exhSaleStockFor(size) || 1;
   _exhSaleQty = Math.min(_exhSaleQty, maxQty);
@@ -19851,13 +19797,7 @@ function _exhSaleQtyChange(delta) {
 
 function selectExhPayment(method) {
   _exhSelectedPayment = method;
-  document.querySelectorAll('.exh-pay-btn').forEach(b => {
-    const isSelected = b.getAttribute('data-method') === method;
-    b.style.background = isSelected ? 'var(--burgundy)' : '#fff';
-    b.style.color = isSelected ? '#fff' : 'var(--ink)';
-    b.style.borderColor = isSelected ? 'var(--burgundy)' : 'var(--border)';
-    b.style.fontWeight = isSelected ? '700' : '400';
-  });
+  document.querySelectorAll('.exh-pay-btn').forEach(b => b.classList.toggle('on', b.dataset.method === method));
 }
 
 async function saveExhSale() {
@@ -19902,7 +19842,7 @@ async function saveExhSale() {
     console.warn('[EXH SAVE SALE]', e.message);
     showToast(e.message || 'Could not log sale');
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-receipt"></i> Save Sale'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Save Sale'; }
   }
 }
 
@@ -19910,8 +19850,8 @@ function voidExhSale(saleId) {
   const sale = exhSales.find(s => s.id === saleId);
   if (!sale) return;
   _showActionMenu('Void this sale?', [
-    { label: 'The quantity will be returned to inventory. Tap to void.', fn: () => _confirmVoidExhSale(saleId), danger: true }
-  ]);
+    { label: 'Void Sale', fn: () => _confirmVoidExhSale(saleId), danger: true }
+  ], `${Number(sale.quantity) > 1 ? `${sale.quantity} pieces go` : 'The piece goes'} back into stock.`);
 }
 
 async function _confirmVoidExhSale(saleId) {
@@ -20004,12 +19944,12 @@ function openExhPhotoLightbox(idx, source) {
     if (!item) return;
     photo = _getExhItemPhoto(item);
     const remaining = _exhItemRemaining(item);
-    caption = `${item.name} · ${remaining} remaining`;
+    caption = `${item.name}, ${remaining} left`;
   } else if (source === 'prod') {
     const p = inventory.find(x => x.id === (window._exhInvProductIds || [])[idx]);
     if (!p) return;
     photo = largeImageSrc(getPrimaryProductImage(p));
-    caption = `${p.name} · ${_exhProductRemaining(p)} remaining`;
+    caption = `${p.name}, ${_exhProductRemaining(p)} left`;
   } else if (source === 'sale') {
     const saleId = (window._exhSaleIds || [])[idx];
     // exhSales is reversed in the HTML, so re-find the sale
@@ -20019,7 +19959,7 @@ function openExhPhotoLightbox(idx, source) {
     const item = exhItems.find(i => i.id === sale.item_id);
     const soldProduct = (!item && sale.product_id) ? inventory.find(p => p.id === sale.product_id) : null;
     photo = item ? _getExhItemPhoto(item) : soldProduct ? largeImageSrc(getPrimaryProductImage(soldProduct)) : null;
-    caption = `${item?.name || soldProduct?.name || 'Unknown'} · Size ${sale.size} · ${_exhSaleAmount(sale.sold_price_usd, sale.quantity)}`;
+    caption = `${item?.name || soldProduct?.name || 'Unknown'}, size ${sale.size}, ${_exhSaleAmount(sale.sold_price_usd, sale.quantity)}`;
   }
   if (!photo) return;
   const lb = document.getElementById('exhPhotoLightbox');
