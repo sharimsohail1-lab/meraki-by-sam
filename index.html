@@ -187,9 +187,9 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .collection-name-text { font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Collection suggestion chips */
-.coll-suggestion, .chip { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 20px; background: white; color: var(--ink); font-size: 13px; cursor: pointer; }
-.coll-suggestion::after, .chip::after { content: ''; position: absolute; inset: -4px; }
-.coll-suggestion.on, .chip.on { background: var(--burgundy); border-color: var(--burgundy); color: white; }
+.coll-suggestion, .chip, .size-pill { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 20px; background: white; color: var(--ink); font-size: 13px; cursor: pointer; }
+.coll-suggestion::after, .chip::after, .size-pill::after { content: ''; position: absolute; inset: -4px; }
+.coll-suggestion.on, .chip.on, .chip.selected, .size-pill.selected { background: var(--burgundy); border-color: var(--burgundy); color: white; }
 
 /* WhatsApp Import */
 .whatsapp-import-btn { width:100%; background:white; border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; display:flex; align-items:center; gap:12px; cursor:pointer; margin-bottom:14px; text-align:left; font-family:'Inter',sans-serif; }
@@ -386,13 +386,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 
 
 /* PEOPLE */
-.customer-row { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
-.customer-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--burgundy); color: var(--gold-light); display: flex; align-items: center; justify-content: center; font-size: 16px; font-family: 'Playfair Display', serif; font-weight: 700; flex-shrink: 0; }
-.customer-name { font-size: 14px; font-weight: 500; color: var(--ink); }
-.customer-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
-.size-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-.size-pill { padding: 6px 12px; border: 1px solid var(--border); border-radius: 20px; font-size: 12px; cursor: pointer; background: white; color: var(--muted); font-family: 'Inter', sans-serif; }
-.size-pill.selected { background: var(--burgundy); color: white; border-color: var(--burgundy); }
+.size-pills { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* SHOW / Exhibition */
 .exhibition-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; cursor: pointer; }
@@ -647,30 +641,23 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
         <button class="btn btn-primary btn-sm" id="peopleAddBtn" onclick="_peopleAddAction()"><i class="ti ti-plus"></i> Add</button>
       </div>
       <!-- Tabs -->
-      <div style="display:flex;gap:0;margin-bottom:14px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#fff" id="peopleTabs">
-        <button onclick="_setPeopleTab('leads')" id="tab-leads" style="flex:1;padding:9px;border:none;background:var(--burgundy);color:#fff;font-size:12px;font-weight:600;cursor:pointer;touch-action:manipulation">Leads</button>
-        <button onclick="_setPeopleTab('contacts')" id="tab-contacts" style="flex:1;padding:9px;border:none;border-left:1px solid var(--border);background:transparent;color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;touch-action:manipulation">Contacts</button>
+      <div class="seg" id="peopleTabs">
+        <button class="active" id="tab-leads" onclick="_setPeopleTab('leads')">Leads</button>
+        <button id="tab-contacts" onclick="_setPeopleTab('contacts')">Contacts</button>
       </div>
       <!-- Leads panel -->
       <div id="panel-leads">
         <div id="leadsPtrIndicator" style="display:none;text-align:center;padding:8px 0;font-size:12px;color:var(--muted)"><i class="ti ti-refresh"></i> Refreshing…</div>
         <!-- QR card -->
-        <div onclick="openLeadQR()" style="display:flex;align-items:center;gap:14px;background:var(--gold-pale,#fffbf0);border:1px solid var(--gold,#c9a84c);border-radius:12px;padding:14px 16px;margin-bottom:14px;cursor:pointer;touch-action:manipulation">
-          <div style="width:40px;height:40px;background:var(--burgundy);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-            <i class="ti ti-qrcode" style="font-size:22px;color:#fff"></i>
-          </div>
-          <div style="flex:1;min-width:0">
-            <div style="font-weight:600;font-size:14px">APPNA'26 Signup QR</div>
-            <div style="font-size:12px;color:var(--muted)">Show customers — scan to join catalog list</div>
-          </div>
-          <i class="ti ti-chevron-right" style="color:var(--muted)"></i>
+        <div class="list-box" style="margin-bottom:14px">
+          <button class="list-row" onclick="openLeadQR()"><i class="ti ti-qrcode" style="font-size:22px;color:var(--burgundy)"></i><div style="flex:1">APPNA'26 Signup QR</div><i class="ti ti-chevron-right"></i></button>
         </div>
         <!-- Filter pills -->
-        <div style="display:flex;gap:8px;margin-bottom:12px">
-          <button onclick="_setLeadsFilter('all',this)" class="tab-pill active" style="font-size:12px;padding:6px 14px">All</button>
-          <button onclick="_setLeadsFilter('appna26',this)" class="tab-pill" style="font-size:12px;padding:6px 14px">APPNA'26</button>
-          <button onclick="_setLeadsFilter('salon',this)" class="tab-pill" style="font-size:12px;padding:6px 14px">Salon Rack</button>
-          <button onclick="_setLeadsFilter('diwali',this)" class="tab-pill" style="font-size:12px;padding:6px 14px">Diwali</button>
+        <div class="tab-pills">
+          <button onclick="_setLeadsFilter('all',this)" class="tab-pill active">All</button>
+          <button onclick="_setLeadsFilter('appna26',this)" class="tab-pill">APPNA'26</button>
+          <button onclick="_setLeadsFilter('salon',this)" class="tab-pill">Salon Rack</button>
+          <button onclick="_setLeadsFilter('diwali',this)" class="tab-pill">Diwali</button>
         </div>
         <div id="leadsList"></div>
       </div>
@@ -1522,9 +1509,9 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title" id="t-addCustomer">Add Customer</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('addCustomerSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div class="field-label">Name *</div>
+    <div class="field-label">Name</div>
     <input type="text" id="custNameInput" class="field-input" style="margin-bottom:12px">
-    <div class="field-label">Phone (WhatsApp)</div>
+    <div class="field-label">WhatsApp number</div>
     <input type="tel" id="custPhoneInput" class="field-input" style="margin-bottom:12px">
     <div class="field-label">Size</div>
     <div class="size-pills" id="custSizePills" style="margin-bottom:12px">
@@ -1535,7 +1522,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="size-pill" onclick="selectSize(this,'XL')">XL</div>
       <div class="size-pill" onclick="selectSize(this,'XXL')">XXL</div>
     </div>
-    <div class="field-label">Max Budget</div>
+    <div class="field-label">Most they spend</div>
     <div class="size-pills" id="custBudgetPills" style="margin-bottom:12px">
       <div class="size-pill" onclick="selectBudget(this,100)">$100</div>
       <div class="size-pill" onclick="selectBudget(this,150)">$150</div>
@@ -1543,7 +1530,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="size-pill" onclick="selectBudget(this,300)">$300</div>
       <div class="size-pill" onclick="selectBudget(this,500)">$500+</div>
     </div>
-    <div class="field-label">Preferred Colours</div>
+    <div class="field-label">Favorite colors</div>
     <input type="text" id="custColorsInput" class="field-input" placeholder="e.g. green, pink, pastels" style="margin-bottom:12px">
     <div class="field-label">Occasions</div>
     <div class="chip-row" id="custOccasionChips" style="margin-bottom:12px">
@@ -1555,7 +1542,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     </div>
     <div class="field-label">Notes</div>
     <textarea id="custNotesInput" class="field-input" placeholder="e.g. daughter getting married, likes modest cuts" style="margin-bottom:12px"></textarea>
-    <button class="btn btn-primary" onclick="saveCustomer()"><i class="ti ti-device-floppy"></i> Save Customer</button>
+    <button class="btn btn-primary" onclick="saveCustomer()">Save Customer</button>
   </div>
 </div>
 
@@ -1569,21 +1556,20 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="customerDetailSheet" onclick="closeSheetOutside(event,'customerDetailSheet')">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+    <div class="sheet-head">
+      <div class="sheet-title" id="custDetailName"></div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('customerDetailSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div class="customer-avatar" id="custDetailAvatar" style="width:56px;height:56px;font-size:22px;margin-bottom:12px"></div>
-    <div class="sheet-title" id="custDetailName"></div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:14px" id="custDetailMeta"></div>
-    <div style="font-size:12px;line-height:1.7;margin-bottom:14px;background:var(--gold-pale);padding:10px;border-radius:8px" id="custDetailNotes" style="display:none"></div>
-    <button class="btn btn-green" onclick="suggestItemsForCustomer()"><i class="ti ti-wand"></i> Suggest Items for Her</button>
-    <button class="btn btn-secondary" onclick="generateCustomerWhatsApp()"><i class="ti ti-brand-whatsapp"></i> Generate WhatsApp Message</button>
+    <div class="meta-line" style="font-size:14px;margin-bottom:8px" id="custDetailMeta"></div>
+    <div style="font-size:14px;line-height:1.5" id="custDetailNotes"></div>
+    <button class="btn btn-primary" style="margin-top:18px" onclick="suggestItemsForCustomer()">Suggest Pieces</button>
+    <button class="btn btn-secondary" onclick="generateCustomerWhatsApp()">Write WhatsApp Message</button>
     <div id="customerSuggestOutput" style="display:none;margin-top:10px"></div>
     <div id="customerWhatsAppOutput" style="display:none">
       <div class="whatsapp-box" id="customerWhatsAppText"></div>
       <button class="copy-btn" onclick="copyCustomerMsg(this)"><i class="ti ti-copy" style="font-size:15px"></i> Copy</button>
     </div>
-    <button class="btn btn-red" style="margin-top:14px" onclick="deleteCustomer()">Delete Customer</button>
+    <button class="btn btn-quiet-danger" style="margin-top:14px" onclick="deleteCustomer()">Delete Customer</button>
   </div>
 </div>
 
@@ -1595,13 +1581,13 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title">Add Lead</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('addLeadSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div class="field-label">Name *</div>
-    <input type="text" id="leadNameInput" class="field-input" placeholder="Customer name" style="margin-bottom:12px">
-    <div class="field-label">Phone *</div>
+    <div class="field-label">Name</div>
+    <input type="text" id="leadNameInput" class="field-input" style="margin-bottom:12px">
+    <div class="field-label">Phone</div>
     <input type="tel" id="leadPhoneInput" class="field-input" placeholder="(732) 555-1234" style="margin-bottom:12px" inputmode="tel">
-    <div class="field-label">Email <span style="font-size:11px;font-weight:400;color:var(--muted)">(optional)</span></div>
+    <div class="field-label">Email</div>
     <input type="email" id="leadEmailInput" class="field-input" placeholder="you@example.com" style="margin-bottom:12px" inputmode="email">
-    <div class="field-label">State *</div>
+    <div class="field-label">State</div>
     <select id="leadStateInput" class="field-input" style="margin-bottom:12px">
       <option value="">Select state</option>
       <option>AL</option><option>AK</option><option>AZ</option><option>AR</option><option>CA</option>
@@ -1615,7 +1601,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <option>SD</option><option>TN</option><option>TX</option><option>UT</option><option>VT</option>
       <option>VA</option><option>WA</option><option>WV</option><option>WI</option><option>WY</option>
     </select>
-    <div class="field-label">Preferred sizes <span style="font-size:11px;font-weight:400;color:var(--muted)">(optional)</span></div>
+    <div class="field-label">Preferred sizes</div>
     <div class="size-pills" id="leadSizePills" style="margin-bottom:12px;flex-wrap:wrap">
       <div class="size-pill" onclick="toggleLeadSize(this,'38')">38</div>
       <div class="size-pill" onclick="toggleLeadSize(this,'40')">40</div>
@@ -1627,7 +1613,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="size-pill" onclick="toggleLeadSize(this,'52')">52</div>
       <div class="size-pill" onclick="toggleLeadSize(this,'Free Size')">Free Size</div>
     </div>
-    <div class="field-label">Interested in <span style="font-size:11px;font-weight:400;color:var(--muted)">(optional)</span></div>
+    <div class="field-label">Interested in</div>
     <div class="chip-row" id="leadInterestChips" style="margin-bottom:12px">
       <div class="chip" onclick="toggleLeadInterest(this,'Casual')">Casual</div>
       <div class="chip" onclick="toggleLeadInterest(this,'Semi-formal')">Semi-formal</div>
@@ -1636,20 +1622,20 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="chip" onclick="toggleLeadInterest(this,'Party')">Party</div>
       <div class="chip" onclick="toggleLeadInterest(this,'Unstitched')">Unstitched</div>
     </div>
-    <div class="field-label">Preferred contact <span style="font-size:11px;font-weight:400;color:var(--muted)">(optional)</span></div>
+    <div class="field-label">Preferred contact</div>
     <div class="size-pills" id="leadContactPills" style="margin-bottom:12px">
       <div class="size-pill" onclick="selectLeadContact(this,'WhatsApp')">WhatsApp</div>
       <div class="size-pill" onclick="selectLeadContact(this,'Text')">Text</div>
       <div class="size-pill" onclick="selectLeadContact(this,'Either')">Either</div>
     </div>
-    <div class="field-label">Did they buy? <span style="font-size:11px;font-weight:400;color:var(--muted)">(optional)</span></div>
+    <div class="field-label">Did they buy?</div>
     <div class="size-pills" id="leadPurchasedPills" style="margin-bottom:12px">
       <div class="size-pill" onclick="selectLeadPurchased(this,true)">Yes</div>
       <div class="size-pill" onclick="selectLeadPurchased(this,false)">No</div>
     </div>
-    <div class="field-label">Notes <span style="font-size:11px;font-weight:400;color:var(--muted)">(optional)</span></div>
+    <div class="field-label">Notes</div>
     <input type="text" id="leadNotesInput" class="field-input" placeholder="e.g. looking for Eid, wants size 44" style="margin-bottom:16px">
-    <button class="btn btn-primary" onclick="saveLead()"><i class="ti ti-device-floppy"></i> Save Lead</button>
+    <button class="btn btn-primary" onclick="saveLead()">Save Lead</button>
   </div>
 </div>
 
@@ -1662,10 +1648,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('leadQRSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div id="leadQRCode" style="width:240px;height:240px;margin:4px auto 16px;padding:12px;background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)"></div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:4px">Scan to join Meraki catalog updates</div>
-    <div style="font-size:12px;font-weight:600;color:var(--burgundy);margin-bottom:6px">Source: APPNA'26</div>
-    <div id="leadQRUrl" style="font-size:11px;color:var(--muted);word-break:break-all;margin-bottom:16px"></div>
-    <button class="btn btn-secondary" onclick="copyLeadSignupLink()"><i class="ti ti-copy"></i> Copy signup link</button>
+    <div style="font-size:15px;margin-bottom:16px">Scan to join Meraki catalog updates</div>
+    <button class="btn btn-secondary" onclick="copyLeadSignupLink()">Copy signup link</button>
   </div>
 </div>
 
@@ -17641,21 +17625,23 @@ let selectedSize = null;
 let selectedBudget = null;
 let selectedOccasions = new Set();
 
+const _factSpans = list => list.filter(Boolean).map(f => `<span>${_esc(f)}</span>`).join('');
+
 function renderCustomers() {
   const list = document.getElementById('customerList');
   const failed = _listErrorHtml('customers');
   if (!customers.length) {
-    list.innerHTML = failed || '<div class="empty"><i class="ti ti-users"></i><p>No customers yet. Add one to track preferences and send personalized messages.</p></div>';
+    list.innerHTML = failed || '<div class="empty-note">No contacts yet. Add one to keep their size, budget and tastes.</div>';
     return;
   }
-  list.innerHTML = failed + customers.map(c => `
-    <div class="customer-row" onclick="openCustomerDetail('${c.id}')">
-      <div class="customer-avatar">${_esc(c.name[0].toUpperCase())}</div>
-      <div>
-        <div class="customer-name">${_esc(c.name)}</div>
-        <div class="customer-meta">${_esc([c.size ? 'Size ' + c.size : '', c.budget_max ? 'Budget $' + c.budget_max : '', c.preferred_occasions].filter(Boolean).join(' · '))}</div>
+  list.innerHTML = failed + `<div class="list-box">${customers.map(c => `
+    <button class="list-row" onclick="openCustomerDetail('${c.id}')">
+      <div style="flex:1">
+        <div class="row-name">${_esc(c.name)}</div>
+        <div class="meta-line">${_factSpans([c.size && 'Size ' + c.size, c.budget_max && 'Up to $' + c.budget_max, c.preferred_occasions])}</div>
       </div>
-    </div>`).join('');
+      <i class="ti ti-chevron-right"></i>
+    </button>`).join('')}</div>`;
 }
 
 // ─── LEADS ───────────────────────────────────────────────────────────────────
@@ -17671,15 +17657,9 @@ function _setPeopleTab(tab) {
   _currentPeopleTab = tab;
   document.getElementById('panel-leads').style.display = tab === 'leads' ? '' : 'none';
   document.getElementById('panel-contacts').style.display = tab === 'contacts' ? '' : 'none';
-  const leadsBtn = document.getElementById('tab-leads');
-  const contactsBtn = document.getElementById('tab-contacts');
-  leadsBtn.style.background = tab === 'leads' ? 'var(--burgundy)' : 'transparent';
-  leadsBtn.style.color = tab === 'leads' ? '#fff' : 'var(--ink)';
-  contactsBtn.style.background = tab === 'contacts' ? 'var(--burgundy)' : 'transparent';
-  contactsBtn.style.color = tab === 'contacts' ? '#fff' : 'var(--ink)';
+  ['leads', 'contacts'].forEach(t => document.getElementById('tab-' + t).classList.toggle('active', t === tab));
   if (tab === 'contacts') renderCustomers();
   if (tab === 'leads') renderLeads();
-  document.getElementById('peopleAddBtn').title = tab === 'leads' ? 'Add Lead' : 'Add Contact';
 }
 
 function _peopleAddAction() {
@@ -17701,7 +17681,7 @@ function renderLeads() {
   if (filter) visible = visible.filter(l => l.source_event === filter.source_event);
   const failed = _listErrorHtml('leads');
   if (!visible.length) {
-    list.innerHTML = failed || `<div class="empty" style="padding:40px 0"><i class="ti ti-user-plus"></i><p>${filter ? `No ${_esc(filter.label)} leads yet.` : 'No leads yet. Share the QR to get started.'}</p></div>`;
+    list.innerHTML = failed || `<div class="empty-note">${filter ? `No ${_esc(filter.label)} leads yet.` : 'No leads yet. People who scan the signup QR appear here.'}</div>`;
     return;
   }
   window._leadIds = [];
@@ -17712,23 +17692,21 @@ function renderLeads() {
     const interests = Array.isArray(lead.interests) ? lead.interests : [];
     const phone = lead.phone || '';
     const waPhone = _waDigits(phone);
-    return `<div class="exh-item-card" style="padding:14px">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px">
-        <div style="font-weight:600;font-size:15px">${_esc(lead.name)}</div>
-        <button onclick="deleteLeadPrompt(window._leadIds[${idx}])" style="background:none;border:none;padding:4px;cursor:pointer;color:var(--muted);font-size:16px;touch-action:manipulation"><i class="ti ti-trash"></i></button>
+    const line = list => `<div class="meta-line">${_factSpans(list)}</div>`;
+    return `<div class="exh-item-card">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between">
+        <div class="row-name">${_esc(lead.name)}</div>
+        <button class="icon-btn" style="font-size:18px" aria-label="Delete ${_esc(lead.name)}" onclick="deleteLeadPrompt(window._leadIds[${idx}])"><i class="ti ti-trash"></i></button>
       </div>
-      ${phone ? `<div style="font-size:13px;color:var(--muted);margin-bottom:3px">${_esc(_fmtPhone(phone))}${lead.state ? ' · ' + _esc(_fmtState(lead.state)) : ''}</div>` : (lead.state ? `<div style="font-size:13px;color:var(--muted);margin-bottom:3px">${_esc(_fmtState(lead.state))}</div>` : '')}
-      ${lead.email ? `<div style="font-size:13px;color:var(--muted);margin-bottom:3px">${_esc(lead.email)}</div>` : ''}
-      ${sizes.length ? `<div style="font-size:12px;color:var(--muted);margin-bottom:3px">Sizes: ${_esc(sizes.join(', '))}</div>` : ''}
-      ${lead.preferred_contact ? `<div style="font-size:12px;color:var(--muted);margin-bottom:3px">Contact: ${_esc(lead.preferred_contact)}</div>` : ''}
-      ${interests.length ? `<div style="font-size:12px;color:var(--muted);margin-bottom:3px">Interests: ${_esc(interests.join(', '))}</div>` : ''}
-      ${lead.has_purchased !== null && lead.has_purchased !== undefined ? `<div style="font-size:12px;color:var(--muted);margin-bottom:3px">Purchased: ${lead.has_purchased ? 'Yes' : 'No'}</div>` : ''}
-      ${lead.notes ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-style:italic">"${_esc(lead.notes)}"</div>` : ''}
-      <div style="font-size:11px;font-weight:600;color:var(--burgundy);margin-bottom:10px">Registered at: ${_esc(lead.source_event || 'Unknown')}</div>
-      ${phone ? `<div style="display:flex;gap:8px">
-        <button onclick="navigator.clipboard.writeText(leads.find(l => l.id === window._leadIds[${idx}]).phone);showToast('Phone copied')" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;cursor:pointer;touch-action:manipulation"><i class="ti ti-copy"></i> Copy</button>
-        <a href="https://wa.me/${waPhone}" target="_blank" style="flex:1;padding:8px;border:1px solid #25D366;border-radius:8px;background:#fff;font-size:12px;cursor:pointer;text-decoration:none;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:4px;touch-action:manipulation"><i class="ti ti-brand-whatsapp" style="color:#25D366"></i> WhatsApp</a>
-        <a href="sms:${phone.replace(/[^\d+]/g, '')}" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;cursor:pointer;text-decoration:none;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:4px;touch-action:manipulation"><i class="ti ti-message"></i> Text</a>
+      ${line([phone && _fmtPhone(phone), lead.state && _fmtState(lead.state)])}
+      ${line([lead.email])}
+      ${line([sizes.length && 'Size ' + sizes.join(', '), interests.join(', '), lead.has_purchased === true && 'Has bought', lead.has_purchased === false && 'Has not bought'])}
+      ${line([lead.preferred_contact && lead.preferred_contact !== 'Either' && 'Prefers ' + lead.preferred_contact, !filter && 'From ' + (lead.source_event || 'an unknown source')])}
+      ${lead.notes ? `<div style="font-size:13px;line-height:1.5;margin-top:4px">${_esc(lead.notes)}</div>` : ''}
+      ${phone ? `<div style="display:flex;gap:8px;margin-top:12px">
+        <a class="line-btn" style="flex:1;text-decoration:none" href="https://wa.me/${waPhone}" target="_blank">WhatsApp</a>
+        <a class="line-btn" style="flex:1;text-decoration:none" href="sms:${phone.replace(/[^\d+]/g, '')}">Text</a>
+        <button class="line-btn" style="flex:1" onclick="navigator.clipboard.writeText(leads.find(l => l.id === window._leadIds[${idx}]).phone);showToast('Phone copied')">Copy number</button>
       </div>` : ''}
     </div>`;
   }).join('');
@@ -17848,7 +17826,7 @@ async function saveLead() {
 async function deleteLeadPrompt(id) {
   const lead = leads.find(l => l.id === id);
   if (!lead) return;
-  if (!confirm('Delete lead for ' + lead.name + '?')) return;
+  if (!confirm('Delete the lead for ' + lead.name + '? This can’t be undone.')) return;
   try {
     await db('delete', 'customer_leads', { id });
     leads = leads.filter(l => l.id !== id);
@@ -17895,8 +17873,6 @@ function openLeadQR() {
   console.log('[QR] opening signup QR sheet', { signupUrl });
   console.log('[QR] library available', { QRCode: !!window.QRCode });
   const container = document.getElementById('leadQRCode');
-  const urlEl = document.getElementById('leadQRUrl');
-  if (urlEl) urlEl.textContent = signupUrl;
   container.innerHTML = '';
   console.log('[QR] container', container);
   if (typeof QRCode === 'undefined') {
@@ -17979,15 +17955,11 @@ function openCustomerDetail(id) {
   currentCustomer = customers.find(c => c.id === id);
   if (!currentCustomer) return;
   const c = currentCustomer;
-  document.getElementById('custDetailAvatar').textContent = c.name[0].toUpperCase();
   document.getElementById('custDetailName').textContent = c.name;
-  document.getElementById('custDetailMeta').textContent = [
-    c.phone ? '📱 ' + c.phone : '',
-    c.size ? 'Size ' + c.size : '',
-    c.budget_max ? 'Budget up to $' + c.budget_max : '',
-    c.preferred_colors ? 'Likes: ' + c.preferred_colors : '',
-    c.preferred_occasions ? 'Occasions: ' + c.preferred_occasions : '',
-  ].filter(Boolean).join(' · ');
+  document.getElementById('custDetailMeta').innerHTML = _factSpans([
+    c.phone && _fmtPhone(c.phone), c.size && 'Size ' + c.size, c.budget_max && 'Up to $' + c.budget_max,
+    c.preferred_colors && 'Likes ' + c.preferred_colors, c.preferred_occasions,
+  ]);
   const notesEl = document.getElementById('custDetailNotes');
   notesEl.textContent = c.notes || '';
   notesEl.style.display = c.notes ? 'block' : 'none';
@@ -18003,7 +17975,7 @@ async function suggestItemsForCustomer() {
   if (!avail.length) { showToast('No available items to suggest'); return; }
   const output = document.getElementById('customerSuggestOutput');
   output.style.display = 'block';
-  output.innerHTML = '<div style="font-size:12px;color:var(--muted)">Finding matches...</div>';
+  output.innerHTML = '<div style="font-size:12px;color:var(--muted)">Finding pieces…</div>';
   const listing = avail.map(p => `${p.sku}: ${p.name}, ${p.colors || ''}, ${p.occasion || ''}, $${p.price || '?'}`).join('\n');
   const prompt = `Customer: ${c.name}. Size: ${c.size || 'unknown'}. Budget: ${c.budget_max ? 'up to $' + c.budget_max : 'unknown'}. Preferred colors: ${c.preferred_colors || 'any'}. Occasions: ${c.preferred_occasions || 'any'}. Notes: ${c.notes || 'none'}.\n\nAvailable items:\n${listing}\n\nSuggest the top 3 best matches with a brief reason for each. Be concise.`;
   try {
@@ -18019,7 +17991,7 @@ async function generateCustomerWhatsApp() {
   const output = document.getElementById('customerWhatsAppOutput');
   const textEl = document.getElementById('customerWhatsAppText');
   output.style.display = 'block';
-  textEl.textContent = 'Generating...';
+  textEl.textContent = 'Writing…';
   const items = avail.map(p => `${p.name} — $${p.price || '?'}`).join('\n');
   const prompt = `Write a personalized WhatsApp message from Meraki by Saima to customer ${c.name}. Mention their preferences (${c.preferred_colors || 'elegant colors'}, ${c.preferred_occasions || 'special occasions'}). Suggest a few pieces naturally. Keep it warm, brief, and conversational. Mention they can DM to see photos.\n\nAvailable pieces:\n${items}`;
   try {
@@ -18036,7 +18008,7 @@ function copyCustomerMsg(btn) {
 
 async function deleteCustomer() {
   if (!currentCustomer) return;
-  if (!confirm('Delete ' + currentCustomer.name + '?')) return;
+  if (!confirm('Delete ' + currentCustomer.name + '? This can’t be undone.')) return;
   try {
     await db('delete', 'customers', { id: currentCustomer.id });
     customers = customers.filter(c => c.id !== currentCustomer.id);
