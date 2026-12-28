@@ -793,18 +793,17 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title" id="t-settingsTitle">Settings</div>
       <button class="icon-btn" aria-label="Close" onclick="closeModal('settingsModal')"><i class="ti ti-x"></i></button>
     </div>
-    <div class="field-label">Anthropic API Key</div>
-    <input type="password" id="claudeKeyInput" class="field-input" placeholder="sk-ant-..." style="margin-bottom:6px">
-    <button class="btn btn-plain" onclick="saveSettings()"><span id="t-saveSettings">Save</span></button>
-    <div class="field-label" style="margin-top:14px">Image Generation Provider</div>
-    <select id="imageGenProviderSelect" class="field-input" onchange="setImageGenProvider(this.value)" style="margin-bottom:20px">
-      <option value="ideogram">Ideogram v4 (active)</option>
-    </select>
+    <div class="photo-setup">
+      <div class="field-label">Image Generation Provider</div>
+      <select id="imageGenProviderSelect" class="field-input" onchange="setImageGenProvider(this.value)" style="margin-bottom:20px">
+        <option value="ideogram">Ideogram v4 (active)</option>
+      </select>
+    </div>
     <div class="list-box">
-      <button class="list-row" onclick="closeModal('settingsModal');openModelTemplateSheet()"><div style="flex:1">Manage Model Templates</div><i class="ti ti-chevron-right"></i></button>
+      <button class="list-row photo-setup" onclick="closeModal('settingsModal');openModelTemplateSheet()"><div style="flex:1">Manage Model Templates</div><i class="ti ti-chevron-right"></i></button>
       <button class="list-row" id="bulkPrefillBtn" onclick="prefillAllGarmentDetails(this)"><div style="flex:1">Fill garment details from analysis<div class="note">Only empty Colour and Recommended Occasion</div></div></button>
       <button class="list-row" onclick="closeModal('settingsModal');openWebsiteSettings()"><div style="flex:1">Website Settings</div><i class="ti ti-chevron-right"></i></button>
-      <button class="list-row" onclick="closeModal('settingsModal');openLabSheet()"><div style="flex:1">Provider Lab &amp; Benchmarks</div><i class="ti ti-chevron-right"></i></button>
+      <button class="list-row photo-setup" onclick="closeModal('settingsModal');openLabSheet()"><div style="flex:1">Provider Lab &amp; Benchmarks</div><i class="ti ti-chevron-right"></i></button>
       <button class="list-row" onclick="closeModal('settingsModal');lockAdminDevice()"><div style="flex:1">Lock this device<div class="note">You will be asked for the PIN next time</div></div></button>
     </div>
   </div>
@@ -2258,7 +2257,6 @@ const T = {
     filterSold: 'Sold',
     peopleTitle: 'Customers', showTitle: 'Exhibitions',
     settingsTitle: 'Settings',
-    saveSettings: 'Save',
     updateStatus: 'Status', generateContent: 'Generate Content',
     addCustomer: 'Add Customer', newExhibition: 'New Exhibition',
     exhItems: 'Items at this exhibition',
@@ -2294,7 +2292,6 @@ const T = {
     filterSold: 'فروخت',
     peopleTitle: 'گاہک', showTitle: 'نمائشیں',
     settingsTitle: 'ترتیبات',
-    saveSettings: 'محفوظ کریں',
     updateStatus: 'حالت تبدیل کریں', generateContent: 'مواد بنائیں',
     addCustomer: 'گاہک شامل کریں', newExhibition: 'نئی نمائش',
     exhItems: 'اس نمائش کی چیزیں',
@@ -2417,6 +2414,10 @@ async function callClaude(messages, system = '', maxTokens = 1024) {
 //   { id, label, generate(prompt, refB64, imageWeight) → string (dataUrl or CDN URL) }
 // The rest of the app calls generateModelPhoto() and never references a specific provider.
 // To add a new provider: call registerImageGenProvider(id, provider) anywhere below.
+
+// Set to true to bring back Image Generation Provider, Model Templates and Provider Lab in
+// Settings. They are only hidden: photos use the same provider and templates either way.
+const SHOW_PHOTO_SETUP = false;
 
 const IMAGE_GEN_PROVIDERS = {};
 
@@ -5443,6 +5444,7 @@ function _saleWhenLabel(s) {
 // why" without Saima having to remember which campaigns exist, and sends her to
 // the one place the answer can be changed.
 function renderDetailSaleCard(p) {
+  renderWebsitePreviewPrice(p);
   const el = document.getElementById('detailSaleCard');
   if (!el) return;
   if (!p) { el.style.display = 'none'; el.innerHTML = ''; return; }
@@ -5472,6 +5474,18 @@ function renderDetailSaleCard(p) {
       <span style="flex:1;font-size:13px;line-height:1.5">$${u.salePrice} (${u.discountPercent}% off) in ${_esc(upcoming.name || 'a sale')} ${_esc(_saleWhenLabel(upcoming))}</span>
       <button class="line-btn" onclick="openSalesScreen('${upcoming.id}')">Open sale</button>
     </div>`;
+}
+
+// The price in the order the website prints it: regular price struck through, then the sale
+// price. A sold out piece keeps its sale price there too.
+function renderWebsitePreviewPrice(p) {
+  const el = document.getElementById('websitePreviewPrice');
+  if (!el || !p) return;
+  const pr = productPricing(p);
+  el.innerHTML = (pr.isOnSale
+    ? `<s style="color:var(--muted)" aria-label="Regular price $${pr.regularPrice}">$${pr.regularPrice}</s> <strong style="font-weight:600" aria-label="Sale price $${pr.salePrice}">$${pr.salePrice}</strong> ${pr.discountPercent}% off`
+    : pr.regularPrice ? `$${pr.regularPrice}` : '<span style="color:var(--muted)">No price</span>') +
+    (salesLoadError ? '<div class="note" style="color:#7a4500">Sales could not be loaded, so a sale price would be missing here.</div>' : '');
 }
 
 // ── Editor ──────────────────────────────────────────────────────────────────
@@ -10053,7 +10067,7 @@ function renderWebsiteSection(p, keepNote = false) {
           : `<div style="width:56px;height:72px;border-radius:6px;flex-shrink:0;background:var(--sand-light);display:flex;align-items:center;justify-content:center;color:var(--gold-light)"><i class="ti ti-hanger"></i></div>`}
         <div style="flex:1;min-width:0">
           <div style="font-size:13px;font-weight:600;color:var(--ink)">${_esc(payload.name || 'No name')}</div>
-          <div style="font-size:12px;color:${payload.price ? 'var(--ink)' : 'var(--muted)'}">${payload.price ? '$' + payload.price : 'No price'}</div>
+          <div id="websitePreviewPrice" style="font-size:13px;color:var(--ink)"></div>
           <div style="font-size:11px;color:var(--muted);margin-top:2px">${payload.images.length} of ${totalPhotos} photo${totalPhotos === 1 ? '' : 's'} visible on website</div>
         </div>
       </div>` +
@@ -10082,6 +10096,7 @@ function renderWebsiteSection(p, keepNote = false) {
       })() +
       (gdShown.length ? gdShown.map(f => row(f.label, _esc(gdSpecs[f.key].values.join(', ')))).join('') : '') +
       (gdHidden ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">${gdHidden} detail${gdHidden === 1 ? '' : 's'} kept in the app but not shown on the website</div>` : '');
+    renderWebsitePreviewPrice(p);
   }
 
   // Blocking issues and warnings, in plain language.
@@ -10456,7 +10471,7 @@ registerImageGenProvider('fashn', {
     const modelPhoto = localStorage.getItem('fashnModelPhoto');
     console.log('[fashn gen]', { rid: _rid, phase: _phase, found: !!modelPhoto, len: modelPhoto?.length ?? 0, prefix: typeof modelPhoto === 'string' ? modelPhoto.slice(0, 32) : 'none' });
     if (!modelPhoto) {
-      throw new Error('FASHN needs a model photo. Go to Settings → Provider Lab to upload one.');
+      throw new Error('FASHN needs a model photo. Choose one first.');
     }
 
     // Always use a single clean structural image — not a composite, not a detail shot
@@ -10711,7 +10726,7 @@ function applyTranslations() {
     't-filterRes': t.filterRes, 't-filterSold': t.filterSold,
     't-peopleTitle': t.peopleTitle, 't-showTitle': t.showTitle,
     't-settingsTitle': t.settingsTitle,
-    't-saveSettings': t.saveSettings, 't-updateStatus': t.updateStatus,
+    't-updateStatus': t.updateStatus,
     't-addCustomer': t.addCustomer,
     't-newExhibition': t.newExhibition, 't-exhItems': t.exhItems,
     't-exhPriceEach': t.exhPriceEach,
@@ -10792,12 +10807,6 @@ function showScreen(name) {
 function goHomeFromAdd() {
   // goHomeFromAdd is now just a showScreen call — the guard is inside showScreen.
   showScreen('home');
-}
-
-// ─── SETTINGS ─────────────────────────────────────────────────────────────────
-function saveSettings() {
-  closeModal('settingsModal');
-  showToast('Settings saved');
 }
 
 // ─── HOME ─────────────────────────────────────────────────────────────────────
@@ -11680,7 +11689,7 @@ async function generateModelPhoto(targetImgId = 'modelPhotoImg', outputDivId = '
           : '<i class="ti ti-user"></i> <span id="t-genModel">' + (T[lang]?.genModel || 'Generate AI Model Photo') + '</span>';
         setLoading(btnId, false, _fhtml);
       }
-      showToast(loadErr ? 'Could not load models — try again' : 'No templates yet — go to Settings → Manage Templates first');
+      showToast(loadErr ? 'Could not load models — try again' : 'There are no model photos yet.' + (SHOW_PHOTO_SETUP ? ' Add one in Settings → Manage Model Templates.' : ''));
       return;
     }
     // Templates loaded — replace loading state with actual grid
@@ -12343,6 +12352,9 @@ async function init() {
     document.getElementById('headerLogo').src = MERAKI_LOGO_SRC;
   }
   applyTranslations();
+  if (!SHOW_PHOTO_SETUP) document.querySelectorAll('.photo-setup').forEach(el => el.remove());
+  // Old versions kept an API key on the phone. Nothing reads it any more.
+  localStorage.removeItem('meraki_claude_key');
 
   // The unlock flag alone is not enough: a device remembered before the
   // credential was stored, or one where the credential write failed, would boot
@@ -20240,7 +20252,7 @@ function _renderFashnPickerGrid() {
   const cfsApproved = _getApprovedCFSTemplates();
 
   if (!approved.length && !cfsApproved.length) {
-    el.innerHTML = '<div style="font-size:13px;color:var(--muted);text-align:center;padding:20px 0">No approved templates yet.<br>Go to Settings → Manage Templates,<br>generate templates and approve them.</div>';
+    el.innerHTML = `<div class="empty-note">No model photo is approved yet.${SHOW_PHOTO_SETUP ? ' Approve one in Settings → Manage Model Templates.' : ''}</div>`;
     return;
   }
 
@@ -20298,7 +20310,7 @@ async function _confirmFashnPicker() {
     await loadModelTemplates();
     defIdToUse = getNextCFSTemplate();
     if (!defIdToUse) {
-      showToast('No approved Classic Front Stand templates. Approve some in Settings → Manage Templates.');
+      showToast('No approved Classic Front Stand templates.' + (SHOW_PHOTO_SETUP ? ' Approve some in Settings → Manage Model Templates.' : ''));
       _fashnPickerConfirming = false;
       if (_confirmBtn) { _confirmBtn.disabled = false; _confirmBtn.innerHTML = 'Generate with Selected'; }
       return;

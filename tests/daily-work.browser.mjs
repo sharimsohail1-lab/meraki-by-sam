@@ -1062,3 +1062,72 @@ test('the Website section says Sold out as soon as the last size sells', async (
   assert.deepEqual(await says(), [false, false]);
   assert.equal(await page.inputValue('#websiteFulfilInput'), 'Ships Friday');
 });
+
+test('what the website will show has the price the website charges today', async () => {
+  const live = { website_status: 'published', website_availability: 'ready_now' };
+  const a = await piece('Piece A', { price: 185, ...live }), out = await piece('Piece B', { price: 185, size_inventory: { 38: 0 }, status: 'sold', ...live });
+  const today = `(now() AT TIME ZONE 'America/New_York')::date`;
+  const sale = (name, from, to) => app.sql(`INSERT INTO sales (name, enabled, scope_type, default_discount_percent, starts_on, ends_on) VALUES ('${name}', true, 'sitewide', 20, ${from}, ${to}) RETURNING id`).then(r => r[0].id);
+  const shown = async p => {
+    await openDetail(p.id);
+    const text = (await page.locator('#websitePreviewPrice').textContent()).trim(), struck = await page.locator('#websitePreviewPrice s').allTextContents();
+    await page.evaluate(() => closeProductDetail()); return [text, struck];
+  };
+  const fresh = async () => { await page?.context().close(); page = await openApp(browser, app); };
+  const regular = ['$185', []], reduced = ['$185 $148 20% off', ['$185']];
+
+  await fresh(); assert.deepEqual(await shown(a), regular, 'no sale');
+  await sale('Ended', `'-infinity'`, `${today} - 1`); await sale('Later', `${today} + 1`, `'infinity'`);
+  await fresh(); assert.deepEqual(await shown(a), regular, 'ended yesterday, or starts tomorrow');
+  const id = await sale('Winter', today, today);
+  await fresh(); assert.deepEqual(await shown(a), reduced, 'both dates count');
+  assert.deepEqual(await shown(out), reduced, 'the website keeps the sale price on a sold out piece');
+
+  // A new regular price, and a sale changed while the piece is open, show at once.
+  await openDetail(a.id);
+  await page.fill('#detailPriceInput', '99'); await page.evaluate(() => saveProductEdits());
+  assert.equal(await page.locator('#websitePreviewPrice').textContent(), '$99 $79 20% off');
+  await page.evaluate(i => { openSalesScreen(i); sales = sales.filter(s => s.id !== i); closeSalesScreen(); }, id);
+  assert.equal(await page.locator('#websitePreviewPrice').textContent(), '$99');
+
+  await app.sql('UPDATE products SET price = 185 WHERE id = $1', [a.id]);
+  await app.sql(`INSERT INTO sale_products (sale_id, product_id, pricing_mode) VALUES ($1, $2, 'exclude')`, [id, a.id]);
+  await fresh(); assert.deepEqual(await shown(a), regular, 'left out of the sale');
+
+  app.intercept = q => q.table === 'sales' ? 'connection lost' : undefined;
+  await fresh(); assert.match((await shown(out))[0], /^\$185Sales could not be loaded/);
+});
+
+test('Settings has no photo setup or API key, and a model photo is still made the same way', async () => {
+  const p = await piece('Piece A', { ideogram_prompt: 'A woman in a suit' });
+  const picture = 'data:image/png;base64,' + (await file()).buffer.toString('base64');
+  await app.sql(`DELETE FROM model_templates`);
+  await app.sql(`INSERT INTO model_templates (def_id, name, image, status) VALUES ('cfs-test', 'Test', $1, 'approved')`, [picture]);
+  page = await openApp(browser, app);
+  await page.evaluate(() => { localStorage.setItem('meraki_claude_key', 'old'); localStorage.setItem('imageGenProvider', 'ideogram'); });
+  await page.reload(); await page.waitForFunction(() => window._appBootState?.loaded); await page.waitForLoadState('networkidle');
+  assert.deepEqual(await page.evaluate(() => [localStorage.getItem('meraki_claude_key'), localStorage.getItem('imageGenProvider'), activeImageGenProvider, productTryOnProvider]), [null, 'ideogram', 'ideogram', 'fashn']);
+
+  await page.locator('.settings-btn').click();
+  const settings = await page.locator('#settingsModal').innerText();
+  assert.doesNotMatch(settings, /API Key|Model Templates|Provider|Save/);
+  for (const kept of ['Fill garment details', 'Website Settings', 'Lock this device']) assert.ok(settings.includes(kept), kept);
+  await page.evaluate(() => closeModal('settingsModal'));
+
+  // The try-on service itself is answered here, so nothing is generated or paid for.
+  const sent = [];
+  await page.route('**/api/fashn**', async r => {
+    if (r.request().method() === 'POST') { sent.push(Object.keys(r.request().postDataJSON())); return r.fulfill({ json: { id: 'pred_test' } }); }
+    return r.fulfill({ json: { status: 'completed', output_url: picture } });
+  });
+  await openDetail(p.id);
+  await page.evaluate(async s => {
+    selectFashnGarmentImage = () => ({ slot: 'front', src: s });
+    generateDetailModelPhoto();
+  }, picture);
+  await page.locator('#fashnPickerGrid img').click();
+  await page.locator('#fashnPickerConfirmBtn').click();
+  await page.waitForFunction(() => document.getElementById('detailModelImg')?.src.startsWith('data:image/'), null, { timeout: 20000 });
+  assert.equal(sent.length, 1); assert.ok(sent[0].includes('model_image') && sent[0].includes('garment_image'));
+  await app.sql(`DELETE FROM model_templates`);
+});
