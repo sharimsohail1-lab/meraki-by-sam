@@ -11,7 +11,7 @@
 <title>Meraki Command Center</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/icons.css?v=a25c9ab9">
+<link rel="stylesheet" href="/assets/icons.css?v=9b4a1af3">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" defer fetchpriority="low"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous" defer fetchpriority="low"></script>
 <style>
@@ -71,7 +71,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-primary { background: var(--burgundy); color: white; }
 .btn-secondary { background: white; color: var(--burgundy); border: 1px solid var(--burgundy); }
-.btn-gold { background: var(--gold); color: var(--ink); }
 .btn-green { background: var(--emerald); color: white; }
 .btn-red { background: #B71C1C; color: white; }
 .btn-sm { padding: 0 14px; min-height: 44px; font-size: 13px; width: auto; margin-bottom: 0; border-radius: 8px; white-space: nowrap; }
@@ -142,8 +141,6 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(28,20,16,0.65); z-index: 200; align-items: flex-start; justify-content: center; padding: 60px 16px 16px; overflow-y: auto; }
 .modal-overlay.open { display: flex; }
 .modal { background: white; border-radius: var(--radius); padding: 22px; width: 100%; max-width: 380px; }
-.modal-title { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--burgundy); margin-bottom: 18px; }
-.key-note { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: -6px; margin-bottom: 14px; }
 
 /* Bottom sheet */
 .sheet-overlay { display: none; position: fixed; inset: 0; background: rgba(28,20,16,0.75); z-index: 300; align-items: flex-end; justify-content: center; }
@@ -377,10 +374,10 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .blur-handle { position:absolute; width:22px; height:22px; border-radius:50%; background:#fff; border:2px solid rgba(0,0,0,.4); cursor:pointer; touch-action:none; box-shadow:0 1px 4px rgba(0,0,0,.4); }
 .blur-editor-controls { flex-shrink:0; padding:12px 16px; background:#1a1a1a; }
 .blur-size-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
-.blur-size-row label { font-size:11px; color:#aaa; white-space:nowrap; }
+.blur-size-row label { font-size:13px; color:#aaa; white-space:nowrap; }
 .blur-size-row input[type=range] { flex:1; accent-color:var(--burgundy); }
 .blur-editor-btns { display:flex; gap:8px; }
-.blur-editor-btns button { flex:1; padding:10px; border-radius:8px; border:none; font-size:13px; cursor:pointer; font-weight:600; }
+.blur-editor-btns button { flex:1; min-height:44px; border-radius:8px; border:none; font-size:13px; cursor:pointer; font-weight:600; }
 .blur-editor-btn-cancel { background:#333; color:#ccc; }
 .blur-editor-btn-reset { background:#2a2a2a; color:#aaa; }
 .blur-editor-btn-apply { background:var(--burgundy); color:#fff; }
@@ -427,12 +424,11 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 
 <!-- ADMIN PIN GATE — shown before any private data loads -->
 <div id="adminPinGate" style="position:fixed;inset:0;background:#faf8f5;z-index:9999;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px">
-  <div style="font-size:28px;font-weight:700;color:#6B1B2B;margin-bottom:6px;font-family:'Playfair Display',serif">Meraki by Saima</div>
-  <div style="font-size:14px;color:#888;margin-bottom:36px">Admin access</div>
+  <div style="font-size:28px;font-weight:700;color:#6B1B2B;margin-bottom:32px;font-family:'Playfair Display',serif">Meraki by Saima</div>
   <div style="width:100%;max-width:320px">
     <div style="font-size:13px;font-weight:600;color:#555;margin-bottom:8px;text-align:center">Enter PIN</div>
     <input id="adminPinInput" type="password" inputmode="numeric" maxlength="12"
-      style="width:100%;padding:15px;border:2px solid #ddd;border-radius:12px;font-size:22px;text-align:center;letter-spacing:0.2em;background:#fff;outline:none;-webkit-appearance:none"
+      style="width:100%;padding:15px;border:1px solid #ddd;border-radius:12px;font-size:22px;text-align:center;letter-spacing:0.2em;background:#fff;outline:none;-webkit-appearance:none"
       onkeydown="if(event.key==='Enter')submitAdminPin()"
       onfocus="this.style.borderColor='#6B1B2B'" onblur="this.style.borderColor='#ddd'">
     <div id="adminPinError" style="color:#c0392b;font-size:13px;text-align:center;margin-top:8px;min-height:20px"></div>
@@ -595,7 +591,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
             <div class="size-stepper-grid" id="intakeSizeGrid"></div>
             <div class="note" id="intakeSizeTotalNote"></div>
           </div>
-          <button class="btn btn-primary" id="saveProductBtn" onclick="saveProduct()"><i class="ti ti-device-floppy"></i><span id="t-saveProduct">Save to Inventory</span></button>
+          <button class="btn btn-primary" id="saveProductBtn" onclick="saveProduct()"><span id="t-saveProduct">Save to Inventory</span></button>
           <button class="btn btn-secondary" id="backToPhotosBtn" onclick="goToStep(2)" style="margin-top:4px">Back to Photos</button>
         </div>
       </div>
@@ -793,39 +789,23 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <!-- SETTINGS MODAL -->
 <div class="modal-overlay" id="settingsModal" onclick="closeModalOutside(event,'settingsModal')">
   <div class="modal">
-    <button class="icon-btn" aria-label="Close" onclick="closeModal('settingsModal')"><i class="ti ti-x"></i></button>
-    <div class="modal-title" id="t-settingsTitle">Settings</div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="t-settingsTitle">Settings</div>
+      <button class="icon-btn" aria-label="Close" onclick="closeModal('settingsModal')"><i class="ti ti-x"></i></button>
+    </div>
     <div class="field-label">Anthropic API Key</div>
     <input type="password" id="claudeKeyInput" class="field-input" placeholder="sk-ant-..." style="margin-bottom:6px">
-    <p class="key-note" id="t-claudeKeyNote">Stored only on this device.</p>
-    <button class="btn btn-primary" onclick="saveSettings()"><i class="ti ti-device-floppy"></i><span id="t-saveSettings">Save</span></button>
-    <div id="settingsSavedMsg" style="display:none;text-align:center;padding:8px;font-size:13px;color:var(--emerald-mid);font-weight:500">✓ Saved</div>
-    <div style="margin-top:16px;border-top:1px solid var(--sand-light);padding-top:14px">
-      <div class="field-label">Image Generation Provider</div>
-      <select id="imageGenProviderSelect" class="field-input" onchange="setImageGenProvider(this.value)" style="margin-bottom:6px">
-        <option value="ideogram">Ideogram v4 (active)</option>
-      </select>
-      <p class="key-note">Switch providers here once a new provider is benchmarked and approved.</p>
-    </div>
-    <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:14px">
-      <button class="btn" onclick="closeModal('settingsModal');openModelTemplateSheet()" style="width:100%;background:var(--border);color:var(--ink)"><i class="ti ti-layout-grid"></i> Manage Model Templates</button>
-      <p class="key-note" style="margin-top:6px">Generate or upload model photos for FASHN virtual try-on. Choose which to use at generation time.</p>
-    </div>
-    <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:14px">
-      <button class="btn" id="bulkPrefillBtn" style="width:100%;background:#fff;color:var(--ink);border:1.5px solid var(--border)" onclick="prefillAllGarmentDetails(this)"><i class="ti ti-wand"></i> Fill garment details from analysis</button>
-      <p style="font-size:11px;color:var(--muted);margin:6px 0 0;line-height:1.5">Fills Colour and Recommended Occasion on every piece that has none yet, using what the app already recorded. Anything you have written stays as it is.</p>
-    </div>
-
-    <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:14px">
-      <button class="btn" style="width:100%;background:var(--burgundy);color:#fff;font-weight:600" onclick="closeModal('settingsModal');openWebsiteSettings()"><i class="ti ti-world"></i> Website Settings</button>
-      <p class="key-note" style="margin-top:6px">Featured piece, contact details and service notes for merakibysaima.com.</p>
-    </div>
-    <div style="margin-top:12px;border-top:1px solid var(--sand-light);padding-top:14px">
-      <button class="btn" style="width:100%;background:var(--sand-light);color:var(--ink)" onclick="closeModal('settingsModal');openLabSheet()"><i class="ti ti-flask"></i> Provider Lab &amp; Benchmarks</button>
-    </div>
-    <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:14px">
-      <button class="btn" style="width:100%;background:#fff;color:var(--muted);border:1.5px solid var(--border)" onclick="closeModal('settingsModal');lockAdminDevice()"><i class="ti ti-lock"></i> Lock this device</button>
-      <p class="key-note" style="margin-top:6px">Forgets the PIN on this phone. You will be asked for it next time.</p>
+    <button class="btn btn-plain" onclick="saveSettings()"><span id="t-saveSettings">Save</span></button>
+    <div class="field-label" style="margin-top:14px">Image Generation Provider</div>
+    <select id="imageGenProviderSelect" class="field-input" onchange="setImageGenProvider(this.value)" style="margin-bottom:20px">
+      <option value="ideogram">Ideogram v4 (active)</option>
+    </select>
+    <div class="list-box">
+      <button class="list-row" onclick="closeModal('settingsModal');openModelTemplateSheet()"><div style="flex:1">Manage Model Templates</div><i class="ti ti-chevron-right"></i></button>
+      <button class="list-row" id="bulkPrefillBtn" onclick="prefillAllGarmentDetails(this)"><div style="flex:1">Fill garment details from analysis<div class="note">Only empty Colour and Recommended Occasion</div></div></button>
+      <button class="list-row" onclick="closeModal('settingsModal');openWebsiteSettings()"><div style="flex:1">Website Settings</div><i class="ti ti-chevron-right"></i></button>
+      <button class="list-row" onclick="closeModal('settingsModal');openLabSheet()"><div style="flex:1">Provider Lab &amp; Benchmarks</div><i class="ti ti-chevron-right"></i></button>
+      <button class="list-row" onclick="closeModal('settingsModal');lockAdminDevice()"><div style="flex:1">Lock this device<div class="note">You will be asked for the PIN next time</div></div></button>
     </div>
   </div>
 </div>
@@ -1015,8 +995,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title">Model Templates</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('modelTemplateSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Generate or upload reusable base model photos. Only <b>Approved</b> templates are used during try-on generation.</div>
-    <div id="modelTemplateGrid" style="display:flex;flex-direction:column;gap:12px"></div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Only approved templates are used for new photos.</div>
+    <div id="modelTemplateGrid"></div>
   </div>
 </div>
 
@@ -1027,10 +1007,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="sheet-title">Provider Lab</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('labSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div style="font-size:12px;color:var(--ink-light);margin-bottom:16px">
-      Add garments from your stock as benchmarks, generate with any provider, and score the results to compare providers objectively before switching.
-    </div>
-    <button class="btn btn-primary" style="width:100%;margin-bottom:12px" onclick="labAddCurrentProduct()"><i class="ti ti-plus"></i> Add current product as benchmark</button>
+    <button class="btn btn-primary" style="width:100%;margin-bottom:12px" onclick="labAddCurrentProduct()">Add current product as benchmark</button>
     <div id="labGarmentList" style="display:flex;flex-direction:column;gap:10px"></div>
     <div id="labResultArea" style="margin-top:16px;display:none">
       <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:10px" id="labResultTitle">Results</div>
@@ -1048,8 +1025,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     </div>
     <div id="labScoreImg" style="text-align:center;margin-bottom:12px"></div>
     <div id="labScoreCriteria" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px"></div>
-    <button class="btn btn-primary" style="width:100%" onclick="labSaveScores()"><i class="ti ti-device-floppy"></i> Save Scores</button>
-    <div id="labScoreSaved" style="display:none;text-align:center;padding:8px;font-size:13px;color:var(--emerald-mid);font-weight:500;margin-top:8px">✓ Scores saved</div>
+    <button class="btn btn-primary" style="width:100%" onclick="labSaveScores()">Save Scores</button>
   </div>
 </div>
 
@@ -1142,8 +1118,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
                 <button class="btn" style="width:100%;background:var(--sand-light);color:var(--ink)" onclick="_openFashnPicker('detailModelImg','detailModelOutput','detailModelBtn')"><i class="ti ti-refresh"></i> Try different model</button>
               </div>
               <div style="display:flex;gap:6px">
-                <button class="btn btn-primary" style="flex:1" id="saveDetailModelBtn" onclick="saveDetailModelPhoto(this)"><i class="ti ti-device-floppy"></i> Save to product</button>
-                <button class="copy-btn" style="flex:0 0 auto" onclick="downloadDetailModel()"><i class="ti ti-download" style="font-size:15px"></i></button>
+                <button class="btn btn-primary" style="flex:1" id="saveDetailModelBtn" onclick="saveDetailModelPhoto(this)">Save to product</button>
+                <button class="copy-btn" style="flex:0 0 auto" aria-label="Download" onclick="downloadDetailModel()"><i class="ti ti-download" style="font-size:15px"></i></button>
               </div>
             </div>
           </div><!-- end detailModelGenerationBlock -->
@@ -1204,7 +1180,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <input type="hidden" id="detailCollectionInput">
       <div class="field-label">Notes</div>
       <textarea id="detailNotesInput" class="field-input"></textarea>
-      <button class="btn btn-primary" id="saveProductEditsBtn" style="margin-top:10px" onclick="saveProductEdits()"><i class="ti ti-device-floppy"></i> Save Changes</button>
+      <button class="btn btn-primary" id="saveProductEditsBtn" style="margin-top:10px" onclick="saveProductEdits()">Save Changes</button>
 
       <!-- ── GARMENT DETAILS ─────────────────────────────────────────────── -->
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
@@ -1308,7 +1284,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <input type="text" id="changeNameInput" class="field-input" aria-label="Name" style="margin-bottom:12px">
     <div id="changeNameError" style="color:#c0392b;font-size:12px;margin-bottom:8px;display:none"></div>
     <div style="display:flex;gap:8px">
-      <button class="btn btn-primary" onclick="_saveChangedName()" style="flex:1"><i class="ti ti-device-floppy"></i> Save Name</button>
+      <button class="btn btn-primary" onclick="_saveChangedName()" style="flex:1">Save Name</button>
       <button class="btn btn-secondary" onclick="closeSheet('changeNameSheet')" style="flex:1">Cancel</button>
     </div>
   </div>
@@ -1534,7 +1510,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 
 <!-- HERO LIGHTBOX -->
 <div id="detailHeroLightbox" onclick="_closeHeroLightbox()" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);align-items:center;justify-content:center;padding:16px">
-  <button onclick="event.stopPropagation();_closeHeroLightbox()" style="position:absolute;top:16px;right:16px;background:rgba(255,255,255,.15);border:none;color:#fff;width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="ti ti-x"></i></button>
+  <button aria-label="Close" onclick="event.stopPropagation();_closeHeroLightbox()" style="position:absolute;top:16px;right:16px;background:rgba(255,255,255,.15);border:none;color:#fff;width:44px;height:44px;border-radius:50%;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="ti ti-x"></i></button>
   <img id="detailHeroLightboxImg" src="" alt="" onclick="event.stopPropagation()" style="max-width:100%;max-height:90vh;object-fit:contain;border-radius:10px">
 </div>
 
@@ -1898,8 +1874,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div class="sheet-handle"></div>
     <div class="sheet-title" style="margin-bottom:8px">Prepare original photo</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.5">Does the face need to be hidden?</div>
-    <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="_mktPrivacyChoice('as-is')"><i class="ti ti-photo"></i> Use original as is</button>
-    <button class="btn btn-secondary" style="width:100%;margin-bottom:8px" onclick="_mktPrivacyChoice('blur')"><i class="ti ti-eye-off"></i> Blur face</button>
+    <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="_mktPrivacyChoice('as-is')">Use original as is</button>
+    <button class="btn btn-secondary" style="width:100%;margin-bottom:8px" onclick="_mktPrivacyChoice('blur')">Blur face</button>
     <button class="btn" style="width:100%;background:none;color:var(--muted)" onclick="closeSheet('mktPhotoPrivacySheet')">Cancel</button>
   </div>
 </div>
@@ -1908,10 +1884,10 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="blurEditorSheet" onclick="if(event.target===this)_cancelBlurEditor()" style="z-index:3200">
   <div class="sheet" style="height:92vh;padding:0;display:flex;flex-direction:column">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#1a1a1a;flex-shrink:0">
-      <div style="font-size:13px;font-weight:600;color:#fff"><i class="ti ti-eye-off" style="color:var(--burgundy)"></i> Blur face area</div>
-      <button onclick="_cancelBlurEditor()" style="background:none;border:none;color:#aaa;font-size:22px;cursor:pointer;padding:0"><i class="ti ti-x"></i></button>
+      <div style="font-size:14px;font-weight:600;color:#fff">Blur face area</div>
+      <button class="icon-btn" aria-label="Close" onclick="_cancelBlurEditor()" style="color:#ccc"><i class="ti ti-x"></i></button>
     </div>
-    <div style="font-size:11px;color:#aaa;padding:8px 16px;background:#111;flex-shrink:0;line-height:1.4">Drag to position · Use slider to resize · Only the selected area will be blurred</div>
+    <div style="font-size:13px;color:#ccc;padding:8px 16px;background:#111;flex-shrink:0;line-height:1.4">Drag the circle over the face</div>
     <!-- EDITOR PANE -->
     <div id="blurEditorPane" style="display:contents">
       <div class="blur-editor-canvas-wrap" id="blurEditorWrap">
@@ -2282,7 +2258,6 @@ const T = {
     filterSold: 'Sold',
     peopleTitle: 'Customers', showTitle: 'Exhibitions',
     settingsTitle: 'Settings',
-    claudeKeyNote: 'Stored only on this device.',
     saveSettings: 'Save',
     updateStatus: 'Status', generateContent: 'Generate Content',
     addCustomer: 'Add Customer', newExhibition: 'New Exhibition',
@@ -2319,7 +2294,6 @@ const T = {
     filterSold: 'فروخت',
     peopleTitle: 'گاہک', showTitle: 'نمائشیں',
     settingsTitle: 'ترتیبات',
-    claudeKeyNote: 'صرف اس آلے میں محفوظ ہے۔',
     saveSettings: 'محفوظ کریں',
     updateStatus: 'حالت تبدیل کریں', generateContent: 'مواد بنائیں',
     addCustomer: 'گاہک شامل کریں', newExhibition: 'نئی نمائش',
@@ -3195,7 +3169,7 @@ function renderGarmentEditor({ cancellable = true } = {}) {
     GARMENT_SPEC_FIELDS.map(f => _gdFieldHtml(f)).join('') + `
     <div id="gdStatus" style="display:none;font-size:12px;line-height:1.5;border-radius:8px;padding:9px 11px;margin-top:10px"></div>
     <div style="display:flex;gap:8px;margin-top:12px">
-      <button class="btn btn-primary" id="garmentDetailsSaveBtn" onclick="saveGarmentDetails(this)" style="flex:1"><i class="ti ti-device-floppy"></i> Save Details</button>
+      <button class="btn btn-primary" id="garmentDetailsSaveBtn" onclick="saveGarmentDetails(this)" style="flex:1">Save Details</button>
       ${cancellable ? '<button class="btn btn-secondary" onclick="toggleGarmentDetailsEdit()" style="flex:1">Cancel</button>' : ''}
     </div>`;
 }
@@ -5911,23 +5885,6 @@ function _saleThumbHtml(p, px) {
   return `<img src="${_esc(src)}" alt="" loading="lazy" decoding="async" style="${box};object-fit:cover">`;
 }
 
-// Which collections a piece is in TODAY. The relational rows are the truth —
-// product_collections joined to collections — because that is what the website
-// reads and what the collection editor writes. The comma-text mirror on the
-// product is only consulted for a piece with no rows yet, which is how a
-// product created before that table looks.
-//
-// Informational only. Nothing on the Sales screen changes membership.
-function productCollectionNames(p) {
-  if (!p) return [];
-  const rel = (productCollections || [])
-    .filter(m => m.product_id === p.id)
-    .map(m => (collections.find(c => c.id === m.collection_id) || {}).name)
-    .filter(Boolean);
-  if (rel.length) return [...new Set(rel)].sort((a, b) => a.localeCompare(b));
-  return [...new Set(getProductCollections(p))];
-}
-
 // ── The product table ───────────────────────────────────────────────────────
 const _SALE_RULE_LABEL = { default: 'Default discount', percent: 'Own discount', sale_price: 'Set price', exclude: 'Not on sale' };
 
@@ -7827,12 +7784,6 @@ function isHomepageSectionEnabled(key, cfg = getHomepageConfig()) {
   // statement about today.
   if (key === 'sale_campaign') return cfg.sale_campaign?.show === true;
   return cfg[key] ? cfg[key].show === true : false;
-}
-
-// Enabled sections, in the operator's order. A section that is off is simply
-// absent — it never leaves a gap and never reserves its position.
-function enabledHomepageSections(cfg = getHomepageConfig()) {
-  return cfg.section_order.filter(k => isHomepageSectionEnabled(k, cfg));
 }
 
 // The homepage is one document and is saved whole, so every change is made to a copy
@@ -10760,7 +10711,7 @@ function applyTranslations() {
     't-filterAll': t.filterAll, 't-filterAvail': t.filterAvail,
     't-filterRes': t.filterRes, 't-filterSold': t.filterSold,
     't-peopleTitle': t.peopleTitle, 't-showTitle': t.showTitle,
-    't-settingsTitle': t.settingsTitle, 't-claudeKeyNote': t.claudeKeyNote,
+    't-settingsTitle': t.settingsTitle,
     't-saveSettings': t.saveSettings, 't-updateStatus': t.updateStatus,
     't-addCustomer': t.addCustomer,
     't-newExhibition': t.newExhibition, 't-exhItems': t.exhItems,
@@ -10846,8 +10797,6 @@ function goHomeFromAdd() {
 
 // ─── SETTINGS ─────────────────────────────────────────────────────────────────
 function saveSettings() {
-  document.getElementById('settingsSavedMsg').style.display = 'block';
-  setTimeout(() => document.getElementById('settingsSavedMsg').style.display = 'none', 2000);
   closeModal('settingsModal');
   showToast('Settings saved');
 }
@@ -11445,7 +11394,7 @@ async function _doSaveProduct() {
     _sku = await allocateNextSku(_rejectedSkus);
   } catch (e) {
     _intakeSaveInProgress = false;
-    btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save to Inventory';
+    btn.innerHTML = 'Save to Inventory';
     btn.disabled = false;
     showToast('Could not allocate an SKU: ' + e.message);
     return;
@@ -11530,7 +11479,7 @@ async function _doSaveProduct() {
   if (!rows) {
     // Leave every entered value and uploaded photo untouched so Sam can retry.
     _intakeSaveInProgress = false;
-    btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save to Inventory';
+    btn.innerHTML = 'Save to Inventory';
     btn.disabled = false;
     showToast(_isDuplicateSlug(lastErr)
       ? 'Could not find a free website address — please try again.'
@@ -11607,7 +11556,7 @@ async function _doSaveProduct() {
   else if (!_previewSku || _previewSku === _sku) showToast('Saved to inventory');
 
   _intakeSaveInProgress = false;
-  btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save to Inventory';
+  btn.innerHTML = 'Save to Inventory';
   btn.disabled = false;
   resetIntake();
   openProductDetail(saved.id);
@@ -14403,7 +14352,7 @@ async function saveProductEdits(opts) {
   // itself immediately afterwards.
   if (blockLegacyWipe && !opts?.skipSizes) {
     _saveInProgress = false;
-    if (!silent && btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Changes'; }
+    if (!silent && btn) { btn.disabled = false; btn.innerHTML = 'Save Changes'; }
     showToast('Enter at least one size quantity, or choose Mark All Sold Out.');
     return;
   }
@@ -14413,7 +14362,7 @@ async function saveProductEdits(opts) {
   const negative = _belowZero('detailPriceInput');
   if ((negative || (!(price > 0) && product.price)) && !silent) {
     _saveInProgress = false;
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Changes'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Save Changes'; }
     showToast(negative ? BELOW_ZERO : 'Enter a price. To take the piece off the website, use Hide instead.', 5000);
     return;
   }
@@ -14517,7 +14466,7 @@ async function saveProductEdits(opts) {
     if (!silent) {
       if (btn) { btn.innerHTML = '<i class="ti ti-check"></i> Saved'; }
       showToast(_collectionsProblem ? 'Saved, but ' + _collectionsProblem : 'Changes saved', _collectionsProblem ? 6000 : undefined);
-      setTimeout(() => { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Changes'; } }, 1600);
+      setTimeout(() => { if (btn) { btn.disabled = false; btn.innerHTML = 'Save Changes'; } }, 1600);
     } else {
       if (btn) { btn.disabled = false; }
       if (_collectionsProblem) showToast('Saved, but ' + _collectionsProblem, 6000);
@@ -14531,7 +14480,7 @@ async function saveProductEdits(opts) {
     if (!silent) {
       if (btn) { btn.innerHTML = '<i class="ti ti-alert-circle"></i> Could not save'; }
       showToast('Could not save: ' + e.message, 7000);
-      setTimeout(() => { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Changes'; } }, 2200);
+      setTimeout(() => { if (btn) { btn.disabled = false; btn.innerHTML = 'Save Changes'; } }, 2200);
     } else {
       if (btn) { btn.disabled = false; }
     }
@@ -17292,7 +17241,7 @@ function _openBioManualEdit() {
   content.innerHTML = `
     <textarea id="bioManualText" class="field-input" aria-label="Description" dir="auto" style="height:150px;line-height:1.6"></textarea>
     <div style="display:flex;gap:8px;margin-top:10px">
-      <button class="btn btn-primary" id="bioManualSaveBtn" onclick="_saveBioManual(this)" style="flex:1"><i class="ti ti-device-floppy"></i> Save Description</button>
+      <button class="btn btn-primary" id="bioManualSaveBtn" onclick="_saveBioManual(this)" style="flex:1">Save Description</button>
       <button class="btn btn-secondary" onclick="closeSheet('bioEditSheet')" style="flex:1">Cancel</button>
     </div>`;
   // Set via .value, not HTML interpolation — keeps quotes, angle brackets and
@@ -17391,7 +17340,7 @@ async function _saveChangedName() {
     console.error('[ChangeName] save failed:', e.message);
     if (errEl) { errEl.textContent = 'Could not update name: ' + e.message; errEl.style.display = 'block'; }
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Name'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Save Name'; }
   }
 }
 
@@ -17466,7 +17415,7 @@ async function saveDetailModelPhoto(btn) {
     btn.innerHTML = '<i class="ti ti-check"></i> Saved';
   } catch(e) {
     btn.disabled = false;
-    btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save to product';
+    btn.innerHTML = 'Save to product';
     showToast('Save failed: ' + e.message);
   }
 }
@@ -20038,14 +19987,11 @@ function getNextCFSTemplate() {
 // ── Render ───────────────────────────────────────────────────────────────────
 
 function _statusBadge(status) {
-  if (status === 'approved') return `<span style="font-size:10px;background:#d4edda;color:#155724;border-radius:4px;padding:2px 6px;font-weight:600">✓ Approved</span>`;
-  if (status === 'rejected') return `<span style="font-size:10px;background:#f8d7da;color:#721c24;border-radius:4px;padding:2px 6px;font-weight:600">✗ Rejected</span>`;
-  return `<span style="font-size:10px;background:#fff3cd;color:#856404;border-radius:4px;padding:2px 6px;font-weight:600">⏳ Needs Review</span>`;
-}
-
-function _subtypeBadge(subtype) {
-  if (subtype === 'traditional') return `<span style="font-size:10px;background:var(--gold-pale);color:var(--ink-light);border-radius:4px;padding:2px 6px">Traditional</span>`;
-  return `<span style="font-size:10px;background:var(--sand-light);color:var(--muted);border-radius:4px;padding:2px 6px">Studio</span>`;
+  const [word, colours] = {
+    approved: ['Approved', 'background:#e7f4ed;color:#1d5c3f'],
+    rejected: ['Rejected', 'background:#fdecea;color:#8a1f1f'],
+  }[status] || ['Needs review', 'background:#fff6e5;color:#7a4500'];
+  return `<span style="font-size:12px;${colours};border-radius:10px;padding:2px 8px">${word}</span>`;
 }
 
 function renderModelTemplates() {
@@ -20063,42 +20009,33 @@ function renderModelTemplates() {
     const status = row?.status || null;
     const thumb = img
       ? `<img src="${img}" onclick="previewTemplate('${def.defId}')" style="width:56px;height:72px;object-fit:cover;border-radius:6px;flex-shrink:0;border:1px solid var(--border);cursor:pointer" title="Tap to preview larger">`
-      : `<div style="width:56px;height:72px;border-radius:6px;flex-shrink:0;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);text-align:center;padding:4px">Not<br>generated</div>`;
+      : `<div style="width:56px;height:72px;border-radius:6px;flex-shrink:0;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);text-align:center">None</div>`;
     const statusBadge = status ? _statusBadge(status) : '';
-    const subtypeBadge = _subtypeBadge(def.subtype);
-    const approveBtn = (row && status !== 'approved') ? `<button class="btn" style="font-size:11px;padding:4px 8px;background:#d4edda;color:#155724" onclick="setTemplateStatus('${row.id}','${def.defId}','approved')">✓ Approve</button>` : '';
-    const rejectBtn = (row && status !== 'rejected') ? `<button class="btn" style="font-size:11px;padding:4px 8px;background:#f8d7da;color:#721c24" onclick="setTemplateStatus('${row.id}','${def.defId}','rejected')">✗ Reject</button>` : '';
-    const replaceBtn = row ? `<button class="btn" style="font-size:11px;padding:4px 8px" onclick="generateModelTemplate('${def.defId}')"><i class="ti ti-refresh"></i> Replace</button>` : `<button class="btn" style="font-size:11px;padding:4px 8px" onclick="generateModelTemplate('${def.defId}')"><i class="ti ti-photo-ai"></i> Generate</button>`;
-    const uploadBtn = `<label class="btn" style="font-size:11px;padding:4px 8px;cursor:pointer"><i class="ti ti-upload"></i> Upload<input type="file" accept="image/*" style="display:none" onchange="uploadModelTemplate('${def.defId}',this)"></label>`;
-    const border = (status === 'approved') ? 'border:2px solid #c3e6cb' : (status === 'rejected' ? 'border:2px solid #f5c6cb' : 'border:2px solid var(--border)');
-    return `<div style="background:white;border-radius:10px;padding:12px;display:flex;gap:10px;align-items:flex-start;${border}">
+    const approveBtn = (row && status !== 'approved') ? `<button class="line-btn" onclick="setTemplateStatus('${row.id}','${def.defId}','approved')">Approve</button>` : '';
+    const rejectBtn = (row && status !== 'rejected') ? `<button class="line-btn" onclick="setTemplateStatus('${row.id}','${def.defId}','rejected')">Reject</button>` : '';
+    const makeBtn = `<button class="line-btn" onclick="generateModelTemplate('${def.defId}')">${row ? 'Replace' : 'Generate'}</button>`;
+    const uploadBtn = `<label class="line-btn">Upload<input type="file" accept="image/*" style="display:none" onchange="uploadModelTemplate('${def.defId}',this)"></label>`;
+    return `<div style="padding:12px 0;border-top:1px solid var(--border);display:flex;gap:12px;align-items:flex-start">
       ${thumb}
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px">${def.name}</div>
-        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px">${subtypeBadge}${statusBadge}</div>
-        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">${def.poseNotes}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${replaceBtn}${approveBtn}${rejectBtn}${uploadBtn}</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="row-name">${def.name}</span>${statusBadge}</div>
+        <div class="note" style="margin-bottom:10px">${def.poseNotes}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${makeBtn}${approveBtn}${rejectBtn}${uploadBtn}</div>
       </div>
     </div>`;
   };
 
+  const missing = cfsDefs.length - generatedCount;
   const cfsSection = `
-    <div style="background:var(--burgundy);color:white;border-radius:8px;padding:10px 12px;margin-bottom:4px">
-      <div style="font-size:14px;font-weight:700">Classic Front Stand Group</div>
-      <div style="font-size:11px;opacity:0.85;margin-top:2px">${approvedCount} approved · ${generatedCount}/${cfsDefs.length} generated</div>
-    </div>
-    <div style="background:var(--sand-light);border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:12px;color:var(--ink-light);line-height:1.5">
-      <b>Background</b>: traditional or studio — both fine.<br>
-      <b>Clothing</b>: must stay plain, neutral, and unembellished. No embroidery, prints, dupatta, jewelry, or decorative plackets.
-    </div>
-    <button class="btn btn-gold" style="width:100%;margin-bottom:12px" onclick="generateAllMissingCFS()">
-      <i class="ti ti-photo-ai"></i> Generate All Missing (${cfsDefs.length - generatedCount} remaining)
-    </button>
+    <div class="group-title" style="margin:0">Classic Front Stand Group</div>
+    <div class="meta-line"><span>${approvedCount} approved</span><span>${generatedCount} of ${cfsDefs.length} generated</span></div>
+    <div class="note" style="margin:8px 0 12px">Clothing must stay plain: no embroidery, prints, dupatta, jewelry or decorative plackets.</div>
+    ${missing ? `<button class="btn btn-secondary" onclick="generateAllMissingCFS()">Generate ${missing} missing</button>` : ''}
     ${cfsDefs.map(renderDef).join('')}`;
 
   const otherSection = otherDefs.length ? `
-    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
-      <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:10px">Other Templates (Legacy)</div>
+    <div style="margin-top:24px">
+      <div class="group-title">Older templates</div>
       ${otherDefs.map(renderDef).join('')}
     </div>` : '';
 
@@ -20135,7 +20072,7 @@ function previewTemplate(defId) {
   overlay.onclick = () => overlay.remove();
   overlay.innerHTML = `
     <img src="${row.image}" style="max-height:80vh;max-width:100%;object-fit:contain;border-radius:8px">
-    <div style="color:white;margin-top:12px;font-size:13px;text-align:center">${def?.name || defId}<br><span style="opacity:0.6;font-size:11px">Tap anywhere to close</span></div>`;
+    <div style="color:white;margin-top:12px;font-size:13px;text-align:center">${def?.name || defId}</div>`;
   document.body.appendChild(overlay);
 }
 
@@ -20430,24 +20367,23 @@ async function labLoadGarments() {
 function labRenderGarmentList() {
   const el = document.getElementById('labGarmentList');
   if (!labGarments.length) {
-    el.innerHTML = '<div style="text-align:center;padding:20px;color:var(--ink-light);font-size:13px">No benchmark garments yet. Add one from your stock.</div>';
+    el.innerHTML = '<div class="empty-note">Benchmarks compare how each provider draws the same piece. Open a piece in Stock first, then add it here.</div>';
     return;
   }
   window._labGarmentItems = labGarments.slice();
   el.innerHTML = labGarments.map((g, i) => {
     const providerBtns = Object.keys(IMAGE_GEN_PROVIDERS).map(pid => {
       const p = IMAGE_GEN_PROVIDERS[pid];
-      return `<button class="btn" style="font-size:11px;padding:4px 8px" onclick="labGenerateForGarment(window._labGarmentItems[${i}],'${pid}')"><i class="ti ti-photo-ai"></i> ${p.label}</button>`;
+      return `<button class="line-btn" onclick="labGenerateForGarment(window._labGarmentItems[${i}],'${pid}')">${p.label}</button>`;
     }).join('');
-    return `<div style="background:var(--sand-light);border-radius:10px;padding:12px;display:flex;gap:10px;align-items:flex-start">
+    return `<div style="padding:4px 0 12px;display:flex;gap:12px;align-items:flex-start">
       ${g.photo ? `<img src="${g.photo}" style="width:56px;height:72px;object-fit:cover;border-radius:6px;flex-shrink:0">` : ''}
       <div style="flex:1;min-width:0">
-        <div style="font-weight:600;font-size:14px;color:var(--ink);margin-bottom:2px">${g.name}</div>
-        <div style="font-size:12px;color:var(--ink-light);margin-bottom:8px">${g.category || ''}</div>
+        <div class="row-name" style="margin-bottom:8px">${g.name}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${providerBtns}
-          <button class="btn" style="font-size:11px;padding:4px 8px" onclick="labViewResults('${g.id}')"><i class="ti ti-chart-bar"></i> Results</button>
-          <button class="btn" style="font-size:11px;padding:4px 8px;color:var(--error,#c0392b)" onclick="labDeleteGarment('${g.id}')"><i class="ti ti-trash"></i></button>
+          <button class="line-btn" onclick="labViewResults('${g.id}')">Results</button>
+          <button class="line-btn" style="color:#8a1f1f" onclick="labDeleteGarment('${g.id}')">Delete</button>
         </div>
       </div>
     </div>`;
@@ -20512,9 +20448,9 @@ async function labViewResults(garmentId) {
   const area = document.getElementById('labResultArea');
   const titleEl = document.getElementById('labResultTitle');
   const garment = labGarments.find(g => g.id === garmentId);
-  titleEl.textContent = garment ? garment.name + ' — Results' : 'Results';
+  titleEl.textContent = garment ? garment.name + ' results' : 'Results';
   if (!results.length) {
-    el.innerHTML = '<div style="color:var(--ink-light);font-size:13px;text-align:center;padding:16px">No results yet — run a generation first.</div>';
+    el.innerHTML = '<div class="empty-note">No results yet. Generate one first.</div>';
   } else {
     window._labResultItems = results.slice();
     el.innerHTML = results.map((r, i) => {
@@ -20525,16 +20461,16 @@ async function labViewResults(garmentId) {
         ? (scoreVals.reduce((a, b) => a + b, 0) / scoreVals.length).toFixed(1)
         : null;
       const scoreSummary = avgScore
-        ? LAB_SCORE_CRITERIA.map(c => c.label.split(' ')[0] + ': ' + (scores[c.id] ?? '–')).join(' · ')
-        : 'Not yet scored';
-      return `<div style="background:var(--sand-light);border-radius:10px;padding:12px">
-        <div style="display:flex;gap:10px;align-items:flex-start">
+        ? _factSpans(LAB_SCORE_CRITERIA.map(c => c.label.split(' ')[0] + ' ' + (scores[c.id] ?? '–')))
+        : '';
+      return `<div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
           ${r.generated_photo ? `<img src="${r.generated_photo}" style="width:80px;height:104px;object-fit:cover;border-radius:6px;flex-shrink:0">` : ''}
           <div style="flex:1">
-            <div style="font-weight:600;font-size:13px;margin-bottom:4px">${prov ? prov.label : r.provider}</div>
-            <div style="font-size:12px;color:var(--ink-light);margin-bottom:6px">${avgScore ? 'Avg: ' + avgScore + '/5' : 'Not scored'}</div>
-            <div style="font-size:11px;color:var(--ink-light);margin-bottom:8px">${scoreSummary}</div>
-            <button class="btn" style="font-size:11px;padding:4px 8px" onclick="labOpenScoring(window._labResultItems[${i}].id, window._labResultItems[${i}].generated_photo)"><i class="ti ti-star"></i> Score</button>
+            <div class="row-name">${prov ? prov.label : r.provider}</div>
+            <div class="note">${avgScore ? avgScore + ' of 5' : 'Not scored'}</div>
+            <div class="meta-line" style="margin-bottom:8px">${scoreSummary}</div>
+            <button class="line-btn" onclick="labOpenScoring(window._labResultItems[${i}].id, window._labResultItems[${i}].generated_photo)">Score</button>
           </div>
         </div>
       </div>`;
@@ -20552,18 +20488,17 @@ function labOpenScoring(resultId, photoDataUrl) {
     `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <span style="font-size:13px;color:var(--ink);flex:1">${c.label}</span>
       <div style="display:flex;gap:4px">${[1,2,3,4,5].map(n =>
-        `<button class="lab-score-btn" data-crit="${c.id}" data-val="${n}" onclick="labSelectScore('${c.id}',${n},this)" style="width:30px;height:30px;border-radius:50%;border:1.5px solid var(--sand-mid);background:white;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0">${n}</button>`
+        `<button class="lab-score-btn" data-crit="${c.id}" data-val="${n}" onclick="labSelectScore('${c.id}',${n},this)" style="width:40px;height:44px;border-radius:8px;border:1px solid var(--border);background:white;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0">${n}</button>`
       ).join('')}</div>
     </div>`
   ).join('');
-  document.getElementById('labScoreSaved').style.display = 'none';
   openSheet('labScoreSheet');
 }
 
 function labSelectScore(criterion, value, el) {
   document.querySelectorAll('[data-crit="' + criterion + '"]').forEach(b => {
     b.style.background = 'white';
-    b.style.borderColor = 'var(--sand-mid)';
+    b.style.borderColor = 'var(--border)';
     b.style.color = '';
   });
   el.style.background = 'var(--burgundy)';
@@ -20584,7 +20519,6 @@ async function labSaveScores() {
   });
   if (!Object.keys(scores).length) { showToast('Score at least one criterion'); return; }
   await db('update', 'benchmark_results', { id: labScoringResultId, data: { scores } });
-  document.getElementById('labScoreSaved').style.display = 'block';
   showToast('Scores saved');
 }
 
