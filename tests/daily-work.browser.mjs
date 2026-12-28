@@ -922,7 +922,7 @@ test('the sold price is for each piece, and several pieces show the total too', 
   await page.fill('#exhSalePriceInput', '75'); await page.locator('#logExhSaleSheet .btn-primary').click(); await toast('Sale logged');
   assert.deepEqual(await one('SELECT quantity, sold_price_usd::float AS p FROM exh_sales'), { quantity: 3, p: 75 });
   const tab = name => page.evaluate(t => { _exhTrackerTab = t; _renderExhContent(); return document.getElementById('exhTrackerContent').innerText; }, name);
-  assert.match(await tab('sales'), /Size M · 3 × \$75 = \$225/);
+  assert.match(await tab('sales'), /Size M\s+3 × \$75 = \$225/);
   assert.match(await tab('summary'), /\$225\.00/);
   await page.evaluate(() => { closeExhTracker(); lang = 'ur'; applyTranslations(); });
   assert.equal(await label.textContent(), 'ہر پیس کی قیمتِ فروخت (USD)');
@@ -967,7 +967,7 @@ test('the last piece sold on another phone at the same moment is refused here', 
   assert.deepEqual([(await sizes(a.id))['38'], (await sizes(a.id))['40']], [0, 3]);
   // A sale of another size at the same moment is counted as well.
   await meanwhile('products', { ...sell, arg: '40' }, () => app.sql(`UPDATE products SET size_inventory = '{"38":0,"40":2}' WHERE id = $1`, [a.id]));
-  await toast('1 remaining');
+  await toast('Sold. 1 left.');
   assert.equal((await sizes(a.id))['40'], 1);
 });
 
@@ -976,7 +976,7 @@ test('a piece reserved on another phone at the same moment stays reserved, and a
   page = await openApp(browser, app);
   await openDetail(a.id);
   await meanwhile('products', { fn: () => _markSizeAsSold('38', 1) }, () => app.sql(`UPDATE products SET status = 'reserved' WHERE id = $1`, [a.id]));
-  await toast('remaining');
+  await toast('Sold. 4 left.');
   assert.deepEqual([(await sizes(a.id))['38'], (await one('SELECT status FROM products WHERE id = $1', [a.id])).status], [1, 'reserved']);
   await page.evaluate(() => closeProductDetail());
   // The first try would have sold it out. By the second another size has arrived, so it is not sold.
