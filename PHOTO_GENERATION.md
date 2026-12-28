@@ -5,7 +5,8 @@ Read this guide alongside the shoot's saved feedback and original photos before 
 ## Neckline coverage
 
 - Keep cleavage fully covered in every Meraki photo, including neckline close-ups, angled views, and poses in motion. Match the original neckline shape and trim without deepening the opening.
-- If the garment needs extra coverage, style a discreet, opaque, color-matched underlayer as a separate piece. Keep the actual neckline edge, embroidery, and garment construction visible. Check coverage at full size before returning each candidate.
+- Bare skin in the neckline is fine as long as no cleavage shows, so don't add an underlayer by default. If a close-up is at risk, first raise the point of the V very slightly, by an amount nobody would notice.
+- If the garment still needs extra coverage, style a discreet, opaque, color-matched underlayer as a separate piece. Keep the actual neckline edge, embroidery, and garment construction visible. Check coverage at full size before returning each candidate.
 
 - Covering the chest never means closing the neckline. If the source photo shows a narrow open slit, keep it open, with skin or the underlayer visible in it as in the source. Don't fill it with the garment's black (or any garment color) and don't bridge it with trim.
 - Compare the neckline of the **front** with the source at full size before sending it: opening, trim, and the size and position of beads and drops. Every later photo and video copies the front, so a neckline mistake there spreads through the whole set.
@@ -100,6 +101,7 @@ just one of them.
 
 - The center slit was described as 10–12 inches. On the hanger photo it runs about 38% of the line from the V to the hem, roughly 14 inches. The first front showed about 17%, roughly 6–7 inches. Give the generator the share of the garment as well as the inches.
 - Sharim asked for a mix of staircase and floor photos, the entire embroidery in the neckline close-up, and a different gaze from the front in the others.
+- The silver on the side slits is on the front panel only. The back has none on its panel, slit edges or hem. Trim seen from the front doesn't prove trim on the back, so ask when no photo shows it.
 - Mama's own generated pictures softened the crystals and paled the turquoise leaves. The hanger photo is the garment reference. Hers are for styling only.
 
 ### Black and Gold Embroidered Suit · lessons

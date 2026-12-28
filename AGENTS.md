@@ -193,8 +193,8 @@ Tables: `sales`, `sale_collections`, `sale_products`.
   submitting a video. Stock holds photos only, so videos stay in the local folder.
 - Only photo generation needs the Codex plan. Run everything else on a model with its own plan, or in a
   local script (`PHOTO_WORKFLOW.md` → "Models and usage"). The generator runs on Codex GPT-6.2 Sol, low
-  effort, in its own thread, and sends its own photos to Mama. "Mama replied" runs on Claude Sonnet, and
-  the "no reply / stuck photo" notice on Claude Haiku.
+  effort, in its own thread, and sends its own photos to Mama. Outfit chats and "Mama replied" run
+  on Claude Opus 5.6, and the "no reply / stuck photo" notice on Claude Haiku.
 - **Never do build or troubleshooting work in a long-running Codex chat.** Each return re-reads the whole
   history against the Codex limit that image generation needs. Use Claude Code or a fresh chat.
 - Sharim steps in only in the "Mama replied" thread. His message is final: record it at once with `approve`,
