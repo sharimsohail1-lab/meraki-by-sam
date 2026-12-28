@@ -10,7 +10,7 @@ version, note and approval in `~/.local/share/meraki-photo-studio/<shoot>/`. Onl
 
 ## Starting a chat (Sharim)
 
-Open a new T3 chat in this project and send one of these. New chats here start on Claude Sonnet, the
+Open a new T3 chat in this project and send one of these. New chats here start on Claude Opus 5.6, the
 project default. Keep it: don't switch an outfit chat to Codex, because Codex's limit is saved for photos.
 
 
@@ -61,7 +61,7 @@ or the continuation is recorded and handed off.
 | **Sharim** | Starts one chat per new outfit. Sets the price and publishes. Can step in at any point in the "Mama replied" chat (see "Sharim steps in"). His decision is final. |
 | **Outfit T3 chat** (any provider) | Steps 1–2. It cannot generate images. |
 | **Reply watcher** (`meraki-whatsapp-watch` user service) | Local and free. While something is waiting on Mama, it checks her chat **every 2 minutes for the first 20 minutes** after our last message, then **every 5 minutes until 8 hours** after that message. It wakes the "Mama replied" task when she writes. If she hasn't replied after 8 hours, it stops checking that outfit and the "no reply from Mama" task tells Sharim in his chat. Each new message restarts both windows. To restart the 8-hour cutoff by hand, run `node scripts/whatsapp-review.mjs resume <id>`. It never sends anything. |
-| **T3 task "Meraki Photo Studio — Mama replied"** | Woken by the watcher, and by Sharim typing in its chat. Reads her new messages and applies steps 3–9. Runs on Claude Sonnet, low effort, never on Codex (see "Models and usage"). |
+| **T3 task "Meraki Photo Studio — Mama replied"** | Woken by the watcher, and by Sharim typing in its chat. Reads her new messages and applies steps 3–9. Runs on Claude Opus 5.6, medium effort, never on Codex (see "Models and usage"). |
 | **T3 task "Meraki Photo Studio front photo"** (the generator) | Woken by the shoot commands' webhook. Generates each photo with Codex's built-in image generation, then sends it to Mama itself with `whatsapp-review.mjs send <shoot>`, its only WhatsApp command. Runs in its own chat on GPT-6.2 Sol, low effort, with a fresh session each run. This is the only step that uses Codex. |
 | **T3 task "no reply / stuck photo"** | Tells Sharim when Mama has been silent for 8 hours or a photo is stuck. Claude Haiku, low effort. |
 | **Stuck-photo timer** (`meraki-photo-studio.timer`) | Runs locally every 2 minutes and reads only this computer's files. If a photo has waited 20 minutes it wakes the generator once more; at 45 minutes it alerts Sharim (desktop notice plus the "no reply" chat). |
@@ -472,8 +472,8 @@ medium effort it inherited, and Terra (which shares the Codex limit) for replies
 | Work | Runs on |
 |---|---|
 | Generating photos and sending them to Mama (`send`) | Codex GPT-6.2 Sol, low effort, own chat, fresh session each run (required) |
-| Mama's replies (Urdu and Roman Urdu), Sharim's decisions, feedback, finalize, video garment text, email | Claude Sonnet 5.5, low effort ("Mama replied") |
-| Outfit intake (steps 1–2) | Claude Sonnet, the project's default for new chats |
+| Mama's replies (Urdu and Roman Urdu), Sharim's decisions, feedback, finalize, video garment text, email | Claude Opus 5.6, medium effort ("Mama replied") |
+| Outfit intake (steps 1–2) | Claude Opus 5.6, medium effort, the project's default for new chats |
 | "No reply / stuck photo" notice | Claude Haiku 5.5, low effort |
 | Watching WhatsApp, the stuck-photo timer, driving Gemini, sending files | Local scripts, no model |
 
@@ -485,7 +485,8 @@ medium effort it inherited, and Terra (which shares the Codex limit) for replies
 - The generator sends photos itself, so delivery no longer needs a second Codex/Terra turn. Its prompt
   allows only `whatsapp-review.mjs send <shoot>`, and that script checks the recipient and never resends.
 - **Check the model at the start of each outfit chat and "Mama replied" run.** On Dec 21 the outfit chat ran on
-  Codex and hit the usage limit partway through a video, and "Mama replied" ran on Opus instead of Sonnet.
+  Codex and hit the usage limit partway through a video. A chat keeps the model it was opened with, so changing the
+  project default doesn't change "Mama replied": set that chat's model too.
 - **Optional future test (not done):** run one shoot with the generator on GPT-6.1 Terra, low effort, and
   compare photo quality and usage with Sol. Switch back if the garment detail is worse.
 
