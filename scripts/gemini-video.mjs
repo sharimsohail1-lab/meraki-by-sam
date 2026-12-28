@@ -47,6 +47,9 @@ export function buildPrompt(template, outfit, garment, back = '') {
   return template.replaceAll('{{OUTFIT}}', outfit).replaceAll('{{GARMENT}}', text).trimEnd() + (note ? `\n\n${note}\n` : '\n');
 }
 
+const NO_VIDEO = 'Gemini is not offering "Create video" right now, most likely because its usage limit is close. Nothing was sent. The reset time is on https://gemini.google.com/usage';
+const outOfVideos = message => message === NO_VIDEO || /reached your .*limit/i.test(message);
+
 // The line in Gemini's answer that says it failed, if there is one.
 export function geminiProblem(text) {
   const failed = /couldn.t (create|generate|do that)|encountered an error|getting a lot of requests|reached your .*limit|try again later/i;
@@ -102,11 +105,13 @@ async function submit(context, prompt, files) {
   await page.getByRole('button', { name:'Upload & tools' }).or(page.getByRole('button', { name:'Sign in', exact:true })).first().waitFor({ timeout:20_000 });
   if (await signedOut(page)) throw new Error('Gemini is signed out. Run `node scripts/gemini-video.mjs browser` and sign in by hand in that window.');
   await page.getByRole('button', { name:'Upload & tools' }).click({ timeout:15_000 });
-  await page.getByRole('menuitemcheckbox', { name:'Create video' }).click({ timeout:10_000 });
+  // Gemini greys this out when too little of the allowance is left, sometimes only after the page has loaded.
+  const unavailable = () => { throw new Error(NO_VIDEO); };
+  await page.getByRole('menuitemcheckbox', { name:'Create video' }).click({ timeout:10_000 }).catch(unavailable);
   const intro = page.getByRole('button', { name:'Try it', exact:true });
   if (await intro.isVisible().catch(() => false)) await intro.click();
   const portrait = page.getByRole('button', { name:'Aspect ratio, Portrait (9:16)', exact:true });
-  await page.getByRole('button', { name:/^Aspect ratio/ }).waitFor({ timeout:10_000 });
+  await page.getByRole('button', { name:/^Aspect ratio/ }).waitFor({ timeout:10_000 }).catch(unavailable);
   if (!await portrait.isVisible()) {
     await page.getByRole('button', { name:/^Aspect ratio/ }).click();
     await page.getByRole('menuitemradio', { name:'Portrait (9:16)', exact:true }).click();
@@ -205,7 +210,7 @@ export async function make(outfit, styles) {
     // One at a time: Gemini refused both when they were sent together. A failed style is never resent
     // here, and the next one is a different video, so nothing is rendered twice.
     for (const job of jobs) {
-      if (failed.some(f => /reached your .*limit/i.test(f.error))) { failed.push({ style:job.style, error:'Not sent: Gemini reached its limit.' }); continue; }
+      if (failed.some(f => outOfVideos(f.error))) { failed.push({ style:job.style, error:'Not sent: Gemini is out of videos for now.' }); continue; }
       const manifest = await readManifest(videos);
       const name = videoName(outfit, job.style, [...(await readdir(videos)), ...manifest.videos.map(v => v.file)]);
       try {

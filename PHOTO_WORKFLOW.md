@@ -355,6 +355,9 @@ The prompt templates are `video-prompts/<style>.txt`. Change them there, not in 
 
 **Before every submission.** Gemini's video allowance is limited, and a submitted render can't be cancelled.
 
+- The allowance is on `https://gemini.google.com/usage`, with its reset time. On Dec 28, after three videos it showed
+  70% used and Gemini had greyed out "Create video". Plan on about three videos per reset, so a remake or an extra
+  video may have to wait.
 - Look at the open Gemini tabs for a render of the same outfit and style. Stopping the script or the chat
   doesn't stop Gemini. If one is there, wait for it and download it. Don't submit again. The script doesn't
   check this itself: it only knows about videos that finished downloading.
@@ -383,7 +386,7 @@ The prompt templates are `video-prompts/<style>.txt`. Change them there, not in 
    - It shows a temporary error ("I encountered an error", "I'm getting a lot of requests right now"): nothing
      was rendered. Wait a few minutes, then send that one style again, once and by itself. If it was the
      first of the two, let the other style go first. If it fails again, stop and report Gemini's exact words.
-   - It reached a limit, or is signed out: report it and don't resend.
+   - It reached a limit, isn't offering "Create video", or is signed out: report it with the reset time and don't resend.
 
    Never tell Sharim a video is on its way until its chat says Gemini is generating it.
 3. **Watch every video before it is sent.** Extract frames across the whole clip (`ffmpeg -i <video> -vf
