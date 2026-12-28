@@ -142,7 +142,9 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 .sheet-overlay.over-fullscreen { z-index: 2100; }
 .sheet { background: white; border-radius: 16px 16px 0 0; width: 100%; max-width: 480px; min-height: 60vh; max-height: 90vh; overflow-y: auto; padding: 20px; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
 .sheet-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
-.sheet-title { font-family: 'Playfair Display', serif; font-size: 17px; color: var(--burgundy); margin-bottom: 14px; }
+.sheet-title { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--burgundy); margin-bottom: 14px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 14px; }
+.sheet-head .sheet-title { margin-bottom: 0; min-width: 0; }
 
 /* HOME */
 .greeting-card { margin: 4px 0 16px; }
@@ -769,8 +771,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay over-fullscreen" id="salePickerSheet" onclick="closeSheetOutside(event,'salePickerSheet')">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-      <div class="sheet-title" style="margin:0" id="salePickerTitle">Choose</div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="salePickerTitle">Choose</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('salePickerSheet')"><i class="ti ti-x"></i></button>
     </div>
     <input type="text" id="salePickerSearch" class="field-input" placeholder="Search" oninput="renderSalePicker()" autocapitalize="off" style="margin-bottom:10px">
@@ -907,8 +909,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="websiteSettingsSheet">
   <div class="sheet" style="height:88vh;overflow-y:auto">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-world"></i> Website Settings</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Website Settings</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('websiteSettingsSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">
@@ -962,8 +964,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="homeCampaignSheet">
   <div class="sheet" style="height:88vh;overflow-y:auto">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div style="font-size:17px;font-weight:700;color:var(--burgundy)" id="homeCampaignSheetTitle"><i class="ti ti-wand"></i> Current Campaign</div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="homeCampaignSheetTitle">Current Campaign</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeCampaignSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">The picture and words at the very top of the homepage. Tapping it opens wherever the campaign goes.</div>
@@ -980,8 +982,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="homeFeaturedSheet">
   <div class="sheet" style="height:88vh;overflow-y:auto">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-star"></i> Featured Edit</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Featured Edit</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeFeaturedSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">The group of pieces shown just under the campaign.</div>
@@ -994,8 +996,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="homeNewArrivalsSheet">
   <div class="sheet" style="height:80vh;overflow-y:auto">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-clock-plus"></i> New Arrivals</div>
+    <div class="sheet-head">
+      <div class="sheet-title">New Arrivals</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeNewArrivalsSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">Your newest pieces, chosen by the website automatically.</div>
@@ -1008,8 +1010,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="curatedEditSheet">
   <div class="sheet" style="height:88vh;overflow-y:auto">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-list-details"></i> Edit</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Edit</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('curatedEditSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">A hand-picked group of pieces with its own page. Pieces can come from any collection.</div>
@@ -1022,8 +1024,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="homeProductPickerSheet">
   <div class="sheet" style="height:88vh;overflow-y:auto">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-      <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-hanger"></i> Choose pieces</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Choose pieces</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeProductPickerSheet')"><i class="ti ti-x"></i></button>
     </div>
     <input type="text" id="homeProductSearch" class="field-input" placeholder="Search by name or code" oninput="renderHomeProductPicker()" style="margin-bottom:12px">
@@ -1036,8 +1038,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="homeCtaRefSheet">
   <div class="sheet" style="height:70vh;overflow-y:auto">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-      <div id="homeCtaRefTitle" style="font-size:17px;font-weight:700;color:var(--burgundy)">Choose</div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="homeCtaRefTitle">Choose</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeCtaRefSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div id="homeCtaRefList"></div>
@@ -1048,8 +1050,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <!-- FASHN MODEL PICKER SHEET -->
 <div class="sheet-overlay" id="fashnPickerSheet" style="z-index:400" onclick="if(event.target===this)_cancelFashnPicker()">
   <div class="sheet" style="height:85vh">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-user-check"></i> Choose Model</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Choose Model</div>
       <button class="icon-btn" aria-label="Close" onclick="_cancelFashnPicker()"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Select the model photo to use for this generation.</div>
@@ -1073,8 +1075,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <!-- MODEL TEMPLATE LIBRARY SHEET -->
 <div class="sheet-overlay" id="modelTemplateSheet" onclick="closeSheetOutside(event,'modelTemplateSheet')">
   <div class="sheet" style="height:85vh">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-layout-grid"></i> Model Templates</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Model Templates</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('modelTemplateSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Generate or upload reusable base model photos. Only <b>Approved</b> templates are used during try-on generation.</div>
@@ -1085,8 +1087,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <!-- LAB SHEET: Provider Benchmarks -->
 <div class="sheet-overlay" id="labSheet" onclick="closeSheetOutside(event,'labSheet')">
   <div class="sheet">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-      <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-flask"></i> Provider Lab</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Provider Lab</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('labSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--ink-light);margin-bottom:16px">
@@ -1104,8 +1106,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <!-- LAB SCORING SHEET -->
 <div class="sheet-overlay" id="labScoreSheet" onclick="closeSheetOutside(event,'labScoreSheet')">
   <div class="sheet">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-      <div style="font-size:17px;font-weight:700;color:var(--burgundy)">Score Result</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Score Result</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('labScoreSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div id="labScoreImg" style="text-align:center;margin-bottom:12px"></div>
@@ -1155,7 +1157,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="group-title">Manage Collection</div>
       <button id="archiveCollBtn" class="btn" style="width:100%;background:#fff;color:#7a4500;border:1.5px solid #c8a060;font-weight:600;margin-bottom:8px" onclick="archiveCollection(this)"><i class="ti ti-archive"></i> Archive Collection</button>
       <button id="restoreCollBtn" class="btn" style="width:100%;background:#fff;color:var(--emerald-mid);border:1.5px solid var(--emerald-mid);font-weight:600;margin-bottom:8px;display:none" onclick="restoreCollection(this)"><i class="ti ti-archive-off"></i> Restore Collection</button>
-      <button id="deleteCollBtn" class="btn" style="width:100%;background:#fff;color:#c0392b;border:1.5px solid #c0392b;font-weight:600" onclick="openSheet('deleteCollectionSheet')"><i class="ti ti-trash"></i> Delete Collection</button>
+      <button id="deleteCollBtn" class="btn" style="width:100%;background:#fff;color:#c0392b;border:1.5px solid #c0392b;font-weight:600" onclick="openSheet('deleteCollectionSheet')">Delete Collection</button>
     </div>
   </div>
 </div>
@@ -1344,7 +1346,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="bioEditSheet" onclick="closeSheetOutside(event,'bioEditSheet')">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div style="font-weight:700;font-size:15px;margin-bottom:4px;color:var(--burgundy)">Update Garment Bio</div>
+    <div class="sheet-title" style="margin-bottom:8px">Update Garment Bio</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.5">Regenerate from scratch or edit the bio text directly. The share image and catalog will update automatically.</div>
     <div id="bioEditContent">
       <div style="display:flex;flex-direction:column;gap:10px">
@@ -1369,7 +1371,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="changeNameSheet" onclick="closeSheetOutside(event,'changeNameSheet')">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div style="font-weight:700;font-size:15px;margin-bottom:14px;color:var(--burgundy)">Change Product Name</div>
+    <div class="sheet-title" style="margin-bottom:8px">Change Product Name</div>
     <input type="text" id="changeNameInput" class="field-input" placeholder="Product name" style="margin-bottom:12px">
     <div id="changeNameError" style="color:#c0392b;font-size:12px;margin-bottom:8px;display:none"></div>
     <div style="display:flex;gap:8px">
@@ -1383,8 +1385,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="collAddPiecesSheet" onclick="closeSheetOutside(event,'collAddPiecesSheet')">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-      <div style="font-weight:600;font-size:15px">Add Pieces to Collection</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Add Pieces to Collection</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('collAddPiecesSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Tap a product to select or deselect it.</div>
@@ -1397,8 +1399,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="newCollectionSheet" onclick="closeSheetOutside(event,'newCollectionSheet')">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <div style="font-weight:700;font-size:16px;font-family:'Playfair Display',serif;color:var(--burgundy)">New Collection</div>
+    <div class="sheet-head">
+      <div class="sheet-title">New Collection</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('newCollectionSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div class="field-label">Collection Name *</div>
@@ -1420,9 +1422,9 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="deleteCollectionSheet">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div style="font-weight:700;font-size:16px;margin-bottom:8px">Delete Collection?</div>
+    <div class="sheet-title" style="margin-bottom:8px">Delete Collection?</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">Products will stay in Stock but will no longer belong to this collection. <strong>This cannot be undone.</strong> To keep the collection hidden but recoverable, Archive instead.</div>
-    <button class="btn" id="confirmDeleteCollBtn" style="width:100%;background:#c0392b;color:#fff;font-weight:600;margin-bottom:8px" onclick="deleteCollection()"><i class="ti ti-trash"></i> Yes, Delete Collection</button>
+    <button class="btn btn-red" id="confirmDeleteCollBtn" onclick="deleteCollection()">Yes, Delete Collection</button>
     <button class="btn btn-secondary" style="width:100%" onclick="closeSheet('deleteCollectionSheet')">Cancel</button>
   </div>
 </div>
@@ -1431,7 +1433,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="discardIntakeSheet">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div style="font-weight:700;font-size:16px;margin-bottom:8px">Discard this unsaved piece?</div>
+    <div class="sheet-title" style="margin-bottom:8px">Discard this unsaved piece?</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">Your uploaded photos and entered details have not been saved.</div>
     <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="closeSheet('discardIntakeSheet');_intakePendingNav=null;">Keep Editing</button>
     <button class="btn" style="width:100%;background:var(--sand-light);color:var(--ink)" onclick="_confirmDiscardIntake()">Discard</button>
@@ -1442,9 +1444,9 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="deleteProductSheet">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div style="font-weight:700;font-size:16px;margin-bottom:8px">Delete Product?</div>
+    <div class="sheet-title" style="margin-bottom:8px">Delete Product?</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">This permanently removes this product from Stock, collections, and marketing. <strong>This cannot be undone.</strong> To keep the record but hide it, Archive instead.</div>
-    <button class="btn" id="confirmDeleteProductBtn" style="width:100%;background:#c0392b;color:#fff;font-weight:600;margin-bottom:8px" onclick="deleteProduct()"><i class="ti ti-trash"></i> Yes, Delete Permanently</button>
+    <button class="btn btn-red" id="confirmDeleteProductBtn" onclick="deleteProduct()">Yes, Delete Permanently</button>
     <button class="btn btn-secondary" style="width:100%" onclick="closeSheet('deleteProductSheet')">Cancel</button>
   </div>
 </div>
@@ -1453,9 +1455,9 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay over-fullscreen" id="deleteSaleSheet">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div style="font-weight:700;font-size:16px;margin-bottom:8px" id="deleteSaleTitle">Delete this sale permanently?</div>
+    <div class="sheet-title" id="deleteSaleTitle" style="margin-bottom:8px">Delete this sale permanently?</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5" id="deleteSaleBody"></div>
-    <button class="btn" id="confirmDeleteSaleBtn" style="width:100%;background:#c0392b;color:#fff;font-weight:600;margin-bottom:8px"><i class="ti ti-trash"></i> Delete Permanently</button>
+    <button class="btn btn-red" id="confirmDeleteSaleBtn">Delete Permanently</button>
     <button class="btn btn-secondary" style="width:100%" onclick="closeSheet('deleteSaleSheet')">Cancel</button>
   </div>
 </div>
@@ -1464,8 +1466,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="sizeSoldSheet" onclick="closeSheetOutside(event,'sizeSoldSheet')">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <div style="font-weight:600;font-size:15px">What was sold?</div>
+    <div class="sheet-head">
+      <div class="sheet-title">What was sold?</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('sizeSoldSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Select a size and confirm the quantity.</div>
@@ -1485,7 +1487,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="soldNoInventorySheet" onclick="closeSheetOutside(event,'soldNoInventorySheet')">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div style="font-weight:600;font-size:15px;margin-bottom:10px">Mark this product as sold?</div>
+    <div class="sheet-title" style="margin-bottom:8px">Mark this product as sold?</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">This will make the item appear sold in Stock and future marketing materials.</div>
     <button class="btn btn-primary" id="soldNoInvConfirmBtn" onclick="_confirmSoldNoInventory(this)" style="width:100%;margin-bottom:8px">Mark Sold</button>
     <button class="btn btn-secondary" onclick="closeSheet('soldNoInventorySheet')" style="width:100%">Cancel</button>
@@ -1496,7 +1498,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="markAllSoldSheet" onclick="closeSheetOutside(event,'markAllSoldSheet')">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div style="font-weight:600;font-size:15px;margin-bottom:10px">Mark the entire product as sold?</div>
+    <div class="sheet-title" style="margin-bottom:8px">Mark the entire product as sold?</div>
     <div id="markAllSoldCopy" style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5">This will set every remaining size quantity to 0 and show the item as sold in future marketing materials.</div>
     <button class="btn btn-primary" id="markAllSoldConfirmBtn" onclick="_confirmMarkAllSold(this)" style="width:100%;margin-bottom:8px;background:var(--burgundy);color:#fff">Mark sold and clear remaining inventory</button>
     <button class="btn btn-secondary" onclick="closeSheet('markAllSoldSheet')" style="width:100%">Cancel</button>
@@ -1507,8 +1509,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="analyzeAmendSheet" onclick="closeSheetOutside(event,'analyzeAmendSheet')">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <div style="font-weight:600;font-size:15px">Amend garment analysis</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Amend garment analysis</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('analyzeAmendSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.5">Tell the AI what it misunderstood or what should be changed.</div>
@@ -1528,8 +1530,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="analyzeAmendReviewSheet" onclick="closeSheetOutside(event,'analyzeAmendReviewSheet')">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <div style="font-weight:600;font-size:15px">Review revised analysis</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Review revised analysis</div>
       <button class="icon-btn" aria-label="Close" onclick="_cancelAmendReview()"><i class="ti ti-x"></i></button>
     </div>
     <div id="amendReviewContent" style="margin-bottom:14px"></div>
@@ -1542,8 +1544,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="collectionPickerSheet" onclick="closeSheetOutside(event,'collectionPickerSheet')">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <div style="font-weight:600;font-size:16px;font-family:'Playfair Display',serif;color:var(--burgundy)">Choose Collection</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Choose Collection</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('collectionPickerSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div id="collPickerExisting"></div>
@@ -1568,8 +1570,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="addCustomerSheet" onclick="closeSheetOutside(event,'addCustomerSheet')">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div class="sheet-title" style="margin-bottom:0" id="t-addCustomer">Add Customer</div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="t-addCustomer">Add Customer</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('addCustomerSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div class="field-label">Name *</div>
@@ -1633,7 +1635,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
       <div class="whatsapp-box" id="customerWhatsAppText"></div>
       <button class="copy-btn" onclick="copyCustomerMsg(this)"><i class="ti ti-copy" style="font-size:15px"></i> Copy</button>
     </div>
-    <button class="btn btn-red" style="margin-top:14px" onclick="deleteCustomer()"><i class="ti ti-trash"></i> Delete Customer</button>
+    <button class="btn btn-red" style="margin-top:14px" onclick="deleteCustomer()">Delete Customer</button>
   </div>
 </div>
 
@@ -1641,8 +1643,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay exh-top" id="addLeadSheet" onclick="closeSheetOutside(event,'addLeadSheet')">
   <div class="sheet" style="max-height:92vh;overflow-y:auto">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-      <div class="sheet-title" style="margin-bottom:0">Add Lead</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Add Lead</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('addLeadSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div class="field-label">Name *</div>
@@ -1707,8 +1709,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay exh-top" id="leadQRSheet" onclick="closeSheetOutside(event,'leadQRSheet')">
   <div class="sheet" style="text-align:center">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-      <div class="sheet-title" style="margin-bottom:0">APPNA'26 Signup QR</div>
+    <div class="sheet-head">
+      <div class="sheet-title">APPNA'26 Signup QR</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('leadQRSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div id="leadQRCode" style="width:240px;height:240px;margin:4px auto 16px;padding:12px;background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)"></div>
@@ -1723,8 +1725,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="addExhibitionSheet" onclick="closeSheetOutside(event,'addExhibitionSheet')">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div class="sheet-title" style="margin-bottom:0" id="t-newExhibition">New Exhibition</div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="t-newExhibition">New Exhibition</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('addExhibitionSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div class="field-label">Exhibition Name *</div>
@@ -1793,8 +1795,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay exh-top" id="addExhItemSheet" onclick="closeSheetOutside(event,'addExhItemSheet')">
   <div class="sheet" style="max-height:92vh;overflow-y:auto">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-      <div class="sheet-title" style="margin-bottom:0" id="addExhItemTitle">Add Item</div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="addExhItemTitle">Add Item</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('addExhItemSheet')"><i class="ti ti-x"></i></button>
     </div>
 
@@ -1856,8 +1858,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay exh-top" id="logExhSaleSheet" onclick="closeSheetOutside(event,'logExhSaleSheet')">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-      <div class="sheet-title" style="margin-bottom:0" id="logExhSaleTitle">Log Sale</div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="logExhSaleTitle">Log Sale</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('logExhSaleSheet')"><i class="ti ti-x"></i></button>
     </div>
 
@@ -1901,8 +1903,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay exh-top" id="renameExhSheet" onclick="closeSheetOutside(event,'renameExhSheet')">
   <div class="sheet" style="max-height:60vh">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-      <div class="sheet-title" style="margin-bottom:0">Rename Exhibition</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Rename Exhibition</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('renameExhSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div class="field-label">Name</div>
@@ -1925,8 +1927,8 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="whatsappImportSheet" onclick="closeSheetOutside(event,'whatsappImportSheet')">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div class="sheet-title" style="margin-bottom:0"><i class="ti ti-brand-whatsapp" style="color:#25D366"></i> Import WhatsApp Chat</div>
+    <div class="sheet-head">
+      <div class="sheet-title">Import WhatsApp Chat</div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('whatsappImportSheet')"><i class="ti ti-x"></i></button>
     </div>
 
@@ -1976,7 +1978,7 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
 <div class="sheet-overlay" id="mktPhotoPrivacySheet" onclick="closeSheetOutside(event,'mktPhotoPrivacySheet')" style="z-index:3100">
   <div class="sheet" style="min-height:auto">
     <div class="sheet-handle"></div>
-    <div style="font-size:15px;font-weight:700;color:var(--ink);margin-bottom:4px">Prepare original photo</div>
+    <div class="sheet-title" style="margin-bottom:8px">Prepare original photo</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.5">Does the face need to be hidden?</div>
     <button class="btn btn-primary" style="width:100%;margin-bottom:8px" onclick="_mktPrivacyChoice('as-is')"><i class="ti ti-photo"></i> Use original as is</button>
     <button class="btn btn-secondary" style="width:100%;margin-bottom:8px" onclick="_mktPrivacyChoice('blur')"><i class="ti ti-eye-off"></i> Blur face</button>
@@ -5805,7 +5807,7 @@ function renderSaleEditor() {
     <div id="saleProblemSummary" style="margin-top:14px"></div>
     ${d.id ? `<div style="margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--border)">
       <button onclick="deleteSaleFromEditor()" style="width:100%;background:#fff;border:1.5px solid #c9564c;border-radius:8px;color:#b3261e;font-size:13px;font-weight:600;cursor:pointer;padding:11px 14px;min-height:44px">
-        <i class="ti ti-trash"></i> Delete Sale
+        Delete Sale
       </button>
       <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px">Permanent. To simply finish a sale, switch it off or let its end date pass — it stays in Past.</div>
     </div>` : ''}`;
@@ -6468,7 +6470,7 @@ function confirmDestructive({ title, body, confirmLabel }) {
     const btn = document.getElementById('confirmDeleteSaleBtn');
     document.getElementById('deleteSaleTitle').textContent = title;
     document.getElementById('deleteSaleBody').textContent = body;
-    btn.innerHTML = `<i class="ti ti-trash"></i> ${_esc(confirmLabel || 'Delete Permanently')}`;
+    btn.innerHTML = `${_esc(confirmLabel || 'Delete Permanently')}`;
 
     let done = false;
     const finish = (answer) => {
@@ -8896,9 +8898,9 @@ function renderCampaignEditor() {
 
   const isSale = _homeEditKind === 'sale';
   const title = document.getElementById('homeCampaignSheetTitle');
-  if (title) title.innerHTML = isSale
-    ? '<i class="ti ti-tag"></i> Sale Edit'
-    : '<i class="ti ti-wand"></i> Current Campaign';
+  if (title) title.textContent = isSale
+    ? 'Sale Edit'
+    : 'Current Campaign';
 
   el.innerHTML =
     (isSale
@@ -11009,11 +11011,11 @@ function closeSheetOutside(e, id) { if (e.target === document.getElementById(id)
 // Each entry resets async button state so sheets always open clean.
 _sheetOpenResets['deleteCollectionSheet'] = () => {
   const btn = document.getElementById('confirmDeleteCollBtn');
-  if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-trash"></i> Yes, Delete Collection'; }
+  if (btn) { btn.disabled = false; btn.innerHTML = 'Yes, Delete Collection'; }
 };
 _sheetOpenResets['deleteProductSheet'] = () => {
   const btn = document.getElementById('confirmDeleteProductBtn');
-  if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-trash"></i> Yes, Delete Permanently'; }
+  if (btn) { btn.disabled = false; btn.innerHTML = 'Yes, Delete Permanently'; }
 };
 _sheetOpenResets['collAddPiecesSheet'] = () => {
   const btn = document.getElementById('saveCollAddPiecesBtn');
@@ -13006,7 +13008,7 @@ function openCollectionDetail(name) {
     const isArch = archivedCollectionNames.has(name);
     if (archCollBtn) { archCollBtn.style.display = isArch ? 'none' : 'block'; archCollBtn.disabled = false; archCollBtn.innerHTML = '<i class="ti ti-archive"></i> Archive Collection'; }
     if (restCollBtn) { restCollBtn.style.display = isArch ? 'block' : 'none'; restCollBtn.disabled = false; restCollBtn.innerHTML = '<i class="ti ti-archive-off"></i> Restore Collection'; }
-    if (delCollBtn) { delCollBtn.disabled = false; delCollBtn.innerHTML = '<i class="ti ti-trash"></i> Delete Collection'; }
+    if (delCollBtn) { delCollBtn.disabled = false; delCollBtn.innerHTML = 'Delete Collection'; }
   }
 
   openSheet('collectionDetailSheet');
@@ -13273,13 +13275,13 @@ async function deleteCollection() {
       try { await _saveArchivedCollections(); }
       catch (e) { archiveNote = ' Its name may still show under Archived.'; }
     }
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-trash"></i> Yes, Delete Collection'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Yes, Delete Collection'; }
     closeSheet('deleteCollectionSheet');
     closeSheet('collectionDetailSheet');
     renderCollections();
     showToast(`Collection deleted. ${members.length} product${members.length !== 1 ? 's' : ''} returned to Stock.${archiveNote}`);
   } catch(e) {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-trash"></i> Yes, Delete Collection'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Yes, Delete Collection'; }
     showToast('Could not delete: ' + e.message);
   }
 }
@@ -14983,7 +14985,7 @@ async function deleteProduct() {
   try {
     await db('delete', 'products', { id: deletedId });
     inventory = inventory.filter(p => p.id !== deletedId);
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-trash"></i> Yes, Delete Permanently'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Yes, Delete Permanently'; }
     closeSheet('deleteProductSheet');
     closeSheet('productDetailSheet');
     closeSheet('collectionDetailSheet');
@@ -14992,7 +14994,7 @@ async function deleteProduct() {
     renderCollections();
     showToast('Product deleted');
   } catch(e) {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-trash"></i> Delete Product'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Delete Product'; }
     showToast('Delete failed: ' + e.message);
   }
 }
@@ -19244,7 +19246,7 @@ function _exhProductCardHTML(row, pidx) {
           ? `<img src="${_esc(thumb)}" loading="lazy" onclick="openExhPhotoLightbox('${pidx}','prod')" style="width:64px;height:64px;object-fit:cover;border-radius:8px;flex-shrink:0;border:1px solid var(--border);cursor:pointer;touch-action:manipulation">`
           : `<div style="width:64px;height:64px;border-radius:8px;background:var(--sand-light,#f5f0ea);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-hanger" style="font-size:26px;color:var(--muted)"></i></div>`}</div>
         <div style="flex:1;min-width:0;padding-right:24px">
-          <div style="font-weight:600;font-size:15px;margin-bottom:3px">${_esc(p.name || '')}</div>
+          <div class="sheet-title" style="margin-bottom:8px">${_esc(p.name || '')}</div>
           <div style="font-size:12px;color:var(--muted)">${p.price ? '$' + p.price + ' · ' : ''}<span style="color:var(--burgundy)">From Products</span>${p.status === 'reserved' ? ' · Reserved' : ''}</div>
           ${sizeStr ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${sizeStr}</div>` : ''}
           <div style="margin-top:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
