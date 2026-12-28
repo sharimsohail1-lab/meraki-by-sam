@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#6B1E3A">
 <title>Meraki Command Center</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/icons.css?v=a25c9ab9">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" defer fetchpriority="low"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous" defer fetchpriority="low"></script>
@@ -22,7 +22,10 @@
   --emerald: #1A4A3A; --emerald-mid: #2D7A5E;
   --cream: #FAF8F4; --ink: #1C1410; --muted: #7A6E65;
   --border: #E8DFD0; --radius: 12px;
+  --surface: #fff; --bg: var(--cream); --parchment: var(--cream); --sand-light: #F5F0EA;
+  --ink-light: var(--muted); --error: #c0392b;
 }
+button, input, select, textarea { font-family: inherit; }
 html, body { height: 100%; overflow: hidden; }
 body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--ink); }
 #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
@@ -30,9 +33,10 @@ body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--
 /* Header */
 .header { background: var(--burgundy); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; padding-top: max(10px, env(safe-area-inset-top)); }
 .header-logo { height: 36px; object-fit: contain; }
-.lang-btn { background: rgba(201,168,76,0.2); border: 1px solid var(--gold); color: var(--gold-light); border-radius: 20px; padding: 5px 11px; font-size: 11px; cursor: pointer; font-family: 'Inter', sans-serif; }
-.settings-btn { background: none; border: none; color: var(--gold); cursor: pointer; font-size: 22px; padding: 4px; }
-.home-btn { background: rgba(201,168,76,0.15); border: 1px solid rgba(201,168,76,0.4); color: var(--gold-light); border-radius: 20px; padding: 5px 11px; font-size: 12px; cursor: pointer; font-family: 'Inter', sans-serif; display: none; align-items: center; gap: 4px; white-space: nowrap; }
+.lang-btn { background: rgba(201,168,76,0.2); border: 1px solid var(--gold); color: var(--gold-light); border-radius: 20px; padding: 0 12px; min-height: 36px; font-size: 13px; cursor: pointer; position: relative; }
+.lang-btn::after, .home-btn::after { content: ''; position: absolute; inset: -4px; }
+.settings-btn { background: none; border: none; color: var(--gold); cursor: pointer; font-size: 22px; width: 44px; height: 44px; margin: -6px -10px -6px 0; }
+.home-btn { background: rgba(201,168,76,0.15); border: 1px solid rgba(201,168,76,0.4); color: var(--gold-light); border-radius: 20px; padding: 0 12px; min-height: 36px; font-size: 13px; cursor: pointer; position: relative; display: none; align-items: center; gap: 4px; white-space: nowrap; }
 .home-btn i { font-size: 14px; }
 .collection-picker-display { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: white; cursor: pointer; min-height: 42px; }
 .collection-picker-display:active { background: var(--gold-pale); }
@@ -50,7 +54,10 @@ body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--
 
 /* Typography */
 .section-title { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--burgundy); margin-bottom: 3px; }
-.field-label { font-size: 11px; font-weight: 500; color: var(--muted); margin-bottom: 5px; letter-spacing: 0.5px; text-transform: uppercase; }
+.field-label { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+.group-title { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
+.note { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.note-warn { font-size: 12px; color: #7a4500; background: #fff6e5; border-radius: 8px; padding: 10px 12px; line-height: 1.5; }
 .field-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--ink); background: white; }
 .field-input:focus { outline: none; border-color: var(--burgundy); }
 textarea.field-input { min-height: 70px; resize: vertical; }
@@ -66,15 +73,22 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .btn-gold { background: var(--gold); color: var(--ink); }
 .btn-green { background: var(--emerald); color: white; }
 .btn-red { background: #B71C1C; color: white; }
-.btn-sm { padding: 9px 14px; font-size: 12px; width: auto; margin-bottom: 0; border-radius: 8px; }
+.btn-sm { padding: 0 14px; min-height: 44px; font-size: 13px; width: auto; margin-bottom: 0; border-radius: 8px; white-space: nowrap; }
+.btn-quiet-danger { background: none; color: #8a1f1f; }
+/* Small controls look small but answer to a full 44px touch. */
+.line-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 18px; background: #fff; color: var(--ink); font-size: 13px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.line-btn::after, .tab-pill::after { content: ''; position: absolute; inset: -4px; }
+.line-btn:disabled { opacity: .4; cursor: default; }
+.line-btn.square { width: 36px; padding: 0; border-radius: 8px; }
+.icon-btn { width: 44px; height: 44px; margin: -10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; touch-action: manipulation; }
 
 /* Pills */
-.tab-pills { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
-.tab-pill { padding: 6px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid var(--border); background: white; color: var(--muted); font-family: 'Inter', sans-serif; }
+.tab-pills { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.tab-pill { position: relative; min-height: 36px; padding: 0 14px; border-radius: 20px; font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: white; color: var(--muted); font-family: 'Inter', sans-serif; }
 .tab-pill.active { background: var(--burgundy); color: white; border-color: var(--burgundy); }
 
 /* Status pills */
-.status-pill { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+.status-pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
 .status-available { background: #E8F5E9; color: #2E7D32; }
 .status-reserved { background: #FFF8E1; color: #E65100; }
 .status-sold { background: #FFEBEE; color: #B71C1C; }
@@ -104,7 +118,6 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .modal-overlay.open { display: flex; }
 .modal { background: white; border-radius: var(--radius); padding: 22px; width: 100%; max-width: 380px; }
 .modal-title { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--burgundy); margin-bottom: 18px; }
-.modal-close { float: right; background: none; border: none; font-size: 20px; color: var(--muted); cursor: pointer; margin-top: -4px; }
 .key-note { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: -6px; margin-bottom: 14px; }
 
 /* Bottom sheet */
@@ -179,7 +192,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .import-drop-zone { border:2px dashed var(--border); border-radius:var(--radius); padding:24px 16px; text-align:center; cursor:pointer; background:white; }
 .import-drop-zone:active { border-color:var(--burgundy); background:var(--gold-pale); }
 .import-field { background:white; border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
-.import-field-label { font-size:10px; font-weight:600; color:var(--gold); letter-spacing:0.8px; text-transform:uppercase; margin-bottom:4px; }
+.import-field-label { font-size:12px; font-weight:500; color:var(--muted); margin-bottom:4px; }
 .import-field-value { font-size:13px; color:var(--ink); line-height:1.5; }
 .import-field-input { width:100%; border:none; outline:none; font-size:13px; font-family:'Inter',sans-serif; color:var(--ink); background:transparent; padding:0; }
 
@@ -231,9 +244,9 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .status-new { background: #FDECEA; color: #8a1f1f; }
 .status-contacted { background: #FFF8E1; color: #7a4500; }
 .status-closed { background: #ECEFF1; color: #546E7A; }
-.inq-filter { flex: 1; min-width: 0; padding: 8px 4px; font-size: 12px; border: none; background: none;
+.inq-filter { flex: 1; min-width: 0; min-height: 44px; padding: 0 4px; font-size: 13px; font-weight: 500; border: none; background: none;
   cursor: pointer; color: var(--muted); white-space: nowrap; }
-.inq-filter.active { background: var(--burgundy); color: #fff; font-weight: 600; }
+.inq-filter.active { background: var(--burgundy); color: #fff; }
 .inq-act { flex: 1; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 6px;
   border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border);
   background: #fff; color: var(--ink); text-decoration: none; }
@@ -254,7 +267,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .slot-action-btn i { font-size: 18px; color: var(--gold); }
 .slot-action-btn:active { background: var(--bg); }
 .extras-section { margin-top: 8px; margin-bottom: 12px; }
-.extras-title { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.5px; text-transform: uppercase; }
+.extras-title { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
 .add-extra-row { display: flex; gap: 8px; margin-top: 8px; }
 .add-extra-input { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-family: 'Inter', sans-serif; }
 .add-extra-btn { padding: 9px 14px; background: var(--burgundy); color: white; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: 'Inter', sans-serif; white-space: nowrap; }
@@ -265,7 +278,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 
 /* Analysis result */
 .result-box { background: var(--gold-pale); border: 1px solid var(--gold-light); border-radius: 8px; padding: 14px; margin-top: 10px; font-size: 13px; line-height: 1.7; color: var(--ink); }
-.result-label { font-size: 10px; font-weight: 500; color: var(--gold); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+.result-label { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
 .sku-badge { display: inline-block; background: var(--burgundy); color: var(--gold-light); font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px; letter-spacing: 1px; margin-bottom: 10px; }
 
 /* STOCK / Inventory */
@@ -310,17 +323,16 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 /* Size sold picker sheet */
 .size-sold-btn { flex: 1; min-width: 70px; padding: 18px 8px; border: 1.5px solid var(--border); border-radius: 10px; background: white; font-size: 18px; font-weight: 700; cursor: pointer; color: var(--ink); font-family: 'Inter', sans-serif; }
 .size-sold-btn:active { background: var(--burgundy); color: white; border-color: var(--burgundy); }
-.whatsapp-box { background: #E8F5E9; border: 1px solid #A5D6A7; border-radius: 8px; padding: 14px; margin-top: 10px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; font-family: monospace; }
+.whatsapp-box { background: #E8F5E9; border: 1px solid #A5D6A7; border-radius: 8px; padding: 14px; margin-top: 10px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
 .copy-btn { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 12px; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: 'Inter', sans-serif; margin-top: 8px; }
 
 /* Marketing Package */
 .pkg-section { margin-bottom: 12px; }
-.pkg-label { font-size: 10px; font-weight: 600; color: var(--gold); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 5px; display: flex; align-items: center; justify-content: space-between; }
+.pkg-label { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; display: flex; align-items: center; justify-content: space-between; }
 .pkg-copy { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 18px; padding: 0; }
 .pkg-copy:active { color: var(--burgundy); }
 .pkg-text { background: var(--gold-pale); border: 1px solid var(--gold-light); border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.7; white-space: pre-wrap; color: var(--ink); }
-.pkg-text.whatsapp { background: #E8F5E9; border-color: #A5D6A7; font-family: monospace; }
-.pkg-text.urdu { font-family: 'Noto Nastaliq Urdu', Arial, serif; direction: rtl; text-align: right; font-size: 14px; line-height: 2.2; background: #F3E5F5; border-color: #CE93D8; }
+.pkg-text.urdu { font-family: 'Noto Nastaliq Urdu', Arial, serif; direction: rtl; text-align: right; font-size: 14px; line-height: 2.2; }
 .pkg-saved-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; background: #E8F5E9; color: #2E7D32; border-radius: 20px; padding: 3px 9px; margin-bottom: 10px; }
 .pkg-edit-btn { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 15px; padding: 0 0 0 4px; }
 .pkg-field-editor { display:none; margin-top:6px; }
@@ -350,7 +362,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 
 /* Catalog preview / print */
 .catalog-preview { padding:0; }
-.cat-warning-bar { background:#FFF3E0; border-left:3px solid #FF9800; padding:12px 16px; margin:12px 16px; border-radius:4px; font-size:12px; color:#E65100; }
+.cat-warning-bar { background:#fff6e5; padding:12px 16px; margin:12px 16px; border-radius:8px; font-size:12px; color:#7a4500; line-height:1.5; }
 
 /* Print styles — hides app chrome, shows only catalog */
 @media print {
@@ -412,8 +424,8 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 .exh-active { background: #E8F5E9; color: #2E7D32; }
 .exh-completed { background: #FFEBEE; color: #B71C1C; }
 /* Exhibition Tracker */
-.exh-tab-btn { flex:1; padding:11px 4px; background:none; border:none; border-bottom:2px solid transparent; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; transition:all .15s; touch-action:manipulation; }
-.exh-tab-btn.active { color:var(--burgundy); border-bottom-color:var(--burgundy); font-weight:700; }
+.exh-tab-btn { flex:1; padding:11px 4px; background:none; border:none; border-bottom:2px solid transparent; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; min-height:44px; touch-action:manipulation; }
+.exh-tab-btn.active { color:var(--burgundy); border-bottom-color:var(--burgundy); }
 .exh-item-card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:12px; }
 .exh-size-row { display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--sand-light,#f5f0ea); }
 .exh-size-row:last-child { border-bottom:none; }
@@ -470,7 +482,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     </div>
     <!-- src is re-set from MERAKI_LOGO_SRC on boot; keep the ?v= here in sync with it -->
     <img class="header-logo" id="headerLogo" src="/assets/meraki-logo.png?v=3" alt="Meraki by Saima">
-    <button class="settings-btn" onclick="openModal('settingsModal')"><i class="ti ti-settings"></i></button>
+    <button class="settings-btn" aria-label="Settings" onclick="openModal('settingsModal')"><i class="ti ti-settings"></i></button>
   </div>
 
   <!-- SCREENS -->
@@ -593,12 +605,12 @@ textarea.field-input { min-height: 70px; resize: vertical; }
           <div style="font-size:13px;color:var(--muted);margin-top:12px" id="t-analyzing">Analyzing your garment...</div>
         </div>
         <div id="analysisResult" style="display:none">
-          <div style="font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Review &amp; Save</div>
+          <div class="group-title">Review &amp; Save</div>
           <div id="generatedSKU" class="sku-badge"></div>
           <div class="field-label" id="t-itemNameLabel">Item Name</div>
           <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">
             <input type="text" id="itemNameInput" class="field-input" style="flex:1;margin-bottom:0">
-            <button class="btn btn-secondary btn-sm" onclick="suggestItemNames()" id="suggestItemNameBtn" style="white-space:nowrap;padding:0 10px"><i class="ti ti-sparkles"></i></button>
+            <button class="btn btn-secondary btn-sm" onclick="suggestItemNames()" id="suggestItemNameBtn" style="white-space:nowrap;padding:0 10px"><i class="ti ti-wand"></i></button>
             <button class="change-name-btn" data-action="change-product-name" data-context="intake" title="Edit name"><i class="ti ti-pencil"></i></button>
           </div>
           <div id="itemNameSuggestions" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
@@ -734,7 +746,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   <!-- List -->
   <div id="salesListScreen" style="display:flex;flex-direction:column;height:100%">
     <div class="catalog-toolbar">
-      <button onclick="closeSalesScreen()" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:0"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSalesScreen()"><i class="ti ti-x"></i></button>
       <div class="catalog-toolbar-title">Sales</div>
       <button class="btn btn-primary btn-sm" onclick="openSaleEditor(null)" style="padding:0 14px"><i class="ti ti-plus"></i> New</button>
     </div>
@@ -747,7 +759,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   <!-- Editor -->
   <div id="saleEditorScreen" style="display:none;flex-direction:column;height:100%">
     <div class="catalog-toolbar">
-      <button onclick="backToSalesList()" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:0"><i class="ti ti-arrow-left"></i></button>
+      <button class="icon-btn" aria-label="Back" onclick="backToSalesList()"><i class="ti ti-arrow-left"></i></button>
       <div class="catalog-toolbar-title" id="saleEditorTitle">New sale</div>
       <div style="display:flex;align-items:center;gap:8px">
         <button class="btn btn-secondary btn-sm" id="saleDuplicateBtn" onclick="duplicateSaleFromEditor(this)" style="padding:0 12px;display:none">Duplicate</button>
@@ -764,7 +776,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
       <div class="sheet-title" style="margin:0" id="salePickerTitle">Choose</div>
-      <button onclick="closeSheet('salePickerSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('salePickerSheet')"><i class="ti ti-x"></i></button>
     </div>
     <input type="text" id="salePickerSearch" class="field-input" placeholder="Search" oninput="renderSalePicker()" autocapitalize="off" style="margin-bottom:10px">
     <div id="salePickerList" style="max-height:52vh;overflow-y:auto;margin-bottom:12px"></div>
@@ -776,7 +788,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   <!-- Pieces: opened from the preview, or first when the default picks cannot render -->
   <div id="catalogSelScreen" style="display:none;flex-direction:column;height:100%">
     <div class="catalog-toolbar">
-      <button onclick="closeCatalogBuilder()" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:0"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeCatalogBuilder()"><i class="ti ti-x"></i></button>
       <div class="catalog-toolbar-title">Choose Pieces</div>
       <button class="btn btn-primary btn-sm" onclick="goToCatalogPreview()" style="padding:0 14px">Done</button>
     </div>
@@ -792,7 +804,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   <!-- Preview: where the catalog opens, with every output in one bar -->
   <div id="catalogPreviewScreen" style="display:none;flex-direction:column;height:100%">
     <div class="catalog-toolbar">
-      <button onclick="closeCatalogBuilder()" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:0"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeCatalogBuilder()"><i class="ti ti-x"></i></button>
       <div class="catalog-toolbar-title" id="catalogPreviewTitle"></div>
       <button class="btn btn-secondary btn-sm" id="catalogPiecesBtn" onclick="goToCatalogSelection()" style="padding:0 10px;font-size:11px;gap:4px"><i class="ti ti-list-check"></i> Pieces</button>
     </div>
@@ -814,7 +826,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div class="sheet-title">Letter Print Catalog</div>
     <div id="printCatalogSummary" style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5"></div>
-    <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Layout</div>
+    <div class="group-title">Layout</div>
     <div class="mkt-img-src-row">
       <button class="mkt-img-src-btn active" id="printLayoutLookbook" onclick="setPrintCatalogLayout('lookbook')">Lookbook<br><span style="font-size:10px;opacity:.8">1 per page</span></button>
       <button class="mkt-img-src-btn" id="printLayoutCompact" onclick="setPrintCatalogLayout('compact')">Compact<br><span style="font-size:10px;opacity:.8">4 per page</span></button>
@@ -831,7 +843,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
 <!-- SETTINGS MODAL -->
 <div class="modal-overlay" id="settingsModal" onclick="closeModalOutside(event,'settingsModal')">
   <div class="modal">
-    <button class="modal-close" onclick="closeModal('settingsModal')"><i class="ti ti-x"></i></button>
+    <button class="icon-btn" aria-label="Close" onclick="closeModal('settingsModal')"><i class="ti ti-x"></i></button>
     <div class="modal-title" id="t-settingsTitle">Settings</div>
     <div class="field-label">Anthropic API Key</div>
     <input type="password" id="claudeKeyInput" class="field-input" placeholder="sk-ant-..." style="margin-bottom:6px">
@@ -877,19 +889,19 @@ textarea.field-input { min-height: 70px; resize: vertical; }
         <div id="inqDetailName" style="font-size:18px;font-weight:700;color:var(--burgundy);word-break:break-word"></div>
         <div id="inqDetailWhen" style="font-size:11.5px;color:var(--muted);margin-top:3px"></div>
       </div>
-      <button class="modal-close" style="position:static;flex-shrink:0" onclick="closeSheet('inquiryDetailSheet')"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('inquiryDetailSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="margin:10px 0 14px"><span id="inqDetailStatus" class="status-pill"></span></div>
 
     <div id="inqDetailContactRow" style="display:flex;gap:8px;margin-bottom:16px"></div>
 
-    <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Customer</div>
+    <div class="group-title">Customer</div>
     <div id="inqDetailCustomer" style="border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:16px;background:var(--surface)"></div>
 
-    <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Pieces asked about</div>
+    <div class="group-title">Pieces asked about</div>
     <div id="inqDetailItems" style="margin-bottom:18px"></div>
 
-    <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;border-top:1px solid var(--border);padding-top:14px">Status</div>
+    <div class="group-title" style="border-top:1px solid var(--border);padding-top:14px">Status</div>
     <div id="inqDetailStatusMsg" style="display:none;font-size:12px;margin-bottom:8px"></div>
     <div id="inqDetailStatusBtns" style="display:flex;flex-direction:column;gap:8px"></div>
     <div style="height:24px"></div>
@@ -902,13 +914,13 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-world"></i> Website Settings</div>
-      <button class="modal-close" style="position:static" onclick="closeSheet('websiteSettingsSheet')"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('websiteSettingsSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">
       Details shown across merakibysaima.com. Everything about an individual piece — price, photos, description — stays on that piece.
     </div>
 
-    <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Homepage</div>
+    <div class="group-title">Homepage</div>
     <div onclick="closeSheet('websiteSettingsSheet');showScreen('storefront')" style="display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;margin-bottom:6px">
       <i class="ti ti-layout-dashboard" style="color:var(--burgundy);font-size:18px;flex-shrink:0"></i>
       <span style="flex:1;font-size:13px;color:var(--ink)">Website Home</span>
@@ -916,7 +928,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     </div>
     <p style="font-size:11px;color:var(--muted);margin:2px 0 18px;line-height:1.5">The campaign, the featured pieces and the new arrivals shown on the front page.</p>
 
-    <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;border-top:1px solid var(--border);padding-top:14px">Contact</div>
+    <div class="group-title" style="border-top:1px solid var(--border);padding-top:14px">Contact</div>
     <div class="field-label">WhatsApp</div>
     <input type="tel" id="wsWhatsapp" class="field-input" placeholder="+92 300 1234567" style="margin-bottom:2px">
     <div class="ws-err" id="wsWhatsappErr"></div>
@@ -931,7 +943,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="ws-err" id="wsInstagramErr"></div>
     <p style="font-size:11px;color:var(--muted);margin:2px 0 18px">A link or a username — either works.</p>
 
-    <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;border-top:1px solid var(--border);padding-top:14px">Service</div>
+    <div class="group-title" style="border-top:1px solid var(--border);padding-top:14px">Service</div>
     <div class="field-label">Where you are</div>
     <input type="text" id="wsLocation" class="field-input" placeholder="e.g. Lahore, Pakistan" style="margin-bottom:10px">
 
@@ -956,8 +968,8 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   <div class="sheet" style="height:88vh;overflow-y:auto">
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div style="font-size:17px;font-weight:700;color:var(--burgundy)" id="homeCampaignSheetTitle"><i class="ti ti-sparkles"></i> Current Campaign</div>
-      <button class="modal-close" style="position:static" onclick="closeSheet('homeCampaignSheet')"><i class="ti ti-x"></i></button>
+      <div style="font-size:17px;font-weight:700;color:var(--burgundy)" id="homeCampaignSheetTitle"><i class="ti ti-wand"></i> Current Campaign</div>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeCampaignSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">The picture and words at the very top of the homepage. Tapping it opens wherever the campaign goes.</div>
     <div id="homeCampaignBody"></div>
@@ -975,7 +987,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-star"></i> Featured Edit</div>
-      <button class="modal-close" style="position:static" onclick="closeSheet('homeFeaturedSheet')"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeFeaturedSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">The group of pieces shown just under the campaign.</div>
     <div id="homeFeaturedBody"></div>
@@ -989,7 +1001,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-clock-plus"></i> New Arrivals</div>
-      <button class="modal-close" style="position:static" onclick="closeSheet('homeNewArrivalsSheet')"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeNewArrivalsSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">Your newest pieces, chosen by the website automatically.</div>
     <div id="homeNewArrivalsBody"></div>
@@ -1003,7 +1015,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-list-details"></i> Edit</div>
-      <button class="modal-close" style="position:static" onclick="closeSheet('curatedEditSheet')"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('curatedEditSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5">A hand-picked group of pieces with its own page. Pieces can come from any collection.</div>
     <div id="curatedEditBody"></div>
@@ -1017,7 +1029,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
       <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-hanger"></i> Choose pieces</div>
-      <button class="modal-close" style="position:static" onclick="closeSheet('homeProductPickerSheet')"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeProductPickerSheet')"><i class="ti ti-x"></i></button>
     </div>
     <input type="text" id="homeProductSearch" class="field-input" placeholder="Search by name or code" oninput="renderHomeProductPicker()" style="margin-bottom:12px">
     <div id="homeProductPickerList"></div>
@@ -1031,7 +1043,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
       <div id="homeCtaRefTitle" style="font-size:17px;font-weight:700;color:var(--burgundy)">Choose</div>
-      <button class="modal-close" style="position:static" onclick="closeSheet('homeCtaRefSheet')"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('homeCtaRefSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div id="homeCtaRefList"></div>
     <div style="height:20px"></div>
@@ -1043,7 +1055,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   <div class="sheet" style="height:85vh">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
       <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-user-check"></i> Choose Model</div>
-      <button class="modal-close" style="position:static" onclick="_cancelFashnPicker()"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="_cancelFashnPicker()"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Select the model photo to use for this generation.</div>
     <div style="margin-bottom:12px">
@@ -1068,7 +1080,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   <div class="sheet" style="height:85vh">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
       <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-layout-grid"></i> Model Templates</div>
-      <button class="modal-close" style="position:static" onclick="closeSheet('modelTemplateSheet')"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('modelTemplateSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Generate or upload reusable base model photos. Only <b>Approved</b> templates are used during try-on generation.</div>
     <div id="modelTemplateGrid" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -1080,7 +1092,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   <div class="sheet">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
       <div style="font-size:17px;font-weight:700;color:var(--burgundy)"><i class="ti ti-flask"></i> Provider Lab</div>
-      <button class="modal-close" style="position:static" onclick="closeSheet('labSheet')"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('labSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--ink-light);margin-bottom:16px">
       Add garments from your stock as benchmarks, generate with any provider, and score the results to compare providers objectively before switching.
@@ -1099,7 +1111,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   <div class="sheet">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
       <div style="font-size:17px;font-weight:700;color:var(--burgundy)">Score Result</div>
-      <button class="modal-close" style="position:static" onclick="closeSheet('labScoreSheet')"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('labScoreSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div id="labScoreImg" style="text-align:center;margin-bottom:12px"></div>
     <div id="labScoreCriteria" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px"></div>
@@ -1115,7 +1127,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
       <div class="sheet-handle" style="margin:-8px auto 10px"></div>
       <div style="display:flex;align-items:center;justify-content:space-between">
         <div style="font-size:11px;color:var(--muted)" id="collDetailMeta"></div>
-        <button onclick="closeSheet('collectionDetailSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+        <button class="icon-btn" aria-label="Close" onclick="closeSheet('collectionDetailSheet')"><i class="ti ti-x"></i></button>
       </div>
     </div>
     <!-- Catalog Cover -->
@@ -1145,7 +1157,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div id="collDetailItems" style="padding:0 16px 16px"></div>
     <!-- Manage Collection -->
     <div id="collManageSection" style="padding:0 16px 24px;border-top:1px solid #e8e0d8;padding-top:14px;margin-top:4px">
-      <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Manage Collection</div>
+      <div class="group-title">Manage Collection</div>
       <button id="archiveCollBtn" class="btn" style="width:100%;background:#fff;color:#7a4500;border:1.5px solid #c8a060;font-weight:600;margin-bottom:8px" onclick="archiveCollection(this)"><i class="ti ti-archive"></i> Archive Collection</button>
       <button id="restoreCollBtn" class="btn" style="width:100%;background:#fff;color:var(--emerald-mid);border:1.5px solid var(--emerald-mid);font-weight:600;margin-bottom:8px;display:none" onclick="restoreCollection(this)"><i class="ti ti-archive-off"></i> Restore Collection</button>
       <button id="deleteCollBtn" class="btn" style="width:100%;background:#fff;color:#c0392b;border:1.5px solid #c0392b;font-weight:600" onclick="openSheet('deleteCollectionSheet')"><i class="ti ti-trash"></i> Delete Collection</button>
@@ -1158,7 +1170,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   <div class="sheet">
     <div class="sheet-handle"></div>
     <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
-      <button onclick="closeProductDetail()" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeProductDetail()"><i class="ti ti-x"></i></button>
     </div>
 
     <!-- ── PHOTO AREA ─────────────────────────────────────── -->
@@ -1285,7 +1297,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
       <!-- ── GARMENT DETAILS ─────────────────────────────────────────────── -->
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-          <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase">Garment Details</div>
+          <div class="group-title" style="margin-bottom:0">Garment Details</div>
           <button id="garmentDetailsEditBtn" onclick="toggleGarmentDetailsEdit()" style="background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:5px 13px">Edit</button>
         </div>
         <div id="garmentDetailsView"></div>
@@ -1295,7 +1307,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
       <!-- ── PHOTOS ──────────────────────────────────────────────────────── -->
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-          <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase">Photos</div>
+          <div class="group-title" style="margin-bottom:0">Photos</div>
           <span id="photosCountNote" style="font-size:11px;color:var(--muted)"></span>
         </div>
         <div id="photosGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 10px"></div>
@@ -1308,7 +1320,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
         <div onclick="toggleWebsiteSection()" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:10px">
           <div style="min-width:0">
-            <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase">Website</div>
+            <div class="group-title" style="margin-bottom:0">Website</div>
             <div id="websiteSummary" style="font-size:12px;color:var(--ink);margin-top:3px"></div>
           </div>
           <i class="ti ti-chevron-down" id="websiteChevron" style="color:var(--muted);font-size:16px;flex-shrink:0;transition:transform .15s"></i>
@@ -1348,7 +1360,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
       </div>
 
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid #e8e0d8">
-        <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Manage Product</div>
+        <div class="group-title">Manage Product</div>
         <button id="archiveProductBtn" class="btn" style="width:100%;background:#fff;color:#7a4500;border:1.5px solid #c8a060;font-weight:600;margin-bottom:8px" onclick="archiveProduct(this)"><i class="ti ti-archive"></i> Archive Product</button>
         <button id="restoreProductBtn" class="btn" style="width:100%;background:#fff;color:var(--emerald-mid);border:1.5px solid var(--emerald-mid);font-weight:600;margin-bottom:8px;display:none" onclick="restoreProduct(this)"><i class="ti ti-archive-off"></i> Restore Product</button>
         <button class="btn" style="width:100%;background:#fff;color:#c0392b;border:1.5px solid #c0392b;font-weight:600" onclick="openSheet('deleteProductSheet')"><i class="ti ti-trash"></i> Delete Product</button>
@@ -1365,7 +1377,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div style="font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.5">Regenerate from scratch or edit the bio text directly. The share image and catalog will update automatically.</div>
     <div id="bioEditContent">
       <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn btn-primary" onclick="_openBioRegenerate()" style="width:100%"><i class="ti ti-sparkles"></i> Regenerate Bio</button>
+        <button class="btn btn-primary" onclick="_openBioRegenerate()" style="width:100%"><i class="ti ti-wand"></i> Regenerate Bio</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap" id="bioStylePills">
           <div style="font-size:11px;color:var(--muted);width:100%;margin-bottom:-2px">Quick style:</div>
           <button onclick="_openBioRegenerate('elegant')" style="font-size:11px;background:var(--sand-light);border:none;border-radius:16px;padding:5px 12px;cursor:pointer;color:var(--ink)">More elegant</button>
@@ -1402,7 +1414,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
       <div style="font-weight:600;font-size:15px">Add Pieces to Collection</div>
-      <button onclick="closeSheet('collAddPiecesSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('collAddPiecesSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Tap a product to select or deselect it.</div>
     <div id="collAddPiecesGrid" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -1416,7 +1428,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
       <div style="font-weight:700;font-size:16px;font-family:'Playfair Display',serif;color:var(--burgundy)">New Collection</div>
-      <button onclick="closeSheet('newCollectionSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('newCollectionSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div class="field-label">Collection Name *</div>
     <input type="text" id="newCollNameInput" class="field-input" placeholder="e.g. Summer Edition, Eid 2026…" style="margin-bottom:4px">
@@ -1483,7 +1495,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
       <div style="font-weight:600;font-size:15px">What was sold?</div>
-      <button onclick="closeSheet('sizeSoldSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('sizeSoldSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Select a size and confirm the quantity.</div>
     <div id="sizeSoldBtnRow" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
@@ -1526,7 +1538,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
       <div style="font-weight:600;font-size:15px">Amend garment analysis</div>
-      <button onclick="closeSheet('analyzeAmendSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('analyzeAmendSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.5">Tell the AI what it misunderstood or what should be changed.</div>
     <div style="font-size:11px;color:var(--muted);background:var(--sand-light);padding:8px 12px;border-radius:8px;line-height:1.8;margin-bottom:12px">
@@ -1547,7 +1559,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
       <div style="font-weight:600;font-size:15px">Review revised analysis</div>
-      <button onclick="_cancelAmendReview()" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="_cancelAmendReview()"><i class="ti ti-x"></i></button>
     </div>
     <div id="amendReviewContent" style="margin-bottom:14px"></div>
     <button id="amendApplyBtn" class="btn btn-primary" onclick="_applyAmendChanges(this)" style="width:100%;margin-bottom:8px"><i class="ti ti-check"></i> Apply changes</button>
@@ -1561,7 +1573,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
       <div style="font-weight:600;font-size:16px;font-family:'Playfair Display',serif;color:var(--burgundy)">Choose Collection</div>
-      <button onclick="closeSheet('collectionPickerSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('collectionPickerSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div id="collPickerExisting"></div>
     <div class="field-label">Create New</div>
@@ -1571,7 +1583,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
       <div class="field-label" style="margin-bottom:0">Suggested Names</div>
-      <button class="btn btn-secondary btn-sm" onclick="suggestCollectionNames()" id="suggestCollBtn" style="padding:4px 10px;margin-bottom:0"><i class="ti ti-sparkles"></i> Suggest</button>
+      <button class="btn btn-secondary btn-sm" onclick="suggestCollectionNames()" id="suggestCollBtn" style="padding:4px 10px;margin-bottom:0"><i class="ti ti-wand"></i> Suggest</button>
     </div>
     <div id="collectionSuggestions" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
     <div style="display:flex;gap:8px">
@@ -1587,7 +1599,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div class="sheet-title" style="margin-bottom:0" id="t-addCustomer">Add Customer</div>
-      <button onclick="closeSheet('addCustomerSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('addCustomerSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div class="field-label">Name *</div>
     <input type="text" id="custNameInput" class="field-input" style="margin-bottom:12px">
@@ -1637,13 +1649,13 @@ textarea.field-input { min-height: 70px; resize: vertical; }
   <div class="sheet">
     <div class="sheet-handle"></div>
     <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
-      <button onclick="closeSheet('customerDetailSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('customerDetailSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div class="customer-avatar" id="custDetailAvatar" style="width:56px;height:56px;font-size:22px;margin-bottom:12px"></div>
     <div class="sheet-title" id="custDetailName"></div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:14px" id="custDetailMeta"></div>
     <div style="font-size:12px;line-height:1.7;margin-bottom:14px;background:var(--gold-pale);padding:10px;border-radius:8px" id="custDetailNotes" style="display:none"></div>
-    <button class="btn btn-green" onclick="suggestItemsForCustomer()"><i class="ti ti-sparkles"></i> Suggest Items for Her</button>
+    <button class="btn btn-green" onclick="suggestItemsForCustomer()"><i class="ti ti-wand"></i> Suggest Items for Her</button>
     <button class="btn btn-secondary" onclick="generateCustomerWhatsApp()"><i class="ti ti-brand-whatsapp"></i> Generate WhatsApp Message</button>
     <div id="customerSuggestOutput" style="display:none;margin-top:10px"></div>
     <div id="customerWhatsAppOutput" style="display:none">
@@ -1660,7 +1672,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
       <div class="sheet-title" style="margin-bottom:0">Add Lead</div>
-      <button onclick="closeSheet('addLeadSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('addLeadSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div class="field-label">Name *</div>
     <input type="text" id="leadNameInput" class="field-input" placeholder="Customer name" style="margin-bottom:12px">
@@ -1726,7 +1738,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
       <div class="sheet-title" style="margin-bottom:0">APPNA'26 Signup QR</div>
-      <button onclick="closeSheet('leadQRSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('leadQRSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div id="leadQRCode" style="width:240px;height:240px;margin:4px auto 16px;padding:12px;background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)"></div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:4px">Scan to join Meraki catalog updates</div>
@@ -1742,7 +1754,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div class="sheet-title" style="margin-bottom:0" id="t-newExhibition">New Exhibition</div>
-      <button onclick="closeSheet('addExhibitionSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('addExhibitionSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div class="field-label">Exhibition Name *</div>
     <input type="text" id="exhNameInput" class="field-input" placeholder="e.g. Edison Eid Mela" style="margin-bottom:12px">
@@ -1763,7 +1775,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
         <div class="sheet-title" style="margin-bottom:0;flex:1;min-width:0" id="exhDetailName"></div>
         <button onclick="openRenameExhSheet()" style="background:none;border:none;padding:4px 6px;cursor:pointer;color:var(--muted);font-size:16px;flex-shrink:0;touch-action:manipulation" title="Rename"><i class="ti ti-pencil"></i></button>
       </div>
-      <button onclick="closeSheet('exhibitionDetailSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px;flex-shrink:0"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('exhibitionDetailSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:14px" id="exhDetailMeta"></div>
     <div class="exh-summary" id="exhSummary" style="display:none">
@@ -1812,7 +1824,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
       <div class="sheet-title" style="margin-bottom:0" id="addExhItemTitle">Add Item</div>
-      <button onclick="closeSheet('addExhItemSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('addExhItemSheet')"><i class="ti ti-x"></i></button>
     </div>
 
     <!-- Photo -->
@@ -1825,7 +1837,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
         <div id="exhProductNote" style="display:none;flex:1;font-size:12px;color:var(--muted);line-height:1.5">From Products. Sizes saved here change this product's stock everywhere, including its product page.</div>
         <div style="flex:1" id="exhItemPhotoActions">
           <button onclick="document.getElementById('exhItemPhotoInput').click()" class="btn btn-secondary btn-sm" style="width:100%;margin-bottom:8px">Upload Photo</button>
-          <button id="exhSuggestNameBtn" onclick="suggestExhItemName()" class="btn btn-secondary btn-sm" style="width:100%"><i class="ti ti-sparkles"></i> Suggest name</button>
+          <button id="exhSuggestNameBtn" onclick="suggestExhItemName()" class="btn btn-secondary btn-sm" style="width:100%"><i class="ti ti-wand"></i> Suggest name</button>
         </div>
       </div>
       <input type="file" id="exhItemPhotoInput" accept="image/*" style="display:none" onchange="handleExhItemPhoto(this)">
@@ -1875,7 +1887,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
       <div class="sheet-title" style="margin-bottom:0" id="logExhSaleTitle">Log Sale</div>
-      <button onclick="closeSheet('logExhSaleSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('logExhSaleSheet')"><i class="ti ti-x"></i></button>
     </div>
 
     <!-- Size buttons -->
@@ -1920,7 +1932,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
       <div class="sheet-title" style="margin-bottom:0">Rename Exhibition</div>
-      <button onclick="closeSheet('renameExhSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('renameExhSheet')"><i class="ti ti-x"></i></button>
     </div>
     <div class="field-label">Name</div>
     <input type="text" id="renameExhInput" class="field-input" placeholder="Exhibition name" style="margin-bottom:16px">
@@ -1944,7 +1956,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div class="sheet-title" style="margin-bottom:0"><i class="ti ti-brand-whatsapp" style="color:#25D366"></i> Import WhatsApp Chat</div>
-      <button onclick="closeSheet('whatsappImportSheet')" style="background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:4px"><i class="ti ti-x"></i></button>
+      <button class="icon-btn" aria-label="Close" onclick="closeSheet('whatsappImportSheet')"><i class="ti ti-x"></i></button>
     </div>
 
     <div class="import-how-to">
@@ -1965,7 +1977,7 @@ textarea.field-input { min-height: 70px; resize: vertical; }
     </div>
 
     <button class="btn btn-primary" id="analyzeImportBtn" onclick="analyzeWhatsAppChat()" style="margin-top:12px;display:none">
-      <i class="ti ti-sparkles"></i> Read Chat &amp; Find Customer
+      <i class="ti ti-wand"></i> Read Chat &amp; Find Customer
     </button>
 
     <div id="importResult" style="display:none;margin-top:14px">
@@ -3686,7 +3698,7 @@ async function prefillAllGarmentDetails(btn) {
   renderInventory();
   showToast(failed.length
     ? `Filled ${done} piece${done === 1 ? '' : 's'}. ${failed.length} could not be saved — try again.`
-    : `Filled ${done} piece${done === 1 ? '' : 's'} ✓ Check them before publishing.`);
+    : `Filled ${done} piece${done === 1 ? '' : 's'}. Check them before publishing.`);
 }
 
 // ── Suggestions ─────────────────────────────────────────────────────────────
@@ -3863,9 +3875,9 @@ async function saveGarmentDetails(btn) {
   try {
     await db('update', 'products', { id: p.id, data: update });
     _commitProductChange(p.id, update);
-    if (btn) btn.innerHTML = '<i class="ti ti-check"></i> Saved ✓';
+    if (btn) btn.innerHTML = '<i class="ti ti-check"></i> Saved';
     _invalidateMktPreview();
-    setTimeout(() => { if (currentProduct?.id === p.id) { renderGarmentDetails(currentProduct); renderWebsiteSection(currentProduct); } showToast('Garment details saved ✓'); }, 450);
+    setTimeout(() => { if (currentProduct?.id === p.id) { renderGarmentDetails(currentProduct); renderWebsiteSection(currentProduct); } showToast('Garment details saved'); }, 450);
   } catch (e) {
     // The draft is untouched, so every chip and switch is still on screen and
     // Save can simply be pressed again.
@@ -4369,7 +4381,7 @@ async function handleGalleryUpload(input) {
     const { missing } = await _uploadGalleryImage(file);
     await _refreshPhotos(product);
     _photosStatus('');
-    showToast(_renditionWarning(missing) || 'Photo added ✓');
+    showToast(_renditionWarning(missing) || 'Photo added');
   } catch (e) {
     console.warn('[photos] upload failed', e);
     _photosStatus('');
@@ -4402,7 +4414,7 @@ async function setPhotoHero(imageId) {
     await db('update', 'product_images', { id: imageId, data: { is_primary: true } });
     await _refreshPhotos(product);
     _photosStatus('');
-    showToast('Hero updated ✓');
+    showToast('Hero updated');
   } catch (e) {
     _photosStatus('');
     showToast('Could not set hero: ' + e.message);
@@ -4449,7 +4461,7 @@ async function setPhotoRole(imageId, role) {
     await db('update', 'product_images', { id: imageId, data: { image_role: role } });
     await _refreshPhotos(product);
     _photosStatus('');
-    showToast('Saved ✓');
+    showToast('Saved');
   } catch (e) { _photosStatus(''); showToast('Could not update role: ' + e.message); await _refreshPhotos(product); }
 }
 
@@ -4513,7 +4525,7 @@ async function blurCustomerPhoto(imageId) {
 
     await _refreshPhotos(product);
     _photosStatus('');
-    showToast('Face blurred ✓');
+    showToast('Face blurred');
   } catch (e) {
     _photosStatus('');
     showToast('Could not save the blurred photo: ' + e.message);
@@ -4553,7 +4565,7 @@ async function removeCustomerPhotoBlur(imageId) {
     await deleteImageObjects(blurredKeys, original.storage_provider);
     await _refreshPhotos(product);
     _photosStatus('');
-    showToast('Original photo restored ✓');
+    showToast('Original photo restored');
   } catch (e) {
     _photosStatus('');
     showToast('Could not restore the original: ' + e.message);
@@ -4569,7 +4581,7 @@ async function setPhotoWebsite(imageId, checked) {
     await db('update', 'product_images', { id: imageId, data: { show_on_website: !!checked } });
     await _refreshPhotos(product);
     _photosStatus('');
-    showToast('Saved ✓');
+    showToast('Saved');
   } catch (e) { _photosStatus(''); showToast('Could not update visibility: ' + e.message); await _refreshPhotos(product); }
 }
 
@@ -4598,7 +4610,7 @@ async function movePhoto(index, delta) {
     }
     await _refreshPhotos(product);
     _photosStatus('');
-    showToast('Saved ✓');
+    showToast('Saved');
   } catch (e) {
     _photosStatus('');
     showToast('Could not save order: ' + e.message);
@@ -4635,7 +4647,7 @@ async function deletePhoto(imageId) {
 
     await _refreshPhotos(product);
     _photosStatus('');
-    showToast(promoted ? 'Deleted ✓ — main photo updated' : 'Deleted ✓');
+    showToast(promoted ? 'Deleted. Main photo updated' : 'Deleted');
   } catch (e) {
     _photosStatus('');
     showToast('Could not delete: ' + e.message);
@@ -4686,7 +4698,7 @@ async function handleGalleryReplace(input) {
 
     await _refreshPhotos(product);
     _photosStatus('');
-    showToast(_renditionWarning(set.missing) || 'Replaced ✓');
+    showToast(_renditionWarning(set.missing) || 'Replaced');
   } catch (e) {
     console.warn('[photos] replace failed', e);
     _photosStatus('');
@@ -5953,7 +5965,7 @@ function saleClearProblem(el) {
 
 function _saleSummaryCard(total, live, rangeLabel, problems) {
   return `<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:16px 0 10px">
-    <div style="font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:6px">What customers will see</div>
+    <div class="group-title">What customers will see</div>
     <div style="font-size:13px;color:var(--ink);line-height:1.6">
       ${live ? `<b>${_esc(rangeLabel)}</b> on ${live} of ${total} piece${total === 1 ? '' : 's'}.` : `Nothing is on sale yet.`}
     </div>
@@ -6159,7 +6171,7 @@ function _saleProductTable(priced) {
 
   return `<div style="background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden">
     <div style="padding:10px 12px;border-bottom:1px solid var(--border)">
-      <div style="font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase">Pieces in this sale</div>
+      <div class="group-title" style="margin-bottom:0">Pieces in this sale</div>
       <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:3px">Regular price is the piece's real website price. Changing it here changes the piece itself.</div>
     </div>
     ${bulk}${rows}</div>`;
@@ -7064,7 +7076,7 @@ async function setInquiryStatus(status, btn) {
     }
     renderInquiries();
     renderInquiryBadge();
-    showToast(status === 'contacted' ? 'Marked contacted ✓' : status === 'closed' ? 'Closed ✓' : 'Moved back to New ✓');
+    showToast(status === 'contacted' ? 'Marked contacted' : status === 'closed' ? 'Closed' : 'Moved back to New');
   } catch (e) {
     if (msg) {
       msg.textContent = e.message;
@@ -7332,7 +7344,7 @@ async function setCollectionWebsiteVisibility(name, visible, btn) {
   try {
     await _writeCollectionLive(n, visible);
     if (currentProduct) renderWebsiteSection(currentProduct);
-    showToast(visible ? 'Collection is on the website ✓' : 'Collection hidden from the website ✓');
+    showToast(visible ? 'Collection is on the website' : 'Collection hidden from the website');
   } catch (e) {
     showToast('Could not save: ' + e.message);
   } finally { if (btn) btn.disabled = false; }
@@ -7347,7 +7359,7 @@ async function setMembershipWebsiteVisibility(productId, name, visible) {
     // The whole section, not just the checkbox list: the preview above states
     // what the website will show, and it would otherwise go stale.
     renderWebsiteSection(p);
-    showToast(visible ? 'Shown in this collection ✓' : 'Hidden from this collection ✓');
+    showToast(visible ? 'Shown in this collection' : 'Hidden from this collection');
   } catch (e) {
     showToast('Could not save: ' + e.message);
     renderWebsiteSection(p);
@@ -7560,8 +7572,8 @@ async function saveWebsiteSettings(btn) {
     // Re-render so normalised values are visible: a pasted Instagram link becomes
     // the tidy one that was actually stored.
     renderWebsiteSettings();
-    _wsStatus('Saved ✓', 'var(--emerald-mid)');
-    showToast('Website settings saved ✓');
+    _wsStatus('Saved', 'var(--emerald-mid)');
+    showToast('Website settings saved');
   } catch (e) {
     _wsStatus('Could not save. ' + e.message, '#8a1f1f');
   } finally {
@@ -8622,7 +8634,7 @@ function renderStorefrontHome() {
         : '');
 
   const summary = `<div class="card" style="margin-bottom:14px;padding:14px">
-    <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px">What the website will show</div>
+    <div class="group-title">What the website will show</div>
     <div style="font-size:12px;line-height:1.6;margin-bottom:${enabled.length ? '8px' : '0'}">${statusLine}</div>
     ${orderLine}
     ${issueList}
@@ -8730,7 +8742,7 @@ function renderStorefrontHome() {
     }${sc.heading ? ' · ' + _esc(sc.heading) : ' · “The Sale Edit”'} · the discount line is written automatically from the real prices.</div>`;
 
   const bodies  = { campaign: campaignBody, sale_campaign: saleBody, featured_edit: featuredBody, new_arrivals: newArrivalsBody };
-  const icons   = { campaign: 'ti-sparkles', sale_campaign: 'ti-tag', featured_edit: 'ti-star', new_arrivals: 'ti-clock-plus' };
+  const icons   = { campaign: 'ti-wand', sale_campaign: 'ti-tag', featured_edit: 'ti-star', new_arrivals: 'ti-clock-plus' };
   const editors = { campaign: 'openCampaignEditor(null)', sale_campaign: 'openSaleCampaignEditor()',
                     featured_edit: 'openFeaturedEditEditor()', new_arrivals: 'openNewArrivalsEditor()' };
 
@@ -8942,7 +8954,7 @@ function renderCampaignEditor() {
   const title = document.getElementById('homeCampaignSheetTitle');
   if (title) title.innerHTML = isSale
     ? '<i class="ti ti-tag"></i> Sale Edit'
-    : '<i class="ti ti-sparkles"></i> Current Campaign';
+    : '<i class="ti ti-wand"></i> Current Campaign';
 
   el.innerHTML =
     (isSale
@@ -9020,7 +9032,7 @@ async function useDefaultHomepage() {
     await saveCampaignList(list => list.map(c => ({ ...c, show: false })));
     closeSheet('homeCampaignSheet');
     renderStorefrontHome();
-    showToast('Default homepage is showing ✓');
+    showToast('Default homepage is showing');
   } catch (e) {
     showToast('Could not switch: ' + e.message);
   } finally { _homeBusy = false; }
@@ -9057,7 +9069,7 @@ function openNewArrivalPicker() {
 
 async function pickNewArrival(id) {
   closeSheet('homeCtaRefSheet');
-  try { await includeNewArrival(id); showToast('Added to New Arrivals ✓'); }
+  try { await includeNewArrival(id); showToast('Added to New Arrivals'); }
   catch (e) { showToast('Could not add: ' + e.message); }
 }
 
@@ -9081,7 +9093,7 @@ async function reactivateCampaign() {
     await saveCampaignList(list => list.map(
       c => campaignHasContent(c) ? { ...c, show: true } : c));
     renderStorefrontHome();
-    showToast('Campaign is showing again ✓');
+    showToast('Campaign is showing again');
   } catch (e) {
     showToast('Could not switch: ' + e.message);
   } finally { _homeBusy = false; }
@@ -9286,7 +9298,7 @@ async function saveCampaign(btn) {
       await saveSaleCampaign({ ..._homeDraft, show: true });
       closeSheet('homeCampaignSheet');
       renderStorefrontHome();
-      showToast('Sale Edit saved ✓');
+      showToast('Sale Edit saved');
       return;
     }
     const blocked = _homeBlockedBySection('campaign', { ..._homeDraft, show: true }, true);
@@ -9295,7 +9307,7 @@ async function saveCampaign(btn) {
     else await addCampaign({ ..._homeDraft, show: true });
     closeSheet('homeCampaignSheet');
     renderStorefrontHome();
-    showToast('Campaign saved ✓');
+    showToast('Campaign saved');
   } catch (e) {
     showToast('Could not save: ' + e.message);
   } finally {
@@ -9448,7 +9460,7 @@ function renderFeaturedEditEditor() {
 
      ${_homeCtaBlock(d, 'featured')}
 
-     <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:6px;border-top:1px solid var(--border);padding-top:12px">What the website will show</div>
+     <div class="group-title" style="border-top:1px solid var(--border);padding-top:12px">What the website will show</div>
      <div style="font-size:12px;color:var(--ink);line-height:1.6;margin-bottom:14px">${
        preview.length ? _esc(preview.map(p => p.name).join(', '))
                       : '<span style="color:#7a4500">Nothing yet — the pieces you chose are not on the website.</span>'
@@ -9526,7 +9538,7 @@ async function saveFeaturedEdit(btn) {
     await saveHomepageConfig('featured_edit', _homeDraft);
     closeSheet('homeFeaturedSheet');
     renderStorefrontHome();
-    showToast('Featured edit saved ✓');
+    showToast('Featured edit saved');
   } catch (e) {
     showToast('Could not save: ' + e.message);
   } finally {
@@ -9574,7 +9586,7 @@ async function saveNewArrivals(btn) {
     await saveHomepageConfig('new_arrivals', _homeDraft);
     closeSheet('homeNewArrivalsSheet');
     renderStorefrontHome();
-    showToast('New Arrivals saved ✓');
+    showToast('New Arrivals saved');
   } catch (e) {
     showToast('Could not save: ' + e.message);
   } finally {
@@ -9686,7 +9698,7 @@ async function saveCuratedEdit(btn) {
     await setCuratedEditProducts(id, d.product_ids);
     closeSheet('curatedEditSheet');
     renderStorefrontHome();
-    showToast('Edit saved ✓');
+    showToast('Edit saved');
   } catch (e) {
     showToast('Could not save: ' + e.message);
   } finally {
@@ -10566,7 +10578,7 @@ async function saveFulfillmentNote(btn) {
   if (btn) btn.disabled = true;
   // Written as null when blank so the payload omits the line entirely.
   const ok = await _saveWebsiteFields({ fulfillment_note: value || null },
-    { busyMsg: 'Saving…', doneMsg: value ? 'Note saved ✓' : 'Note removed ✓' });
+    { busyMsg: 'Saving…', doneMsg: value ? 'Note saved' : 'Note removed' });
   if (btn) btn.disabled = false;
   if (!ok && input) input.value = value;   // keep what was typed for a retry
 }
@@ -10655,7 +10667,7 @@ async function _saveWebsiteSlugChange(slug) {
     await changeCanonicalSlug(currentProduct, slug, { custom: true });
     if (currentProduct) renderWebsiteSection(currentProduct);
     _websiteMsg('');
-    showToast('Website address saved ✓');
+    showToast('Website address saved');
     return true;
   } catch (e) {
     _websiteMsg('');
@@ -10699,7 +10711,7 @@ async function _saveWebsiteFields(data, { busyMsg, doneMsg }) {
 async function setWebsiteAvailability(value) {
   if (!currentProduct || _websiteBusy) return;
   if (currentProduct.website_availability === value) return;
-  await _saveWebsiteFields({ website_availability: value }, { busyMsg: 'Saving…', doneMsg: 'Saved ✓' });
+  await _saveWebsiteFields({ website_availability: value }, { busyMsg: 'Saving…', doneMsg: 'Saved' });
 }
 
 async function publishProductToWebsite() {
@@ -10715,7 +10727,7 @@ async function publishProductToWebsite() {
   // Preserved across hide and republish: this always means first published.
   if (!currentProduct.website_published_at) data.website_published_at = new Date().toISOString();
 
-  const okSave = await _saveWebsiteFields(data, { busyMsg: 'Publishing…', doneMsg: 'Published ✓' });
+  const okSave = await _saveWebsiteFields(data, { busyMsg: 'Publishing…', doneMsg: 'Published' });
   if (!okSave && btn) btn.disabled = false;
 
   // Publishing is what puts a piece in New Arrivals — there is no second button
@@ -10735,7 +10747,7 @@ async function hideProductFromWebsite() {
   if (!confirm('Hide this piece from the website? It stays in Stock, Collections, Exhibitions and catalogs — only the storefront is affected.')) return;
   // website_published_at is deliberately left alone so republishing keeps the
   // original first-published date.
-  await _saveWebsiteFields({ website_status: 'hidden' }, { busyMsg: 'Hiding…', doneMsg: 'Hidden ✓' });
+  await _saveWebsiteFields({ website_status: 'hidden' }, { busyMsg: 'Hiding…', doneMsg: 'Hidden' });
 }
 
 // ─── FASHN COMPRESSION HELPER ────────────────────────────────────────────────
@@ -11302,7 +11314,7 @@ function buildSmartRecommendations() {
 
   // Fallback
   if (!recs.length) {
-    container.innerHTML = `<div class="rec-all-good"><i class="ti ti-sparkles" style="color:var(--gold)"></i><p style="color:var(--ink);font-weight:500">You're all caught up</p><p>Add new pieces or prepare for your next exhibition.</p></div>`;
+    container.innerHTML = `<div class="rec-all-good"><i class="ti ti-wand" style="color:var(--gold)"></i><p style="color:var(--ink);font-weight:500">You're all caught up</p><p>Add new pieces or prepare for your next exhibition.</p></div>`;
     return;
   }
 
@@ -11972,7 +11984,7 @@ async function _doSaveProduct() {
   if (_failed.length) showToast(`Saved, but ${_failed.length} photo${_failed.length > 1 ? 's' : ''} did not upload: ${_failed.join(', ')} — add them from Photos`);
   else if (_collectionsProblem) showToast('Saved, but ' + _collectionsProblem, 6000);
   else if (_missingRenditions.length) showToast(_renditionWarning(_missingRenditions));
-  else if (!_previewSku || _previewSku === _sku) showToast('Saved to inventory ✓');
+  else if (!_previewSku || _previewSku === _sku) showToast('Saved to inventory');
 
   _intakeSaveInProgress = false;
   btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save to Inventory';
@@ -12200,7 +12212,7 @@ async function _runGenerateModelPhoto(targetImgId, outputDivId, btnId) {
       if (btnId === 'detailModelBtn' && _forProduct) {
         await saveModelImageToStorage(_forProduct.id, watermarked);
         renderInventory();
-        showToast(`Model photo added to ${_forProduct.name} ✓`);
+        showToast(`Model photo added to ${_forProduct.name}`);
       } else {
         showToast('The model photo came too late and was not used. Open the piece to make it again.', 6000);
       }
@@ -12261,7 +12273,7 @@ async function _runGenerateModelPhoto(targetImgId, outputDivId, btnId) {
 
         _lastPhase = 'success-toast';
         console.log('[genModelPhoto]', { rid: _rid, phase: _lastPhase });
-        showToast('Model photo ready ✓');
+        showToast('Model photo ready');
       } catch(_saveErr) {
         console.error('[genModelPhoto] inner-catch', { rid: _rid, phase: _lastPhase, errorName: _saveErr?.name, errorMessage: _saveErr?.message, stack: _saveErr?.stack });
         showToast('Photo generated — tap Save to product to keep it');
@@ -12454,9 +12466,9 @@ function _btnState(btn, state, defaultHTML) {
   const states = {
     loading: '<div class="loading" style="scale:0.7"><span></span><span></span><span></span></div> ',
     preparing: '<i class="ti ti-loader-2"></i> Preparing…',
-    success: '<i class="ti ti-check"></i> Done ✓',
-    downloaded: '<i class="ti ti-check"></i> Downloaded ✓',
-    copied: '<i class="ti ti-check"></i> Copied ✓',
+    success: '<i class="ti ti-check"></i> Done',
+    downloaded: '<i class="ti ti-check"></i> Downloaded',
+    copied: '<i class="ti ti-check"></i> Copied',
     error: '<i class="ti ti-alert-circle"></i> Failed',
   };
   if (state === 'busy') { btn.disabled = true; btn.innerHTML = states.loading; return; }
@@ -13240,7 +13252,7 @@ async function saveCollAddPieces(btn) {
       await saveProductCollections(p, getProductCollections(p));
       console.log('[COLLECTION ADD] product', p.name, 'after:', { collection_name: p.collection_name, collection_names: p.collection_names });
     }
-    if (btn) { btn.innerHTML = '<i class="ti ti-check"></i> Added ✓'; }
+    if (btn) { btn.innerHTML = '<i class="ti ti-check"></i> Added'; }
     const count = _collAddPiecesSelected.size;
     setTimeout(() => {
       closeSheet('collAddPiecesSheet');
@@ -13296,7 +13308,7 @@ async function archiveCollection(btn) {
     if (isCollectionLive(name)) { await _writeCollectionLive(name, false); hidden = true; }
     archivedCollectionNames.add(name);
     await _saveArchivedCollections();
-    if (btn) { btn.innerHTML = '<i class="ti ti-check"></i> Archived ✓'; }
+    if (btn) { btn.innerHTML = '<i class="ti ti-check"></i> Archived'; }
     setTimeout(() => {
       closeSheet('collectionDetailSheet');
       if (btn) { btn.disabled = false; btn.innerHTML = defaultHTML; }
@@ -13317,7 +13329,7 @@ async function restoreCollection(btn) {
   try {
     archivedCollectionNames.delete(currentCollection);
     await _saveArchivedCollections();
-    if (btn) { btn.innerHTML = '<i class="ti ti-check"></i> Restored ✓'; }
+    if (btn) { btn.innerHTML = '<i class="ti ti-check"></i> Restored'; }
     const archCollBtn = document.getElementById('archiveCollBtn');
     if (btn) { setTimeout(() => { btn.style.display = 'none'; btn.disabled = false; btn.innerHTML = defaultHTML; }, 600); }
     if (archCollBtn) { setTimeout(() => { archCollBtn.style.display = 'block'; }, 600); }
@@ -13479,7 +13491,7 @@ async function saveNewCollection() {
       await saveProductCollections(p, getProductCollections(p));
     }
     console.log('[COLLECTION CREATE] saved', { after: selectedProducts.map(p => ({ id: p.id, name: p.name, collection_name: p.collection_name, collection_names: p.collection_names })) });
-    if (btn) btn.innerHTML = '<i class="ti ti-check"></i> Saved ✓';
+    if (btn) btn.innerHTML = '<i class="ti ti-check"></i> Saved';
     const count = _newCollSelected.size;
     showToast(`Collection "${name}" created with ${count} piece${count !== 1 ? 's' : ''}`);
     setTimeout(() => {
@@ -13563,7 +13575,7 @@ async function renameCollection() {
     sessionStorage.removeItem('collPkg_' + oldName);
     renderCollections();
     if (wasArchived) await _saveArchivedCollections();
-    showToast('Collection renamed ✓');
+    showToast('Collection renamed');
   } catch(e) { showToast('Error: ' + e.message); }
 }
 
@@ -13628,7 +13640,7 @@ Create a collection-level marketing package in this EXACT JSON format (no markdo
     out.innerHTML = html;
     btn.disabled = false;
     btn.innerHTML = '<i class="ti ti-package"></i> Regenerate Collection Marketing Package';
-    showToast('Collection package ready ✓');
+    showToast('Collection package ready');
   } catch(e) {
     btn.disabled = false;
     btn.innerHTML = '<i class="ti ti-package"></i> Create Collection Marketing Package';
@@ -13892,7 +13904,7 @@ Respond with ONLY a JSON array of 4 strings. Example: ["Eid Glow 2026", "Raat Ki
     sugDiv.innerHTML = '<span style="font-size:11px;color:var(--burgundy)">Could not generate suggestions</span>';
   }
   btn.disabled = false;
-  btn.innerHTML = '<i class="ti ti-sparkles"></i>';
+  btn.innerHTML = '<i class="ti ti-wand"></i>';
 }
 
 async function suggestItemNames() {
@@ -13943,7 +13955,7 @@ Respond with ONLY a JSON array of 5 strings. Example: ["Gulabi Shaam", "Rose Dus
     sugDiv.innerHTML = '<span style="font-size:11px;color:var(--burgundy)">Could not generate suggestions</span>';
   }
   btn.disabled = false;
-  btn.innerHTML = '<i class="ti ti-sparkles"></i>';
+  btn.innerHTML = '<i class="ti ti-wand"></i>';
 }
 
 function applyItemNameSuggestion(el, name) {
@@ -14983,7 +14995,7 @@ async function saveProductEdits(opts) {
     renderCollections();
     renderInventory();
     if (!silent) {
-      if (btn) { btn.innerHTML = '<i class="ti ti-check"></i> Saved ✓'; }
+      if (btn) { btn.innerHTML = '<i class="ti ti-check"></i> Saved'; }
       showToast(_collectionsProblem ? 'Saved, but ' + _collectionsProblem : 'Changes saved', _collectionsProblem ? 6000 : undefined);
       setTimeout(() => { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-device-floppy"></i> Save Changes'; } }, 1600);
     } else {
@@ -16964,7 +16976,7 @@ async function openMktShareWorkspace() {
 
   output.innerHTML =
     `<div style="margin-bottom:14px">
-      <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Marketing photo</div>
+      <div class="group-title">Marketing photo</div>
       <div class="mkt-img-src-row" id="mktImgSrcRow">
         <button id="mktSrcAiBtn" class="mkt-img-src-btn${hasModel ? ' active' : ''}" onclick="_setMktImgSource('model')" ${hasModel ? '' : 'disabled'}>
           <div><i class="ti ti-user"></i> AI model</div>
@@ -16978,7 +16990,7 @@ async function openMktShareWorkspace() {
       ${!hasModel && !hasOrig ? '<div style="font-size:12px;color:#c0392b;padding:6px 0">No image available — generate an AI model photo first.</div>' : ''}
     </div>
     <div id="mktCardSection" style="margin-bottom:18px">
-      <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Share Image</div>
+      <div class="group-title">Share Image</div>
       <div id="mktCardArea" style="text-align:center;padding:16px 0;font-size:12px;color:var(--muted)">Select an image source above, then tap Generate to build a share card.</div>
     </div>
     <div id="mktCopySection" style="margin-bottom:14px">
@@ -17239,7 +17251,7 @@ Create all of the following in this EXACT JSON format (no markdown, no extra tex
     if (output && stillOpen) output.innerHTML = buildPackageHTML(currentProduct);
     // Update share caption reference if card is already shown
     if (stillOpen) window._shareTexts[0] = currentProduct.whatsapp_listing || currentProduct.caption_en || '';
-    showToast('Marketing copy saved ✓');
+    showToast('Marketing copy saved');
     buildSmartRecommendations();
   } catch(e) {
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-package"></i> Generate Marketing Copy'; }
@@ -17459,7 +17471,7 @@ function _showAmendReview(revised, ctx, before, currentName) {
     html += '<div style="font-size:13px;color:var(--muted);padding:8px 0;line-height:1.5">No fields were changed. Try a more specific correction.</div>';
   } else {
     if (visibleChanged.length) {
-      html += `<div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">${visibleChanged.length} field${visibleChanged.length > 1 ? 's' : ''} revised</div>`;
+      html += `<div class="group-title">${visibleChanged.length} field${visibleChanged.length > 1 ? 's' : ''} revised</div>`;
     }
     for (const c of visibleChanged) {
       const isPrompt = c.field === 'ideogram_prompt';
@@ -17494,7 +17506,7 @@ function _showAmendReview(revised, ctx, before, currentName) {
   // Name suggestions
   if (revised.nameSuggestions.length) {
     if (ctx === 'intake') {
-      html += '<div style="margin-bottom:12px"><div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Name suggestions</div>';
+      html += '<div style="margin-bottom:12px"><div class="group-title">Name suggestions</div>';
       html += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px" id="amendNameChips">';
       revised.nameSuggestions.forEach((name, i) => {
         const esc = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -17584,7 +17596,7 @@ async function _applyAmendChanges(btn) {
         if (nameInput) nameInput.value = window._amendSelectedName;
       }
       closeSheet('analyzeAmendReviewSheet');
-      showToast('Analysis updated ✓');
+      showToast('Analysis updated');
 
     } else {
       if (!currentProduct) throw new Error('No product open');
@@ -17626,7 +17638,7 @@ async function _applyAmendChanges(btn) {
       }
       _invalidateMktPreview();
       closeSheet('analyzeAmendReviewSheet');
-      showToast('Analysis updated ✓');
+      showToast('Analysis updated');
     }
   } catch(e) {
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-check"></i> Apply changes'; }
@@ -17677,7 +17689,7 @@ function _renderBioEditMenu() {
   if (!content) return;
   content.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:10px">
-      <button class="btn btn-primary" onclick="_openBioRegenerate()" style="width:100%"><i class="ti ti-sparkles"></i> Regenerate Bio</button>
+      <button class="btn btn-primary" onclick="_openBioRegenerate()" style="width:100%"><i class="ti ti-wand"></i> Regenerate Bio</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap" id="bioStylePills">
         <div style="font-size:11px;color:var(--muted);width:100%;margin-bottom:-2px">Quick style:</div>
         <button onclick="_openBioRegenerate('elegant')" style="font-size:11px;background:var(--sand-light);border:none;border-radius:16px;padding:5px 12px;cursor:pointer;color:var(--ink)">More elegant</button>
@@ -17730,7 +17742,7 @@ function _confirmBioRegenOverwrite(style) {
       <div style="font-size:12px;color:var(--ink);line-height:1.5">You wrote this description yourself. Regenerating will replace it with AI-written text. This cannot be undone.</div>
     </div>
     <div style="display:flex;flex-direction:column;gap:8px">
-      <button class="btn btn-primary" onclick="_openBioRegenerate(${styleArg},true)" style="width:100%"><i class="ti ti-sparkles"></i> Replace with AI bio</button>
+      <button class="btn btn-primary" onclick="_openBioRegenerate(${styleArg},true)" style="width:100%"><i class="ti ti-wand"></i> Replace with AI bio</button>
       <button class="btn" onclick="_openBioManualEdit()" style="width:100%;background:var(--border);color:var(--ink)"><i class="ti ti-edit"></i> Keep mine — edit it instead</button>
       <button class="btn btn-secondary" onclick="closeSheet('bioEditSheet')" style="width:100%">Cancel</button>
     </div>`;
@@ -17821,7 +17833,7 @@ Return ONLY valid JSON (no markdown):
 
     closeSheet('bioEditSheet');
     if (_bioEditContext === 'marketing') openMktShareWorkspace();
-    showToast('Bio updated ✓');
+    showToast('Bio updated');
   } catch (e) {
     console.error('[BioRegen] failed:', e.message);
     const msg = e.message.includes('timed out')
@@ -17886,11 +17898,11 @@ async function _saveBioManual(btn) {
   try {
     await db('update', 'products', { id: p.id, data: update });
     _commitDescription(p.id, update);
-    if (btn) btn.innerHTML = '<i class="ti ti-check"></i> Saved ✓';
+    if (btn) btn.innerHTML = '<i class="ti ti-check"></i> Saved';
     setTimeout(() => {
       closeSheet('bioEditSheet');
       if (_bioEditContext === 'marketing') openMktShareWorkspace();
-      showToast(text ? 'Description saved ✓' : 'Description cleared ✓');
+      showToast(text ? 'Description saved' : 'Description cleared');
     }, 450);
   } catch (e) {
     // Leave the sheet open with the typed text intact; change nothing in memory.
@@ -17967,7 +17979,7 @@ async function _saveChangedName() {
     closeSheet('changeNameSheet');
     renderHome();
     renderInventory();
-    showToast('Name updated ✓');
+    showToast('Name updated');
   } catch(e) {
     console.error('[ChangeName] save failed:', e.message);
     if (errEl) { errEl.textContent = 'Could not update name: ' + e.message; errEl.style.display = 'block'; }
@@ -18555,7 +18567,7 @@ Read all the messages carefully and extract as much customer information as you 
   }
 
   btn.disabled = false;
-  btn.innerHTML = '<i class="ti ti-sparkles"></i> Read Chat &amp; Find Customer';
+  btn.innerHTML = '<i class="ti ti-wand"></i> Read Chat &amp; Find Customer';
 }
 
 function renderImportResult(d) {
@@ -18602,7 +18614,7 @@ async function saveImportedCustomer() {
     customers.unshift(rows[0]);
     closeSheet('whatsappImportSheet');
     showScreen('people');
-    showToast(name + ' saved ✓');
+    showToast(name + ' saved');
     // Reset for next import
     importedScreenshots = [];
     importedCustomerData = null;
@@ -19143,7 +19155,7 @@ async function refreshExhTracker() {
     await _backfillExhSizes();
     _stampExhLastUpdated();
     _renderExhContent();
-    showToast('Updated ✓');
+    showToast('Updated');
   } catch(e) {
     showToast('Could not refresh. Showing the last loaded exhibition data.');
     if (el) el.textContent = 'Refresh failed';
@@ -19809,7 +19821,7 @@ async function _saveExhProductSizes() {
     renderInventory();
     _invalidateMktPreview();
     const total = orderedSizeKeys(newInv).reduce((a, s) => a + _safeSizeQty(newInv[s]), 0);
-    showToast(total === 0 ? 'Sizes saved — product now Sold Out' : 'Sizes saved ✓');
+    showToast(total === 0 ? 'Sizes saved — product now Sold Out' : 'Sizes saved');
   } catch (e) {
     console.warn('[EXH SAVE PRODUCT SIZES]', e.message);
     showToast('Could not save sizes: ' + e.message);
@@ -19838,7 +19850,7 @@ async function handleExhItemPhoto(input) {
     if (preview) preview.innerHTML = `<img src="${_exhAddPhoto}" style="width:100%;height:100%;object-fit:cover">`;
   } catch(e) { showToast('Photo error: ' + e.message); }
   finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-sparkles"></i> Suggest name'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-wand"></i> Suggest name'; }
   }
 }
 
@@ -19867,7 +19879,7 @@ async function suggestExhItemName() {
     console.warn('[EXH SUGGEST] failed', e.message);
     showToast('Could not suggest name — type it manually');
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-sparkles"></i> Suggest name'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-wand"></i> Suggest name'; }
   }
 }
 
@@ -19940,7 +19952,7 @@ async function saveExhItem() {
     _exhTrackerTab = 'inventory';
     _renderExhTabs();
     _renderExhContent();
-    showToast(editId ? 'Item updated ✓' : 'Item added ✓');
+    showToast(editId ? 'Item updated' : 'Item added');
   } catch(e) {
     console.warn('[EXH SAVE ITEM]', e.message);
     showToast('Could not save item: ' + e.message);
@@ -20051,7 +20063,7 @@ async function _saveExhProductSale() {
     }
     renderInventory();
     _invalidateMktPreview();
-    showToast(json.remaining === 0 ? 'Sale logged — product now Sold Out' : 'Sale logged ✓');
+    showToast(json.remaining === 0 ? 'Sale logged — product now Sold Out' : 'Sale logged');
   } catch (e) {
     console.warn('[EXH PRODUCT SALE]', e.message);
     showToast(e.message || 'Could not log sale');
@@ -20244,7 +20256,7 @@ async function saveExhSale() {
     _stampExhLastUpdated();
     closeSheet('logExhSaleSheet');
     _renderExhContent();
-    showToast('Sale logged ✓');
+    showToast('Sale logged');
   } catch(e) {
     console.warn('[EXH SAVE SALE]', e.message);
     showToast(e.message || 'Could not log sale');
@@ -20308,7 +20320,7 @@ async function _voidAndReturn(sale, returnStock) {
     gone('The sale was voided, but its pieces may not be back in stock. Please check the count.', 7000);
     return null;
   }
-  gone('Sale voided ✓');
+  gone('Sale voided');
   return returned;
 }
 
@@ -20402,7 +20414,7 @@ async function saveExhRename() {
     document.getElementById('exhDetailName').textContent = name;
     closeSheet('renameExhSheet');
     renderExhibitions();
-    showToast('Exhibition renamed ✓');
+    showToast('Exhibition renamed');
   } catch(e) {
     console.warn('[EXH RENAME]', e.message);
     showToast('Could not rename exhibition: ' + e.message);
