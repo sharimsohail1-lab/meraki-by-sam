@@ -14,7 +14,7 @@ process.env.MERAKI_ASSIST_OUTPUT = path.join(tmp, 'work');
 process.env.MERAKI_IMAGES_DIR = path.join(tmp, 'Meraki/images');
 process.env.MERAKI_GENERATE_HOOK = path.join(tmp, 'no-webhook');
 const { createStore } = await import('../scripts/shoot-store.mjs');
-const { saveStock, findProduct } = await import('../scripts/shoot-stock.mjs');
+const { saveStock, findProduct, setDetails } = await import('../scripts/shoot-stock.mjs');
 const { addFeedback, approveVersion, checkStuck, createShoot, finalizeLocal, finishShoot, prepareStep, returnImage, status, STUCK_RETRY_AFTER } = await import('../scripts/photoshoot-assist.mjs');
 const { intakeId } = await import('../scripts/whatsapp-review.mjs');
 const { assistedStep } = await import('../lib/photoshoot-core.mjs');
@@ -79,6 +79,7 @@ test('a whole shoot: create, redo, approve, Stock draft, folder, finish', async 
   const { store, woken } = setup(), app = await fakeApp(t), name = 'Test Rose', dir = path.join(process.env.MERAKI_IMAGES_DIR, name);
   const { id } = await createShoot(name, await outfit(name), store, look);
   assert.deepEqual(woken, [[id, 0]]);
+  await assert.rejects(() => createShoot('Other Rose', path.join(dir, 'originals'), store, { ...look, hair:'Green' }), /Unknown hair/);
   await assert.rejects(() => createShoot(name, path.join(dir, 'originals'), store, look), /already has a shoot/);
 
   const task = await prepareStep(await store.get(id), store), manifest = JSON.parse(await readFile(task.task, 'utf8'));
@@ -144,13 +145,26 @@ test('a whole shoot: create, redo, approve, Stock draft, folder, finish', async 
   await assert.rejects(() => finishShoot(id, store, app.api), /missing: gone\.mp4/);
   await put('videos/videos.json', JSON.stringify({ videos:[{ file:'test-rose-editorial-cuts.mp4' }] }));
   await put('07-mama-original.png', 'mama'); await put('shoot-notes.txt', 'x'); await put('email-to-mama/clip.mp4', 'video'); await put('email-to-mama/unique.jpg', 'only here');
-  assert.ok((await finishShoot(id, store, app.api, { dryRun:true })).wouldDelete.length);
+  assert.ok((await finishShoot(id, store, app.api, { dryRun:true, noPrice:true })).wouldDelete.length);
   assert.ok(await there(store.dir(id)), 'a dry run deletes nothing');
   const missing = [...app.uploads.keys()].find(k => k.includes(front.newest) && k.endsWith('master.webp')), size = app.uploads.get(missing);
   app.uploads.delete(missing);
   await assert.rejects(() => finishShoot(id, store, app.api), /front does not load/);
   assert.ok(await there(store.dir(id)));
   app.uploads.set(missing, size);
+  await assert.rejects(() => finishShoot(id, store, app.api), /no price in Stock/);
+  assert.ok(await there(store.dir(id)));
+  // Mama's price and the fabric go to Stock, and other details stay.
+  await app.db.pg.exec(`UPDATE products SET care = 'Dry clean only' WHERE id = '${id}'`);
+  for (const price of ['0', '-5', '12.50', '$120', 'abc']) await assert.rejects(() => setDetails(id, store, app.api, { price }), /whole US dollars/);
+  assert.deepEqual(await setDetails(id, store, app.api, { fabric:'velvet, Chiffon, Velvet' }), { sku:saved.sku, price:0, was:0, fabric:['Velvet', 'Chiffon'], website_status:'draft' });
+  assert.equal((await setDetails(id, store, app.api, { price:'120' })).price, 120);
+  const [detailed] = (await app.db.pg.query(`SELECT * FROM products WHERE id='${id}'`)).rows;
+  assert.deepEqual([detailed.fabric, detailed.garment_details], ['Velvet, Chiffon', { care:{ values:['Dry clean only'], show:true }, fabric:{ values:['Velvet', 'Chiffon'], show:true } }]);
+  await app.db.pg.exec(`UPDATE products SET website_status = 'published' WHERE id = '${id}'`);
+  await assert.rejects(() => setDetails(id, store, app.api, { price:'90' }), /already on the website/);
+  await app.db.pg.exec(`UPDATE products SET website_status = 'draft' WHERE id = '${id}'`);
+  await put('videos/back-reference.jpg', 'private');
   const done = await finishShoot(id, store, app.api);
   assert.deepEqual(done.keptButUnrecognised, ['email-to-mama']);
   assert.deepEqual((await readdir(dir)).sort(), ['01-front.jpg', '02-side.jpg', '03-neckline.jpg', '05-bottom.jpg', '06-sleeves.jpg', '07-mama-original.png', 'email-to-mama', 'originals', 'videos']);

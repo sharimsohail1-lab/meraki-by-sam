@@ -102,6 +102,7 @@ just one of them.
 - The center slit was described as 10–12 inches. On the hanger photo it runs about 38% of the line from the V to the hem, roughly 14 inches. The first front showed about 17%, roughly 6–7 inches. Give the generator the share of the garment as well as the inches.
 - Sharim asked for a mix of staircase and floor photos, the entire embroidery in the neckline close-up, and a different gaze from the front in the others.
 - The silver on the side slits is on the front panel only. The back has none on its panel, slit edges or hem. Trim seen from the front doesn't prove trim on the back, so ask when no photo shows it.
+- Sharim kept the approved back out of Stock, the email and the videos because it is plain and customers may not like it. Correct and worth showing are separate questions: for a plain back, ask him which photos to show.
 - Mama's own generated pictures softened the crystals and paled the turquoise leaves. The hanger photo is the garment reference. Hers are for styling only.
 
 ### Black and Gold Embroidered Suit · lessons

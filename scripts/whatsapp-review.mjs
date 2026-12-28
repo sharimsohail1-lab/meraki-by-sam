@@ -69,6 +69,11 @@ export function frontCheck(job) {
   return `شکریہ امی! ${job.name} کی باقی تصویریں بنانے سے پہلے ایک بار دیکھ لیں: کیا ڈیزائن، جوتے اور لمبائی بالکل ٹھیک ہیں؟ کچھ اور بدلنا ہو تو بتا دیں، ورنہ «ٹھیک ہے» لکھ دیں۔`;
 }
 
+// Sent once the videos are out, before the shoot is finished. Stock prices are whole US dollars.
+export function priceQuestion(outfit) {
+  return `امی، ${outfit} کی تصویریں اور ویڈیوز مکمل ہو گئی ہیں۔ اس سوٹ کی قیمت کتنے ڈالر رکھنی ہے؟`;
+}
+
 const logPath = id => path.join(ROOT, id, 'whatsapp-log.json');
 export async function readLog(id) {
   try { return JSON.parse(await readFile(logPath(id), 'utf8')); }
@@ -345,6 +350,16 @@ export async function confirmFront(id, store = createStore()) {
   return { id, asked:true };
 }
 
+// The review was closed at finalize, so this opens it again for the watcher to pick up her answer.
+export async function askPrice(id, store = createStore()) {
+  const job = await store.get(id);
+  if ((await readLog(id)).texts.some(t => t.kind === 'price')) return { id, alreadyAsked:true };
+  const log = await sendLogged(id, 'price', priceQuestion(job.name));
+  Object.assign(log, { outfit:job.name, closed:false });
+  await saveLog(log);
+  return { id, asked:true };
+}
+
 export async function closeLog(id) {
   const log = await readLog(id);
   log.closed = true; await saveLog(log);
@@ -545,6 +560,7 @@ async function main() {
     if (command === 'ask-look' && args.length === 1) return askLook(args[0]);
     if (command === 'intake-done' && args[0] && UUID.test(args[1] || '')) return intakeDone(args[0], args[1]);
     if (command === 'confirm-front' && UUID.test(args[0] || '')) return confirmFront(args[0]);
+    if (command === 'ask-price' && UUID.test(args[0] || '')) return askPrice(args[0]);
     if (command === 'waiting') return { waiting:(await activeLogs()).map(({ id, outfit, lastSentAt }) => ({ id, outfit, lastSentAt:new Date(lastSentAt).toISOString() })) };
     if (command === 'replies' && LOG_ID.test(args[0] || '')) return replies(args[0]);
     if (command === 'ack' && LOG_ID.test(args[0] || '') && args[1]) return ack(args[0], args[1]);
@@ -553,7 +569,7 @@ async function main() {
     if (command === 'resume' && LOG_ID.test(args[0] || '')) return resume(args[0]);
     if (command === 'poll') return poll();
     if (command === 'watch') return watch();
-    console.log('WhatsApp review for Photo Studio (verified Mama US chat only). See PHOTO_WORKFLOW.md.\nbrowser · link <phone-file> · verify · images [n] · send-file <photo|video> [caption] · download <Outfit> <msgId...> · ask-look <Outfit> · intake-done <Outfit> <shoot> · send <shoot> · confirm-front <shoot> · waiting · replies <id> · ack <id> <msgId> · ask <id> <text-file> · close <id> · resume <id> · watch\n<id> is a shoot ID, or intake-<outfit> before the shoot exists.');
+    console.log('WhatsApp review for Photo Studio (verified Mama US chat only). See PHOTO_WORKFLOW.md.\nbrowser · link <phone-file> · verify · images [n] · send-file <photo|video> [caption] · download <Outfit> <msgId...> · ask-look <Outfit> · intake-done <Outfit> <shoot> · send <shoot> · confirm-front <shoot> · ask-price <shoot> · waiting · replies <id> · ack <id> <msgId> · ask <id> <text-file> · close <id> · resume <id> · watch\n<id> is a shoot ID, or intake-<outfit> before the shoot exists.');
   };
   const result = await run();
   if (result) console.log(JSON.stringify(result, null, 2));

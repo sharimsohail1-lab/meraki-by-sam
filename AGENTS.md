@@ -188,9 +188,12 @@ Tables: `sales`, `sale_collections`, `sale_products`.
   counts. Use only the verified chat through `scripts/whatsapp-review.mjs`, then save to Stock and to
   the local folder.
 - After every photo is approved, the "Mama replied" task makes two Gemini videos with `scripts/gemini-video.mjs`
-  (prompts in `video-prompts/`), sends them to Mama without asking her to choose, and prepares the email folder
-  that Sharim sends to Saima (`PHOTO_WORKFLOW.md` steps 8–9). Check for a render already running before
-  submitting a video. Stock holds photos only, so videos stay in the local folder.
+  (prompts in `video-prompts/`), one at a time, watches them, sends them to Mama without asking her to choose, and
+  prepares the email folder that Sharim sends to Saima (`PHOTO_WORKFLOW.md` steps 8–9). Check for a render already
+  running before submitting a video, and read Gemini's own chat after any failure before sending again. Stock holds photos only, so videos stay in the local folder.
+- **Always ask Mama the price before a shoot is finished** (`whatsapp-review.mjs ask-price`, step 10), then
+  save her answer, and the fabric if you were told it, with `photoshoot-assist.mjs set-details`. Never guess either.
+  Sharim publishes. `finish` refuses while the Stock price is 0.
 - Only photo generation needs the Codex plan. Run everything else on a model with its own plan, or in a
   local script (`PHOTO_WORKFLOW.md` → "Models and usage"). The generator runs on Codex GPT-6.2 Sol, low
   effort, in its own thread, and sends its own photos to Mama. Outfit chats and "Mama replied" run

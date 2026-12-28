@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 process.env.MERAKI_ASSIST_OUTPUT = process.env.HOME = await mkdtemp(path.join(os.tmpdir(), 'wa-test-'));
-const { reviewBatch, captionFor, companionIntro, intakeId, intakeDone, readLog, lookQuestion, LOOK_CHOICES, activeLogs, logStates, nextWhatsAppCheck } = await import('../scripts/whatsapp-review.mjs');
+const { reviewBatch, captionFor, companionIntro, priceQuestion, intakeId, intakeDone, readLog, lookQuestion, LOOK_CHOICES, activeLogs, logStates, nextWhatsAppCheck } = await import('../scripts/whatsapp-review.mjs');
 const { nextModelLook, MODEL_ROTATION, stuckChecks, STUCK_RETRY_AFTER, STUCK_ALERT_AFTER } = await import('../scripts/photoshoot-assist.mjs');
 const { LOOK_OPTIONS, shotPrompt, newState } = await import('../lib/photoshoot-core.mjs');
 
@@ -45,6 +45,7 @@ console.log('whatsapp review tests passed');
 assert.equal(intakeId('Lavender Rose'), 'intake-lavender-rose');
 assert.equal(intakeId('../Évening Gold!'), 'intake-vening-gold');
 for (const [key, value] of Object.values(LOOK_CHOICES)) assert.ok(LOOK_OPTIONS[key].includes(value), `${value} is a Photo Studio option`);
+assert.match(priceQuestion('Rose'), /Rose[\s\S]*قیمت[\s\S]*ڈالر/);
 assert.match(lookQuestion('Rose'), /۱۔ اسٹوڈیو[\s\S]*۷۔ ہلکا اور روشن/);
 assert.deepEqual(nextModelLook({ complexion:'Natural choice' }), MODEL_ROTATION[0]);
 let look = MODEL_ROTATION[0]; const seen = new Set();
@@ -101,7 +102,7 @@ assert.deepEqual([s1.retry, s1.alert], [[], []]);
 assert.deepEqual(stuckChecks([{ ...waitingJob, updated_at:new Date(now - 2 * day).toISOString() }], {}, now).memory, {});
 
 // Gemini video prompts fill in the outfit and garment, and remakes never reuse a file name.
-const { buildPrompt, videoName, STYLES } = await import('../scripts/gemini-video.mjs');
+const { buildPrompt, videoName, STYLES, defaultStyles, geminiProblem } = await import('../scripts/gemini-video.mjs');
 const { readFile: readText } = await import('node:fs/promises');
 for (const style of Object.keys(STYLES)) {
   const prompt = buildPrompt(await readText(new URL(`../video-prompts/${style}.txt`, import.meta.url), 'utf8'), 'Golden Rose', 'A gold kameez with pink florals and gold cutwork cuffs.');
@@ -109,6 +110,17 @@ for (const style of Object.keys(STYLES)) {
   assert.equal(STYLES[style].refs.length, 3);
 }
 assert.throws(() => buildPrompt('{{GARMENT}}', 'X', 'short'));
+// Without a finalized back photo, no default video uses one and every prompt forbids showing it.
+assert.ok(defaultStyles(true).includes('editorial-cuts'));
+for (const style of defaultStyles(false)) assert.ok(!STYLES[style].refs.includes('04-back.jpg'));
+const garmentText = 'A gold kameez with pink florals and gold cutwork cuffs.';
+assert.doesNotMatch(buildPrompt('{{GARMENT}}', 'X', garmentText), /from behind/);
+assert.match(buildPrompt('{{GARMENT}}', 'X', garmentText, 'hidden'), /Never show her from behind/);
+assert.match(buildPrompt('{{GARMENT}}', 'X', garmentText, 'reference'), /fourth attached image is a private reference[\s\S]*Never show her from behind/);
+// Gemini's own words on Dec 28, when both videos failed, and its normal waiting message.
+assert.match(geminiProblem('Gemini said\nI encountered an error doing what you asked. Could you try again?'), /encountered an error/);
+assert.match(geminiProblem("I couldn't do that because I'm getting a lot of requests right now. Please try again later."), /lot of requests/);
+assert.equal(geminiProblem("I'm generating your video. This could take a few minutes, so check back to see when your video is ready."), '');
 assert.equal(videoName('Golden Rose', 'editorial-cuts', []), 'golden-rose-editorial-cuts.mp4');
 assert.equal(videoName('Golden Rose', 'editorial-cuts', ['golden-rose-editorial-cuts.mp4']), 'golden-rose-editorial-cuts-v2.mp4');
 await rm(root, { recursive:true, force:true });
