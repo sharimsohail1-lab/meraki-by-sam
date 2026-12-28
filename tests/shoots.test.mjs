@@ -79,6 +79,7 @@ test('a whole shoot: create, redo, approve, Stock draft, folder, finish', async 
   const { store, woken } = setup(), app = await fakeApp(t), name = 'Test Rose', dir = path.join(process.env.MERAKI_IMAGES_DIR, name);
   const { id } = await createShoot(name, await outfit(name), store, look);
   assert.deepEqual(woken, [[id, 0]]);
+  await assert.rejects(() => createShoot('Other Rose', path.join(dir, 'originals'), store, { ...look, hair:'Green' }), /Unknown hair/);
   await assert.rejects(() => createShoot(name, path.join(dir, 'originals'), store, look), /already has a shoot/);
 
   const task = await prepareStep(await store.get(id), store), manifest = JSON.parse(await readFile(task.task, 'utf8'));
@@ -144,13 +145,17 @@ test('a whole shoot: create, redo, approve, Stock draft, folder, finish', async 
   await assert.rejects(() => finishShoot(id, store, app.api), /missing: gone\.mp4/);
   await put('videos/videos.json', JSON.stringify({ videos:[{ file:'test-rose-editorial-cuts.mp4' }] }));
   await put('07-mama-original.png', 'mama'); await put('shoot-notes.txt', 'x'); await put('email-to-mama/clip.mp4', 'video'); await put('email-to-mama/unique.jpg', 'only here');
-  assert.ok((await finishShoot(id, store, app.api, { dryRun:true })).wouldDelete.length);
+  assert.ok((await finishShoot(id, store, app.api, { dryRun:true, noPrice:true })).wouldDelete.length);
   assert.ok(await there(store.dir(id)), 'a dry run deletes nothing');
   const missing = [...app.uploads.keys()].find(k => k.includes(front.newest) && k.endsWith('master.webp')), size = app.uploads.get(missing);
   app.uploads.delete(missing);
   await assert.rejects(() => finishShoot(id, store, app.api), /front does not load/);
   assert.ok(await there(store.dir(id)));
   app.uploads.set(missing, size);
+  await assert.rejects(() => finishShoot(id, store, app.api), /no price in Stock/);
+  assert.ok(await there(store.dir(id)));
+  await app.db.pg.exec(`UPDATE products SET price = 120 WHERE id = '${id}'`);
+  await put('videos/back-reference.jpg', 'private');
   const done = await finishShoot(id, store, app.api);
   assert.deepEqual(done.keptButUnrecognised, ['email-to-mama']);
   assert.deepEqual((await readdir(dir)).sort(), ['01-front.jpg', '02-side.jpg', '03-neckline.jpg', '05-bottom.jpg', '06-sleeves.jpg', '07-mama-original.png', 'email-to-mama', 'originals', 'videos']);

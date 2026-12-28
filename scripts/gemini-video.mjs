@@ -17,12 +17,22 @@ const GEMINI = 'https://gemini.google.com/app';
 const WAIT_FOR_VIDEO = 20 * 60_000;
 
 // Each style uses three finalized photos from ~/Meraki/images/<Outfit>/, in prompt order.
+// The cuts style depends on the set: without a finalized back photo, the back is never shown.
 export const STYLES = {
   'editorial-cuts': { refs:['02-side.jpg', '03-neckline.jpg', '04-back.jpg'],
     caption:'cuts between the side view, the neckline and the back' },
+  'editorial-cuts-no-back': { refs:['02-side.jpg', '03-neckline.jpg', '05-bottom.jpg'],
+    caption:'cuts between the side view, the neckline and the lower half' },
   'continuous-take': { refs:['01-front.jpg', '05-bottom.jpg', '06-sleeves.jpg'],
     caption:'one continuous shot, moving from the full outfit down to the hem and back up' },
+  'continuous-floor': { refs:['02-side.jpg', '05-bottom.jpg', '01-front.jpg'],
+    caption:'one continuous shot, walking slowly across the floor' },
 };
+export const defaultStyles = hasBack => [hasBack ? 'editorial-cuts' : 'editorial-cuts-no-back', 'continuous-take'];
+// An approved back photo Sharim doesn't want shown. Gemini may see it, customers never do.
+const BACK_REFERENCE = 'back-reference.jpg';
+const NO_BACK = 'Never show her from behind, and never turn her back to the camera.';
+const BACK_NOTE = `The fourth attached image is a private reference for the back of the garment. It is not a scene, and its composition is never used. ${NO_BACK}`;
 
 export const slug = outfit => outfit.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const outfitDir = outfit => {
@@ -30,10 +40,17 @@ const outfitDir = outfit => {
   return path.join(IMAGES, outfit);
 };
 
-export function buildPrompt(template, outfit, garment) {
+export function buildPrompt(template, outfit, garment, back = '') {
   const text = garment.replace(/\s+/g, ' ').trim();
   if (text.length < 40) throw new Error('Write a garment description of at least one full sentence in videos/garment.txt.');
-  return template.replaceAll('{{OUTFIT}}', outfit).replaceAll('{{GARMENT}}', text);
+  const note = { reference:BACK_NOTE, hidden:NO_BACK }[back];
+  return template.replaceAll('{{OUTFIT}}', outfit).replaceAll('{{GARMENT}}', text).trimEnd() + (note ? `\n\n${note}\n` : '\n');
+}
+
+// The line in Gemini's answer that says it failed, if there is one.
+export function geminiProblem(text) {
+  const failed = /couldn.t (create|generate|do that)|encountered an error|getting a lot of requests|reached your .*limit|try again later/i;
+  return text.replace(/check back to see when your video is ready/gi, '').split('\n').find(line => failed.test(line))?.trim().slice(0, 200) || '';
 }
 
 // Next free name, so a remake never overwrites a video Mama has already seen.
@@ -113,18 +130,18 @@ async function submit(context, prompt, files) {
   await page.getByRole('button', { name:'Format, Video', exact:true }).waitFor({ timeout:5_000 });
   if (process.env.MERAKI_GEMINI_DRY_RUN === '1') throw new Error('Dry run: everything is staged in Gemini, nothing was sent.');
   await page.getByRole('button', { name:'Send message', exact:true }).click({ timeout:10_000 });
-  await page.waitForURL(url => url.pathname !== '/app', { timeout:30_000 });
+  // Gemini can take minutes to open the chat's own page. The prompt is already sent, so a slow page is
+  // not a failure: waitAndSave keeps watching this tab.
+  await page.waitForURL(url => url.pathname !== '/app', { timeout:120_000, waitUntil:'commit' }).catch(() => {});
   return page;
 }
 
 async function waitAndSave(page, dest) {
   const download = page.getByRole('button', { name:'Download video', exact:true }).last();
-  const failed = /couldn.t (create|generate)|reached your .*limit|try again later/i;
   const deadline = Date.now() + WAIT_FOR_VIDEO;
   while (!(await download.isVisible().catch(() => false))) {
-    const text = (await page.locator('main').innerText().catch(() => '')).replace(/check back to see when your video is ready/gi, '');
-    const problem = text.split('\n').find(line => failed.test(line));
-    if (problem) throw new Error(`Gemini: ${problem.trim().slice(0, 200)}`);
+    const problem = geminiProblem(await page.locator('main').innerText().catch(() => ''));
+    if (problem) throw new Error(`Gemini: ${problem}`);
     if (Date.now() > deadline) throw new Error(`Gemini did not finish within ${WAIT_FOR_VIDEO / 60_000} minutes. Its chat is ${page.url()}`);
     await page.waitForTimeout(10_000);
   }
@@ -164,34 +181,39 @@ async function readManifest(dir) {
   catch (error) { if (error.code !== 'ENOENT') throw error; return { videos:[] }; }
 }
 
-export async function make(outfit, styles = Object.keys(STYLES)) {
+export async function make(outfit, styles) {
   const dir = outfitDir(outfit), videos = path.join(dir, 'videos');
   await mkdir(videos, { recursive:true });
   const garment = await readFile(path.join(videos, 'garment.txt'), 'utf8').catch(() => {
     throw new Error(`Write the garment description first: ${path.join(videos, 'garment.txt')}`);
   });
+  const has = file => stat(file).then(() => true, () => false);
+  const hasBack = await has(path.join(dir, '04-back.jpg')), reference = path.join(videos, BACK_REFERENCE);
+  const back = hasBack ? '' : await has(reference) ? 'reference' : 'hidden';
   const jobs = [];
-  for (const style of styles) {
+  for (const style of styles ?? defaultStyles(hasBack)) {
     if (!STYLES[style]) throw new Error(`Unknown style ${style}. Use ${Object.keys(STYLES).join(' or ')}.`);
     const files = STYLES[style].refs.map(f => path.join(dir, f));
     for (const f of files) await stat(f).catch(() => { throw new Error(`Missing ${f}. Run finalize-local first.`); });
-    jobs.push({ style, files, prompt:buildPrompt(await readFile(path.join(PROMPTS, `${style}.txt`), 'utf8'), outfit, garment) });
+    if (back === 'reference') files.push(reference);
+    jobs.push({ style, files, prompt:buildPrompt(await readFile(path.join(PROMPTS, `${style}.txt`), 'utf8'), outfit, garment, back) });
   }
   const sources = JSON.parse(await readFile(path.join(dir, 'versions.json'), 'utf8').catch(() => 'null'));
   const { browser, context } = await connect();
   const made = [], failed = [];
   try {
-    // Both generations run at once in their own tabs; downloads stay one at a time.
-    const pages = await Promise.allSettled(jobs.map(job => submit(context, job.prompt, job.files)));
-    for (const [i, job] of jobs.entries()) {
-      if (pages[i].status === 'rejected') { failed.push({ style:job.style, error:pages[i].reason.message }); continue; }
+    // One at a time: Gemini refused both when they were sent together. A failed style is never resent
+    // here, and the next one is a different video, so nothing is rendered twice.
+    for (const job of jobs) {
+      if (failed.some(f => /reached your .*limit/i.test(f.error))) { failed.push({ style:job.style, error:'Not sent: Gemini reached its limit.' }); continue; }
       const manifest = await readManifest(videos);
       const name = videoName(outfit, job.style, [...(await readdir(videos)), ...manifest.videos.map(v => v.file)]);
       try {
-        await waitAndSave(pages[i].value, path.join(videos, name));
+        const page = await submit(context, job.prompt, job.files);
+        await waitAndSave(page, path.join(videos, name));
         const info = await probe(path.join(videos, name));
         await writeFile(path.join(videos, `${name.replace(/\.mp4$/, '')}.prompt.txt`), job.prompt);
-        manifest.videos.push({ file:name, style:job.style, ...info, refs:STYLES[job.style].refs, sources, chat:pages[i].value.url(), madeAt:new Date().toISOString(), sentAt:'' });
+        manifest.videos.push({ file:name, style:job.style, ...info, refs:job.files.map(f => path.basename(f)), sources, chat:page.url(), madeAt:new Date().toISOString(), sentAt:'' });
         await writeFile(path.join(videos, 'videos.json'), JSON.stringify(manifest, null, 2));
         made.push({ file:path.join(videos, name), ...info });
       } catch (error) { failed.push({ style:job.style, error:error.message }); }
@@ -225,7 +247,8 @@ async function main() {
   const [command, ...args] = process.argv.slice(2);
   const usage = 'Gemini videos (video only, never photos)\n'
     + 'browser: start the Meraki Gemini Chromium (port 9335) and report whether it is signed in\n'
-    + 'make <Outfit> [editorial-cuts|continuous-take]: make the videos from ~/Meraki/images/<Outfit>/ into its videos/ folder\n'
+    + 'make <Outfit> [style ...]: make the videos from ~/Meraki/images/<Outfit>/ into its videos/ folder, one at a time\n'
+    + `  styles: ${Object.keys(STYLES).join(', ')}\n`
     + '  needs videos/garment.txt: 2–4 sentences describing the garment as the approved photos show it\n'
     + 'send <Outfit>: send each unsent video to Mama with a short description (never asks her to choose)\n'
     + 'Prompts: video-prompts/*.txt. Workflow: PHOTO_WORKFLOW.md step 8.';

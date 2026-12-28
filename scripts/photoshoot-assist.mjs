@@ -159,14 +159,15 @@ const outfitDir = name => {
 };
 
 // Background and mood are Mama's answer to the intake question, so they are required.
-export async function createShoot(name, dir, store, { background, mood, notes = '', product = null } = {}) {
+export async function createShoot(name, dir, store, { background, mood, complexion, hair, notes = '', product = null } = {}) {
   outfitDir(name);
+  for (const [key, value] of Object.entries({ complexion, hair })) if (value && !LOOK_OPTIONS[key].includes(value)) throw new Error(`Unknown ${key} "${value}". Use ${LOOK_OPTIONS[key].join(' | ')}.`);
   if (!LOOK_OPTIONS.background.includes(background) || !LOOK_OPTIONS.mood.includes(mood)) throw new Error(`Ask Mama first, then pass --background (${LOOK_OPTIONS.background.join(' | ')}) and --mood (${LOOK_OPTIONS.mood.join(' | ')}).`);
   const open = (await store.list()).find(j => j.name.toLowerCase() === name.toLowerCase());
   if (open) throw new Error(`"${name}" already has a shoot in progress (${open.id}). Continue it, or cancel it first.`);
   const files = (await readdir(dir)).filter(f => PHOTO.test(f)).sort();
   if (!files.length || files.length > 12) throw new Error('Put 1–12 garment photos (JPEG, PNG or WebP) in the folder.');
-  const settings = { age:LOOK_OPTIONS.age[0], build:'Slim', ...nextModelLook(await store.lastSettings()), background, mood };
+  const settings = { age:LOOK_OPTIONS.age[0], build:'Slim', ...nextModelLook(await store.lastSettings()), ...(complexion && { complexion }), ...(hair && { hair }), background, mood };
   const { job, generator } = await store.create({ name, notes, settings, product, references:await readReferences(files.map(f => path.join(dir, f))) });
   return { id:job.id, name, revision:job.revision, references:files.length, settings, sku:job.sku || 'assigned at save-stock', generator };
 }
@@ -232,7 +233,7 @@ export async function finalizeLocal(id, store) {
 // Owner rule: when a shoot is over, his folder keeps only the garment photos, the finished photos and
 // the videos. Everything else goes, including every draft. This can't be undone, so nothing is deleted
 // until the finished files and Stock have both been checked.
-export async function finishShoot(id, store, api, { dryRun = false, noVideos = false } = {}) {
+export async function finishShoot(id, store, api, { dryRun = false, noVideos = false, noPrice = false } = {}) {
   const job = await store.get(id), dir = outfitDir(job.name), videos = path.join(dir, 'videos');
   assertFinished(job);
   if (!job.product_id) throw new Error('This shoot is not in Stock yet. Run save-stock and finalize-local first.');
@@ -251,9 +252,13 @@ export async function finishShoot(id, store, api, { dryRun = false, noVideos = f
   const stock = await checkStock(job, api);
   if (!stock.verified) throw new Error(`Stock is not complete: ${stock.problems.join(', ')}. Nothing was deleted.`);
 
+  // Owner rule: Mama is asked for the price before a shoot is over, and finishing deletes her answer.
+  const { data:[product] } = await api('/api/db', { table:'products', action:'select', columns:'id,price', filter:JSON.stringify({ id:job.product_id }) });
+  if (!(product?.price > 0) && !noPrice) throw new Error('This outfit has no price in Stock yet. Ask Mama with whatsapp-review.mjs ask-price, and Sharim sets it. If Sharim says to finish without one, add --no-price. Nothing was deleted.');
+
   const remove = [];
   const add = async file => { if (await exists(file)) remove.push(file); };
-  for (const f of ['versions.json', 'shoot-notes.txt', 'intake-question.txt', 'originals/source.json', 'videos/garment.txt', 'videos/videos.json']) await add(path.join(dir, f));
+  for (const f of ['versions.json', 'shoot-notes.txt', 'intake-question.txt', 'originals/source.json', 'videos/garment.txt', 'videos/back-reference.jpg', 'videos/videos.json']) await add(path.join(dir, f));
   for (const f of await readdir(videos).catch(() => [])) if (f.endsWith('.prompt.txt')) remove.push(path.join(videos, f));
   // The email folder only holds copies. Anything in it that isn't a copy is kept and reported.
   const kept = new Set();
@@ -276,7 +281,7 @@ export async function finishShoot(id, store, api, { dryRun = false, noVideos = f
 }
 
 const HELP = `Meraki photo shoots. The record is kept on this computer; the App is used only for Stock.
-create <Outfit name> <photo-folder> --background <B> --mood <M> [--notes-file f] [--product <SKU>]: start a shoot with Mama's background and mood; the model look rotates automatically. --product adds the photos to an existing Stock item
+create <Outfit name> <photo-folder> --background <B> --mood <M> [--complexion <C>] [--hair <H>] [--notes-file f] [--product <SKU>]: start a shoot with Mama's background and mood; the model look rotates automatically unless Sharim chose one. --product adds the photos to an existing Stock item
 list: shoots in progress
 status <shoot>: shots, versions, approvals and the newest photo's file
 pending-t3: shoots with a photo to make
@@ -290,7 +295,7 @@ retry <shoot>: ask the generator again
 cancel <shoot>: stop a shoot. Its files stay until deleted by hand
 save-stock <shoot>: save the approved photos to Stock as a draft and check them
 finalize-local <shoot>: put the approved photos in ~/Meraki/images/<Outfit>/
-finish <shoot> [--dry-run] [--no-videos]: the shoot is over. Keeps the garment photos, finished photos and videos, and deletes the rest for good
+finish <shoot> [--dry-run] [--no-videos] [--no-price]: the shoot is over. Keeps the garment photos, finished photos and videos, and deletes the rest for good
 watch: retry or report a stuck photo (run by the local timer)
 Workflow: PHOTO_WORKFLOW.md`;
 
@@ -306,7 +311,7 @@ async function main() {
   if (command === 'create' && args.length >= 6) {
     const notesFile = flag('notes-file'), sku = flag('product');
     const notes = notesFile ? (await readFile(notesFile, 'utf8')).trim().slice(0, 2000) : '';
-    return print(await createShoot(args[0], args[1], store, { background:flag('background'), mood:flag('mood'), notes, product:sku ? await findProduct(createAppClient(), sku) : null }));
+    return print(await createShoot(args[0], args[1], store, { background:flag('background'), mood:flag('mood'), complexion:flag('complexion'), hair:flag('hair'), notes, product:sku ? await findProduct(createAppClient(), sku) : null }));
   }
   if (command === 'return' && (args.length === 2 || args.length === 3)) return print(await returnImage(JSON.parse(await readFile(args[0], 'utf8')), args[1], store, args[2] ? await readFile(args[2], 'utf8') : ''));
   if (shoot && command === 'status') return print(await status(id, store));
@@ -319,7 +324,7 @@ async function main() {
   if (shoot && command === 'cancel') { await store.cancel(id); return print({ id, cancelled:true }); }
   if (shoot && command === 'save-stock') return print(await saveStock(id, store, createAppClient()));
   if (shoot && command === 'finalize-local') return print(await finalizeLocal(id, store));
-  if (shoot && command === 'finish') return print(await finishShoot(id, store, createAppClient(), { dryRun:args.includes('--dry-run'), noVideos:args.includes('--no-videos') }));
+  if (shoot && command === 'finish') return print(await finishShoot(id, store, createAppClient(), { dryRun:args.includes('--dry-run'), noVideos:args.includes('--no-videos'), noPrice:args.includes('--no-price') }));
   throw new Error('Unknown command. Use --help.');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(e => { console.error(e.message); process.exitCode = 1; });

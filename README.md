@@ -14,7 +14,7 @@ Start with **`AGENTS.md`**. It's the instruction file for every agent and for pe
 | `PHOTO_WORKFLOW.md` | Every outfit, start to finish: WhatsApp with Mama, photos, Stock, local folder, videos, email |
 | `PHOTO_GENERATION.md` | Rules for the photos themselves (garment fidelity, neckline, poses, shoes, corrections) |
 | `PHOTOSHOOTS.md` | Photo shoot internals: local record, webhook, timer, Stock |
-| `video-prompts/` | The two Gemini video prompt templates |
+| `video-prompts/` | The Gemini video prompt templates, one per style |
 
 Local scripts (run from this folder):
 
