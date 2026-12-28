@@ -239,23 +239,19 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
   box-shadow: 0 0 0 2px var(--surface, #fff); }
 
 /* Inquiry inbox */
-.inq-card { display: flex; gap: 11px; align-items: flex-start; background: #fff; border: 1px solid var(--border);
-  border-left: 3px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer;
-  -webkit-tap-highlight-color: transparent; }
-.inq-card.is-new { border-left-color: var(--burgundy); background: #fffdfa; }
+.list-box { background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.list-row { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 56px; padding: 12px; border: none; background: none; text-align: left; color: var(--ink); font-size: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.list-box > * + * { border-top: 1px solid var(--border); }
+.list-row:active { background: var(--gold-pale); }
+.list-row > div { min-width: 0; }
+.list-row > .ti-chevron-right { color: var(--muted); font-size: 16px; flex-shrink: 0; }
+.row-name { font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .inq-thumb { width: 46px; height: 58px; border-radius: 6px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border); }
 .inq-thumb-ph { width: 46px; height: 58px; border-radius: 6px; flex-shrink: 0; background: var(--sand-light);
   display: flex; align-items: center; justify-content: center; color: var(--gold-light); }
-.inq-name { font-size: 14px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.inq-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.45; word-break: break-word; }
 .status-new { background: #FDECEA; color: #8a1f1f; }
-.status-contacted { background: #FFF8E1; color: #7a4500; }
-.status-closed { background: #ECEFF1; color: #546E7A; }
-.inq-filter { flex: 1; min-width: 0; min-height: 44px; padding: 0 4px; font-size: 13px; font-weight: 500; border: none; background: none;
-  cursor: pointer; color: var(--muted); white-space: nowrap; }
-.inq-filter.active { background: var(--burgundy); color: #fff; }
 .inq-act { flex: 1; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 6px;
-  border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border);
+  border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border);
   background: #fff; color: var(--ink); text-decoration: none; }
 .inq-act.primary { background: #25D366; border-color: #25D366; color: #fff; }
 
@@ -510,9 +506,9 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div id="screen-inquiries" class="screen">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
         <p class="section-title" style="margin:0">Inquiries</p>
-        <button id="inqRefreshBtn" onclick="loadInquiries({ manual: true })" style="background:none;border:1px solid var(--border);border-radius:16px;font-size:11px;color:var(--ink);cursor:pointer;padding:6px 13px;min-height:34px"><i class="ti ti-refresh"></i> Refresh</button>
+        <button id="inqRefreshBtn" onclick="loadInquiries({ manual: true })" class="line-btn"><i class="ti ti-refresh"></i> Refresh</button>
       </div>
-      <div style="display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#fff;margin-bottom:12px" id="inqFilters"></div>
+      <div class="seg" id="inqFilters"></div>
       <div id="inqError" style="display:none;font-size:12px;color:#8a1f1f;background:#fdecea;border-radius:8px;padding:10px 12px;margin-bottom:10px;line-height:1.5"></div>
       <div id="inquiryList"></div>
     </div>
@@ -864,24 +860,21 @@ input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: 
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:2px">
       <div style="min-width:0">
-        <div id="inqDetailName" style="font-size:18px;font-weight:700;color:var(--burgundy);word-break:break-word"></div>
-        <div id="inqDetailWhen" style="font-size:11.5px;color:var(--muted);margin-top:3px"></div>
+        <div id="inqDetailName" class="sheet-title" style="overflow-wrap:anywhere"></div>
+        <div class="meta-line"><span id="inqDetailWhen"></span><span id="inqDetailStatus"></span></div>
       </div>
       <button class="icon-btn" aria-label="Close" onclick="closeSheet('inquiryDetailSheet')"><i class="ti ti-x"></i></button>
     </div>
-    <div style="margin:10px 0 14px"><span id="inqDetailStatus" class="status-pill"></span></div>
 
-    <div id="inqDetailContactRow" style="display:flex;gap:8px;margin-bottom:16px"></div>
+    <div id="inqDetailContactRow" style="display:flex;gap:8px;margin:14px 0 20px"></div>
 
-    <div class="group-title">Customer</div>
-    <div id="inqDetailCustomer" style="border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:16px;background:var(--surface)"></div>
+    <div id="inqDetailCustomer" style="margin-bottom:20px"></div>
 
     <div class="group-title">Pieces asked about</div>
-    <div id="inqDetailItems" style="margin-bottom:18px"></div>
+    <div id="inqDetailItems" style="margin-bottom:24px"></div>
 
-    <div class="group-title" style="border-top:1px solid var(--border);padding-top:14px">Status</div>
     <div id="inqDetailStatusMsg" style="display:none;font-size:12px;margin-bottom:8px"></div>
-    <div id="inqDetailStatusBtns" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div id="inqDetailStatusBtns"></div>
     <div style="height:24px"></div>
   </div>
 </div>
@@ -6488,9 +6481,7 @@ function stateLabel(code) {
 
 // 'Unsure' is an answer the customer gave, not a gap in the data, so it is shown
 // as-is. A genuinely absent value reads 'Not collected'.
-const NOT_COLLECTED = 'Not collected';
 
-function inquiryStateDisplay(inq) { return stateLabel(inq?.state) || NOT_COLLECTED; }
 
 function newInquiryCount() {
   return inquiries.filter(i => i.status === 'new').length;
@@ -6598,10 +6589,9 @@ function _filteredInquiries() {
 function renderInquiries({ loading = false } = {}) {
   const filters = document.getElementById('inqFilters');
   if (filters) {
-    filters.innerHTML = INQUIRY_FILTERS.map((f, i) => {
+    filters.innerHTML = INQUIRY_FILTERS.map(f => {
       const n = f.value === 'all' ? inquiries.length : inquiries.filter(x => x.status === f.value).length;
-      return `<button class="inq-filter${_inqFilter === f.value ? ' active' : ''}" onclick="setInquiryFilter('${f.value}')"
-        style="${i ? 'border-left:1px solid var(--border)' : ''}">${f.label}${n ? ' ' + n : ''}</button>`;
+      return `<button class="${_inqFilter === f.value ? 'active' : ''}" style="flex:1 1 auto" onclick="setInquiryFilter('${f.value}')">${f.label}${n ? ` (${n})` : ''}</button>`;
     }).join('');
   }
 
@@ -6621,31 +6611,30 @@ function renderInquiries({ loading = false } = {}) {
       : _inqFilter === 'contacted' ? 'No contacted inquiries.'
       : _inqFilter === 'closed' ? 'No closed inquiries.'
       : 'No inquiries.';
-    list.innerHTML = `<div class="empty" style="padding:40px 20px"><i class="ti ti-mail-opened"></i><p>${msg}</p></div>`;
+    list.innerHTML = `<div class="empty-note">${msg}</div>`;
     return;
   }
 
-  window._inqIds = [];
-  list.innerHTML = rows.map((inq, i) => {
-    window._inqIds[i] = inq.id;
-    const bits = [
-      stateLabel(inq.state),
-      (inq.preferred_size || '').trim() ? 'Size ' + inq.preferred_size : null,
-    ].filter(Boolean).join(' · ');
+  window._inqIds = rows.map(inq => inq.id);
+  list.innerHTML = `<div class="list-box">${rows.map((inq, i) => {
+    const size = (inq.preferred_size || '').trim();
     const count = inq.item_count || 0;
-    return `<div class="inq-card${inq.status === 'new' ? ' is-new' : ''}" onclick="openInquiryDetail(window._inqIds[${i}])">
+    const facts = [
+      `${count} piece${count === 1 ? '' : 's'}`,
+      size ? 'Size ' + size : '',
+      stateLabel(inq.state),
+      _inqFilter === 'all' && inq.status !== 'new' ? INQUIRY_STATUS_LABEL[inq.status] || inq.status : '',
+    ].filter(Boolean);
+    return `<div class="list-row" onclick="openInquiryDetail(window._inqIds[${i}])">
       ${_inqThumbHtml(inq.first_item, 560)}
-      <div style="flex:1;min-width:0">
-        <div style="display:flex;align-items:baseline;gap:8px">
-          <div class="inq-name" style="flex:1">${_esc(inq.customer_name || 'Someone')}</div>
-          <span class="status-pill status-${inq.status}" style="flex-shrink:0">${INQUIRY_STATUS_LABEL[inq.status] || inq.status}</span>
-        </div>
-        ${bits ? `<div class="inq-meta">${_esc(bits)}</div>` : ''}
-        <div class="inq-meta">${count} piece${count === 1 ? '' : 's'} · ${_esc(_inqRelative(inq.created_at))}</div>
+      <div style="flex:1">
+        <div class="row-name">${_esc(inq.customer_name || 'Someone')}${_inqFilter === 'all' && inq.status === 'new' ? ' <span class="status-pill status-new">New</span>' : ''}</div>
+        <div class="meta-line">${facts.map(f => `<span>${_esc(f)}</span>`).join('')}</div>
+        <div class="note">${_esc(_inqRelative(inq.created_at))}</div>
       </div>
-      <i class="ti ti-chevron-right" style="color:var(--muted);font-size:16px;flex-shrink:0;align-self:center"></i>
+      <i class="ti ti-chevron-right"></i>
     </div>`;
-  }).join('');
+  }).join('')}</div>`;
 }
 
 // ── Detail ──────────────────────────────────────────────────────────────────
@@ -6694,13 +6683,9 @@ function _inquiryFirstName(name) {
 function _inqTotalsHtml(items) {
   const t = inquiryTotals(items);
   if (!t.anySale) return '';
-  const row = (label, value, strong) => `<div style="display:flex;justify-content:space-between;gap:12px;font-size:${strong ? '13px' : '12px'};color:${strong ? 'var(--ink)' : 'var(--muted)'};${strong ? 'font-weight:600;' : ''}margin-top:${strong ? '5px' : '3px'}">
-      <span>${label}</span><span>${_esc(value)}</span></div>`;
-  return `<div style="background:var(--sand-light);border:1px solid var(--border);border-radius:10px;padding:11px 13px;margin-top:2px">
-    ${row('Regular value', _inqPrice(t.regular))}
-    ${row('Inquiry value', _inqPrice(t.effective))}
-    ${row('Savings', _inqPrice(t.savings), true)}
-  </div>`;
+  if (items.length < 2) return '';
+  return `<div class="stat-row" style="margin-top:8px"><span>Total</span><span>
+    <s style="color:var(--muted)">${_esc(_inqPrice(t.regular))}</s> <b>${_esc(_inqPrice(t.effective))}</b></span></div>`;
 }
 
 // ── What an inquiry item cost, as recorded at the time ──────────────────────
@@ -6818,8 +6803,7 @@ function _renderInquiryDetail() {
   set('inqDetailName', inq.customer_name || 'Someone');
   set('inqDetailWhen', _inqFullWhen(inq.created_at));
 
-  const st = document.getElementById('inqDetailStatus');
-  if (st) { st.textContent = INQUIRY_STATUS_LABEL[inq.status] || inq.status; st.className = 'status-pill status-' + inq.status; }
+  set('inqDetailStatus', INQUIRY_STATUS_LABEL[inq.status] || inq.status);
 
   // ── Contact actions. None of these touch status. ──
   const contact = document.getElementById('inqDetailContactRow');
@@ -6840,27 +6824,23 @@ function _renderInquiryDetail() {
   // ── Customer ──
   const cust = document.getElementById('inqDetailCustomer');
   if (cust) {
-    const row = (label, value, strong) => `<div style="display:flex;gap:10px;margin-bottom:7px;align-items:flex-start">
-        <div style="width:96px;flex-shrink:0;font-size:11px;color:var(--muted);padding-top:1px">${label}</div>
-        <div style="flex:1;min-width:0;font-size:${strong ? '13px;font-weight:600' : '12.5px'};color:var(--ink);line-height:1.5;word-break:break-word;white-space:pre-wrap">${value}</div>
-      </div>`;
-    const muted = t => `<span style="color:var(--muted);font-weight:400">${t}</span>`;
-    cust.innerHTML =
-      row('Phone', inq.phone ? _esc(inq.phone) : muted(NOT_COLLECTED)) +
-      ((inq.email || '').trim() ? row('Email', _esc(inq.email)) : '') +
-      row('State', inq.state ? _esc(inquiryStateDisplay(inq)) : muted(NOT_COLLECTED)) +
-      row('Preferred size', (inq.preferred_size || '').trim() ? _esc(inq.preferred_size) : muted(NOT_COLLECTED), true) +
-      ((inq.note || '').trim() ? row('Note', _esc(inq.note)) : '') +
-      (inq.source ? row('Came from', _esc(inq.source)) : '');
+    // What she did not fill in is left out, and so is the usual source.
+    const row = (label, value) => (value || '').trim() ? `<div style="display:flex;gap:12px;padding:4px 0;font-size:14px;line-height:1.5">
+        <div style="width:80px;flex-shrink:0;color:var(--muted)">${label}</div>
+        <div style="flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap">${_esc(value.trim())}</div>
+      </div>` : '';
+    cust.innerHTML = row('Size', inq.preferred_size) + row('Note', inq.note) + row('State', stateLabel(inq.state)) +
+      row('Phone', inq.phone) + row('Email', inq.email) +
+      row('Came from', inq.source === 'website' ? '' : inq.source);
   }
 
   // ── Requested pieces ──
   const itemsEl = document.getElementById('inqDetailItems');
   if (itemsEl) {
     if (inq.items === null) {
-      itemsEl.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:6px 0">Loading pieces…</div>';
+      itemsEl.innerHTML = '<div class="note">Loading pieces…</div>';
     } else if (!inq.items.length) {
-      itemsEl.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:6px 0">No specific pieces were listed.</div>';
+      itemsEl.innerHTML = '<div class="note">No specific pieces were listed.</div>';
     } else {
       // Snapshot values are authoritative: they are what the customer actually
       // asked about. A live product is used only to add an image, never to
@@ -6869,31 +6849,17 @@ function _renderInquiryDetail() {
         const pr = inquiryItemPricing(it);
         const onSale = pr.kind === 'sale';
 
-        // A discounted piece shows what it was, what it became and what that
-        // saved. Everything else keeps the single plain price it has always
-        // had — a legacy row in particular must look untouched.
-        const priceBlock = onSale
-          ? `<div style="display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-top:2px">
-               <span style="font-size:11.5px;color:var(--muted);text-decoration:line-through">${_esc(_inqPrice(pr.regular))}</span>
-               <span style="font-size:14px;font-weight:600;color:var(--ink)">${_esc(_inqPrice(pr.effective))}</span>
-             </div>
-             <div style="font-size:10.5px;color:#8a6d2f;margin-top:1px">${pr.discountPercent}% OFF · Saved ${_esc(_inqPrice(pr.savings))}</div>`
-          : '';
-
-        const bits = [
-          it.product_sku ? _esc(it.product_sku) : null,
-          (!onSale && pr.effective !== null) ? _esc(_inqPrice(pr.effective)) : null,
-        ].filter(Boolean).join(' · ');
-        const legacySize = (it.requested_size || '').trim();
-        return `<div style="display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px">
+        // Each piece repeats the size only when it is not the one given above.
+        const size = (it.requested_size || '').trim();
+        const sizeNote = size && size !== (inq.preferred_size || '').trim() ? size : '';
+        return `<div style="display:flex;gap:12px;align-items:flex-start;padding:8px 0">
           ${_inqThumbHtml(it, 960)}
           <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:600;color:var(--ink);word-break:break-word">${_esc(it.product_name || 'Piece')}</div>
-            ${bits ? `<div class="inq-meta">${bits}</div>` : ''}
-            ${priceBlock}
-            ${onSale && pr.saleName ? `<div class="inq-meta" style="margin-top:2px">Sale: ${_esc(pr.saleName)}</div>` : ''}
-            ${legacySize ? `<div class="inq-meta">Asked for size ${_esc(legacySize)}</div>` : ''}
+            <div class="row-name">${_esc(it.product_name || 'Piece')}</div>
+            <div class="meta-line"><span>${_esc(it.product_sku || '')}</span>${sizeNote ? `<span>Size ${_esc(sizeNote)}</span>` : ''}</div>
+            ${onSale ? `<div class="note">${pr.discountPercent}% off${pr.saleName ? ` in ${_esc(pr.saleName)}` : ''}</div>` : ''}
           </div>
+          <div style="font-size:14px;text-align:right">${onSale ? `<s style="font-size:12px;color:var(--muted)">${_esc(_inqPrice(pr.regular))}</s> ` : ''}${pr.effective === null ? '' : _esc(_inqPrice(pr.effective))}</div>
         </div>`;
       }).join('') + _inqTotalsHtml(inq.items);
     }
@@ -6902,14 +6868,14 @@ function _renderInquiryDetail() {
   // ── Status controls. Explicit, never automatic. ──
   const btns = document.getElementById('inqDetailStatusBtns');
   if (btns) {
-    const primary = (label, next, icon) =>
-      `<button class="btn btn-primary" style="width:100%;min-height:46px" onclick="setInquiryStatus('${next}',this)"><i class="ti ${icon}"></i> ${label}</button>`;
+    const primary = (label, next) =>
+      `<button class="btn btn-secondary" onclick="setInquiryStatus('${next}',this)">${label}</button>`;
     const secondary = (label, next) =>
-      `<button class="btn" style="width:100%;min-height:44px;background:#fff;color:var(--muted);border:1.5px solid var(--border)" onclick="setInquiryStatus('${next}',this)">${label}</button>`;
+      `<button class="btn btn-plain" onclick="setInquiryStatus('${next}',this)">${label}</button>`;
     if (inq.status === 'new') {
-      btns.innerHTML = primary('Mark Contacted', 'contacted', 'ti-check') + secondary('Close without contacting', 'closed');
+      btns.innerHTML = primary('Mark Contacted', 'contacted') + secondary('Close without contacting', 'closed');
     } else if (inq.status === 'contacted') {
-      btns.innerHTML = primary('Mark Closed', 'closed', 'ti-archive') + secondary('Move back to New', 'new');
+      btns.innerHTML = primary('Mark Closed', 'closed') + secondary('Move back to New', 'new');
     } else {
       btns.innerHTML = secondary('Reopen as New', 'new') + secondary('Move back to Contacted', 'contacted');
     }
